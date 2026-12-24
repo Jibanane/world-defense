@@ -6,7 +6,7 @@
 //   Retouche trop petite : réécrire la phrase concernée, sans nouvelle ligne.
 // stars : les vedettes debout sur la crête. { hero, form }, { foe } ou { ico }, puis name et text.
 export const PATCHES = [
-  { version: '0.8.1', date: '24 décembre 2026', name: 'Les Défis', theme: { sky: ['#2a1636', '#d9783a'], land: '#f0ce84', shade: '#b0703a', color: '#ffcf40' },
+  { version: '0.8.2', date: '24 décembre 2026', name: 'Les Défis', theme: { sky: ['#2a1636', '#d9783a'], land: '#f0ce84', shade: '#b0703a', color: '#ffcf40' },
     stars: [
       { foe: 'monture', color: '#ffb35a', name: 'Un bouquetin sauvage', text: 'On l\'a vu sur les pentes du World Rush. Il ne se laisse approcher par personne, ou presque.' },
       { foe: 'rotation', color: '#ffcf40', name: 'Le Maître de la Rotation', text: 'Quelque part, un désert tourne sans fin. Quelqu\'un t\'y attend, et il te voit venir de loin.' },
@@ -22,7 +22,12 @@ export const PATCHES = [
       'Azimut attaque moins vite au pistolet : toutes les 2,8 s au lieu de 2 s. Ses DMG ne changent pas.',
       'Hivernelle n\'a plus de couronne sur ses deux premières formes.',
       'Hivernelle peut aussi tomber à la partie 10 de l\'histoire (1 %). Au World Stage 5, c\'est toujours 5 %, et elle est garantie à la 30e victoire.',
-    ], fixes: [], small: [] },
+    ], fixes: [], small: [{ version: '0.8.2', items: [
+      'La barre de menus ne cache plus aucun bouton.',
+      'La fiche d\'un héros défile toute seule, sans bouger le reste de la page.',
+      'Le Maître de la Rotation a quelque chose à te dire quand il s\'arrête enfin.',
+      'Le jeu se met à jour tout seul, sans interrompre un combat.',
+    ] }] },
   { version: '0.7.5', date: '24 décembre 2026', name: 'Les Trois Mythiques', theme: { sky: ['#0a1838', '#3f7fc0'], land: '#eefaff', shade: '#5f9fd0', color: '#7cd0f2' },
     stars: [
       { hero: 'narwenn', form: 1, color: '#ffc93a', name: 'Narwenn, l\'enfant du lac pris', text: 'Elle pêche des poissons et les lance sur les ennemis pour les geler. À la fin, elle chevauche le sien.' },

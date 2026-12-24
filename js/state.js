@@ -3,7 +3,7 @@ import * as D from './data.js';
 import { makeWaves } from './battle.js';
 
 const KEY = 'world-rush-1', TEST = 'world-rush-1-test';
-export let testing = false; let real = null; // sauvegarde de test de la console dev : une copie à part
+const MODE = 'world-rush-mode'; export let testing = false; // deux sauvegardes à part : la partie normale, et la partie admin où la console dev marche
 const R = () => Math.random();
 const pick = (a) => a[Math.floor(R() * a.length)];
 export let S = null;
@@ -18,9 +18,11 @@ export function fresh() {
 const read = (k) => { try { const j = JSON.parse(localStorage.getItem(k)); return j?.v === 1 ? j : null; } catch { return null; } }; // première visite, ou stockage indisponible
 // une sauvegarde d'avant la 0.3 comptait 8 World Stages
 function adopt(j) { fresh(); if (!j) return; S = { ...S, ...j }; if (!j.wsv) { S.wsv = 2; S.ws = (j.ws || 0) >= 8 ? D.STAGES : Math.floor(((j.ws || 0) * D.STAGES) / 8); } }
-export function load() { const t = read(TEST), j = t || read(KEY); testing = !!t; adopt(j); return S; }
-export function startTest() { if (testing) return; save(); real = structuredClone(S); testing = true; save(); }
-export function stopTest() { if (!testing) return; testing = false; try { localStorage.removeItem(TEST); } catch { /* stockage indisponible */ } adopt(read(KEY) || real); real = null; }
+const mode = (v) => { try { if (v == null) return localStorage.getItem(MODE); localStorage.setItem(MODE, v); } catch { return null; } };
+export const hasAdmin = () => testing || !!read(TEST);
+export function load() { const t = read(TEST), m = mode(); testing = !!t && m !== 'normal'; adopt(testing ? t : read(KEY)); return S; }
+// passe d'une partie à l'autre. La première partie admin est une copie de la partie normale ; `copy` recommence depuis cette copie
+export function swap(admin = !testing, copy = false) { save(); const real = structuredClone(S); testing = admin; mode(admin ? 'admin' : 'normal'); adopt(admin ? (!copy && read(TEST)) || read(KEY) || real : read(KEY)); save(); }
 export function save() { try { localStorage.setItem(testing ? TEST : KEY, JSON.stringify(S)); } catch { S.nosave = true; } for (const f of listeners) f(); }
 export function wipe() { fresh(); save(); }
 

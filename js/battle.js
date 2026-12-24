@@ -51,7 +51,11 @@ export const LANTERN = 3.2; // portée de ta lanterne
 export const LANTERN_HITS = 6; // lucioles qu'il faut pour abattre l'ennemi le plus faible : 2 rotations de 3, à tous les niveaux
 const WEAKEST = Math.min(...Object.values(ENEMIES).map((e) => e.hp));
 export const SPIN = 2.4; // rayon où une boule du Maître de la Rotation accélère les ennemis
-export const SCENE = [[1, 'Toi. Tu es venue seule.'], [0, 'Rentre, Hivernale. Le Col a assez dormi.'], [1, 'Je l\'ai gelé pour que personne ne te trouve.'], [0, 'Je n\'ai plus besoin qu\'on me cache.'], [1, 'Je le vois bien. Cette couronne est devenue trop lourde pour moi.'], [0, 'Alors pose-la.']]; // 0 : Hivernelle, 1 : la Reine
+// les scènes de fin de défi : le boss vaincu et le héros se parlent, puis l'artéfact reste au sol. 0 : le héros, 1 : le boss
+export const SCENES = {
+  couronne: { boss: 'hivernale', hero: 'hivernelle', lines: [[1, 'Toi. Tu es venue seule.'], [0, 'Rentre, Hivernale. Le Col a assez dormi.'], [1, 'Je l\'ai gelé pour que personne ne te trouve.'], [0, 'Je n\'ai plus besoin qu\'on me cache.'], [1, 'Je le vois bien. Cette couronne est devenue trop lourde pour moi.'], [0, 'Alors pose-la.']] },
+  rotation: { boss: 'rotation', hero: 'azimut', lines: [[1, 'Ha ! Elle est tombée. Trente ans que ça n\'était pas arrivé.'], [0, 'Je ne la voyais plus. Alors j\'ai écouté le sable.'], [1, 'Voilà. On ne suit pas la rotation. On tourne avec elle.'], [0, 'Et le désert, il va s\'arrêter ?'], [1, 'Jamais. Mais moi, je peux enfin m\'asseoir.'], [0, 'Repose-toi. Je la ferai tourner pour deux.']] },
+};
 export const lineTime = (text) => 1.6 + text.length * 0.06; // secondes à l'écran pour une bulle
 export const TALK = 3; // distance à laquelle deux héros se parlent
 export const RANK_MAX = 4;
@@ -201,13 +205,13 @@ export class Battle {
   }
   spun(f) { const on = !f.b.boss && this.spins.some((s) => s.air <= 0 && Math.hypot(s.x - f.x, s.y - f.y) < SPIN); if (on && !f.spun) this.status(f, 'spun'); f.spun = on; return on; }
   tapSpin(s) { s.hp--; this.emit('clang', { x: s.x, y: s.y, last: s.hp <= 0 }); if (s.hp <= 0) this.spins = this.spins.filter((q) => q !== s); }
-  // la fin du défi d'Hivernelle : les deux Reines se parlent, puis la couronne reste au sol jusqu'à ce qu'on la ramasse. Vrai quand c'est fini
+  // la fin d'un défi à scène : le boss et le héros se parlent, puis l'artéfact reste au sol jusqu'à ce qu'on la ramasse. Vrai quand c'est fini
   epilogue(dt) {
-    if (this.o.duel !== 'couronne' || !this.beaten.has('hivernale')) return true;
-    if (!this.scene) { for (const t of this.towers) t.frozen = 0; const near = (t) => Math.hypot(t.x - this.fell.x, t.y - this.fell.y); this.scene = { t: 0, queen: { ...this.fell, foe: 'hivernale' }, hero: this.towers.filter((t) => t.s.key === 'hivernelle').sort((a, b) => near(a) - near(b))[0] || null, max: SCENE.reduce((a, [, x]) => a + lineTime(x) * 0.9, 1) }; this.emit('scene', {}); }
+    const Q = SCENES[this.o.duel]; if (!Q || !this.beaten.has(Q.boss)) return true;
+    if (!this.scene) { for (const t of this.towers) t.frozen = 0; const near = (t) => Math.hypot(t.x - this.fell.x, t.y - this.fell.y); this.scene = { t: 0, queen: { ...this.fell, foe: Q.boss, lines: Q.lines }, hero: this.towers.filter((t) => t.s.key === Q.hero).sort((a, b) => near(a) - near(b))[0] || null, max: Q.lines.reduce((a, [, x]) => a + lineTime(x) * 0.9, 1) }; this.emit('scene', {}); }
     const s = this.scene, me = this.me; s.t += dt; if (s.t < s.max) return false;
-    if (!this.relic) { this.relic = { ...this.fell, key: 'couronne', t: 0 }; this.emit('relic', this.fell); } this.relic.t += dt;
-    if (Math.hypot(this.relic.x - me.x, this.relic.y - me.y) < 0.9) { this.got = 'couronne'; this.emit('got', { x: me.x, y: me.y }); return true; } return this.relic.t > 60;
+    if (!this.relic) { this.relic = { ...this.fell, key: this.o.duel === 'rotation' ? 'boule' : 'couronne', t: 0 }; this.emit('relic', this.fell); } this.relic.t += dt;
+    if (Math.hypot(this.relic.x - me.x, this.relic.y - me.y) < 0.9) { this.got = this.relic.key; this.emit('got', { x: me.x, y: me.y }); return true; } return this.relic.t > 60;
   }
   // actif : le héros quitte sa place, fonce en ligne droite sur l'ennemi le plus proche de ta base, puis revient. Renvoie la raison si c'est impossible
   useActive(t, i = 0) {

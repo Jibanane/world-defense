@@ -109,4 +109,6 @@ Ajouter un World Event : une entrée dans `EVENTS` et `EXCLUSIVE` (`data.js`), s
 
 - `js/live.js` relit `version.json` au démarrage puis toutes les minutes. Si le build a changé, il retélécharge les fichiers et recharge la page, sauf pendant un combat.
 - Avant chaque envoi : `npm run version`, puis pousser sur `main`. GitHub Pages sert la branche `main`.
+- Deux sauvegardes à part, la partie normale et la partie admin : `swap()` dans `js/state.js`. La console dev n'agit que sur la partie admin.
+- `SCENES` dans `js/battle.js` : les dialogues de fin de défi.
 - Sur le site public, la console dev n'est ouverte qu'avec `?dev` dans l'adresse.
