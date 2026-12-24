@@ -232,3 +232,8 @@ html { overscroll-behavior: none; -webkit-text-size-adjust: 100%; } body { touch
 @media (max-height: 500px) and (orientation: landscape) and (max-width: 760px) { #top :is(.p-dice, .p-crystal, .p-cube) { display: none; } }
 .bench h3 .pill { font-size: 18px; }
 @media (max-width: 760px) and (min-height: 501px), (max-width: 760px) and (orientation: portrait) { .cols > .box.first { order: -1; } }
+
+/* on ne défile que de haut en bas : sur iPhone, une page qui peut défiler dans un sens glisse sinon aussi sur le côté */
+html { overflow: hidden; } .hc { -webkit-touch-callout: none; } .page, .page > .cols > .panel, #modal, #modal .panel, .pn-box, .tw { overflow-x: hidden; touch-action: pan-y; } .page > .cols.open > .panel { overflow-x: hidden; }
+.rsv .tri { font-style: normal; white-space: pre; } @media (max-width: 760px) and (orientation: portrait) { .rsv { gap: 9px; } .rsv .tri { display: none; } .rsv button { flex: none; padding-inline: 9px; white-space: nowrap; font-size: 18px; } .rsv .grow { display: none; } .rsv [data-a=sort] { margin-left: auto; } }
+@media (max-width: 380px) { .rsv button .ic { display: none; } }
