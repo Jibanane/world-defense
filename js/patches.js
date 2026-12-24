@@ -6,6 +6,22 @@
 //   Retouche trop petite : réécrire la phrase concernée, sans nouvelle ligne.
 // stars : les vedettes debout sur la crête. { hero, form }, { foe } ou { ico }, puis name et text.
 export const PATCHES = [
+  { version: '0.9.0', date: '24 décembre 2026', name: 'Les Quêtes', theme: { sky: ['#123044', '#3f8f7a'], land: '#a9e08a', shade: '#2f6b4a', color: '#7ee06a' },
+    stars: [
+      { hero: 'coffrin', form: 1, color: '#ffcf40', name: 'Le coffre du jour', text: 'Finis tes trois quêtes, et Coffrin ouvre son couvercle. Il recommence chaque nuit, à minuit.' },
+      { foe: 'pecheur', color: '#7ff0ff', name: 'Le vieux pêcheur', text: 'Il sort peu de sa cabane. Il faut croire qu\'il choisit à qui il parle.' },
+      { hero: 'mousse', form: 1, color: '#7ee06a', name: 'Dans ta poche', text: 'Le jeu s\'adapte au téléphone, debout ou couché.' },
+    ],
+    news: [
+      'Un onglet Quêtes : trois quêtes par jour, qui rapportent des cristaux, puis un coffre quand elles sont finies.',
+      'Les Défis ont maintenant leur place à côté des quêtes.',
+      'Le jeu se met à jour tout seul, sans interrompre un combat.',
+    ],
+    better: [
+      'Sur téléphone, la fiche d\'un héros s\'ouvre par-dessus la page, et les menus tiennent sur l\'écran.',
+      'Téléphone couché : les menus passent sur le côté.',
+      'Tu peux ajouter le jeu à ton écran d\'accueil, il s\'ouvre en plein écran.',
+    ], fixes: [], small: [] },
   { version: '0.8.2', date: '24 décembre 2026', name: 'Les Défis', theme: { sky: ['#2a1636', '#d9783a'], land: '#f0ce84', shade: '#b0703a', color: '#ffcf40' },
     stars: [
       { foe: 'monture', color: '#ffb35a', name: 'Un bouquetin sauvage', text: 'On l\'a vu sur les pentes du World Rush. Il ne se laisse approcher par personne, ou presque.' },

@@ -100,7 +100,7 @@ export class Battle {
     const u = this.towers.filter((o) => o !== tw && !o.stolen && far(o) <= TALK && TALKS[key(o)] && !this.said.has(key(o))).sort((a, b) => far(a) - far(b))[0]; if (!u) return;
     this.said.add(key(u)); this.emit('talk', { a: tw, b: u, lines: TALKS[key(u)] });
   }
-  upgrade(tw) { const c = rankCost(tw); if (tw.rank >= RANK_MAX || this.mana < c) return false; this.mana -= c; tw.spent += c; tw.rank++; if (tw.s.late?.rank === tw.rank) this.status(tw, 'gallop'); this.emit('rank', { x: tw.x, y: tw.y, type: tw.s.type }); return true; }
+  upgrade(tw) { const c = rankCost(tw); if (tw.rank >= RANK_MAX || this.mana < c) return false; this.mana -= c; tw.spent += c; tw.rank++; this.ranked = (this.ranked || 0) + 1; if (tw.s.late?.rank === tw.rank) this.status(tw, 'gallop'); this.emit('rank', { x: tw.x, y: tw.y, type: tw.s.type }); return true; }
   recall(tw) { this.towers = this.towers.filter((t) => t !== tw); this.mana += Math.round(tw.spent * 0.7); this.emit('recall', { x: tw.x, y: tw.y, type: tw.s.type }); }
   callWave() { if (this.wave < this.waves.length - 1 && !this.q.length) { this.mana += Math.round(Math.min(this.rest, 8) * 2); this.rest = 0; } }
   rangeOf(tw, rank = tw.rank) { const lit = this.o.event !== 'eclipse' || tw.s.nightEye || tw.s.immune || Math.hypot(tw.x - this.me.x, tw.y - this.me.y) < 3.6; return tw.s.range * (1 + this.mods.range) * (1 + 0.07 * (rank - 1)) * (lit ? 1 : 0.6) * (tw.wide > 0 ? 1.2 : 1); }
@@ -243,7 +243,7 @@ export class Battle {
     // le joueur : marche, ramasse, délivre, allume
     const me = this.me; let vx = me.ix || 0, vy = me.iy || 0; if (vx || vy) me.tx = null; else if (me.tx != null) { vx = me.tx - me.x; vy = me.ty - me.y; if (Math.hypot(vx, vy) < 0.12) { me.tx = null; vx = vy = 0; } }
     const l = Math.hypot(vx, vy); me.move = l > 0; if (l) { const st = Math.min(5 * dt, me.tx != null ? l : 9); me.x = Math.max(0, Math.min(this.map.w - 1, me.x + vx / l * st)); me.y = Math.max(ROW0 - 0.3, Math.min(ROW1 + 0.3, me.y + vy / l * st)); if (Math.abs(vx) > 0.05) me.dx = Math.sign(vx); }
-    for (const o of this.orbs) { o.t += dt; const q = Math.hypot(o.x - me.x, o.y - me.y), reach = 1.7 + this.mods.reach; if (o.t > 0.25 && q < reach) { o.x += (me.x - o.x) * Math.min(1, dt * 12); o.y += (me.y - o.y) * Math.min(1, dt * 12); if (q < 0.5) { o.got = 1; this.mana += o.v; this.emit('orb', { x: me.x, y: me.y, v: o.v }); } } else if (o.t > 9) { o.got = 1; this.mana += o.v * 0.4; } }
+    for (const o of this.orbs) { o.t += dt; const q = Math.hypot(o.x - me.x, o.y - me.y), reach = 1.7 + this.mods.reach; if (o.t > 0.25 && q < reach) { o.x += (me.x - o.x) * Math.min(1, dt * 12); o.y += (me.y - o.y) * Math.min(1, dt * 12); if (q < 0.5) { o.got = 1; this.picked = (this.picked || 0) + o.v; this.mana += o.v; this.emit('orb', { x: me.x, y: me.y, v: o.v }); } } else if (o.t > 9) { o.got = 1; this.mana += o.v * 0.4; } }
     this.orbs = this.orbs.filter((o) => !o.got);
     for (const t of this.towers) if (t.frozen && Math.hypot(t.x - me.x, t.y - me.y) < 1.35) { t.frozen = 0; this.emit('thaw', { x: t.x, y: t.y }); }
     if (this.braziers) for (const b of this.braziers) if (!b.lit && Math.hypot(b.x - me.x, b.y - me.y) < 1.2) { b.lit = true; this.emit('light', { x: b.x, y: b.y }); }

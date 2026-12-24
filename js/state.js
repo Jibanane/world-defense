@@ -11,7 +11,7 @@ const listeners = []; export const onSave = (f) => listeners.push(f);
 export const uid = () => (S.uid = (S.uid || 0) + 1);
 
 export function fresh() {
-  S = { v: 1, uid: 0, gold: 300, gems: 300, dice: 3, cubes: 0, cores: 0, ws: 0, wsMiss: 0, wsv: 2, pityM: 0, auto: {}, sort: 'rar', ess: { braise: 0, givre: 0, sylve: 0, foudre: 0, ombre: 0 }, seals: { givre: 0, eclipse: 0 }, parts: {}, pond: 0, fishNo: 0, heroes: [], items: [], team: [], story: 0, rush: null, best: 0, pity: 0, eclipseWins: 0, dex: {}, seen: {}, sound: true };
+  S = { v: 1, uid: 0, gold: 300, gems: 300, dice: 3, cubes: 0, cores: 0, ws: 0, wsMiss: 0, wsv: 2, pityM: 0, auto: {}, sort: 'rar', ess: { braise: 0, givre: 0, sylve: 0, foudre: 0, ombre: 0 }, seals: { givre: 0, eclipse: 0 }, parts: {}, daily: null, pond: 0, fishNo: 0, heroes: [], items: [], team: [], story: 0, rush: null, best: 0, pity: 0, eclipseWins: 0, dex: {}, seen: {}, sound: true };
   for (const k of ['tison', 'mousse', 'neve']) { const h = newHero(k); h.trait = null; h.pot = [0.5, 0.5, 0.5]; S.heroes.push(h); S.team.push(h.id); }
   return S;
 }
@@ -51,7 +51,7 @@ export const xpNeed = (h) => 30 + h.lvl * 18 + h.lvl ** 2 * 1.5;
 export const trainCost = (h, half) => Math.round((25 + h.lvl * 14 + h.lvl ** 2 * 2.2) * (half ? 0.5 : 1));
 export const atCap = (h) => h.lvl >= D.FORM_CAP[h.form];
 function gainXp(h, n) { let up = 0; h.xp += n; while (!atCap(h) && h.xp >= xpNeed(h)) { h.xp -= xpNeed(h); h.lvl++; up++; } if (atCap(h)) h.xp = 0; return up; }
-export function train(h, half) { const c = trainCost(h, half); if (atCap(h) || S.gold < c) return false; S.gold -= c; h.lvl++; save(); return true; }
+export function train(h, half) { const c = trainCost(h, half); if (atCap(h) || S.gold < c) return false; S.gold -= c; h.lvl++; track('train'); save(); return true; }
 export const evolveCost = (h) => D.PATHS[h.key]?.[h.form] || D.EVOLVE[h.form] || null;
 export const part = (k) => S.parts[k] || 0;
 // les héros à avoir dans l'équipe, à leur dernière forme, pour cette évolution : [clé, vrai s'il y est]
@@ -135,7 +135,7 @@ export function summon(n) {
     const key = pick(pool[rar]), isNew = !S.dex[key], h = newHero(key); out.push(h); h.fresh = isNew;
     if (S.auto[rar] && !isNew && D.TRAITS[h.trait]?.tier !== 'mythique') sold.push(h); else S.heroes.push(h); // la vente auto garde les nouveaux et les traits Mythiques
   }
-  out.sold = sold.length ? pay(worth(sold)) : null; out.gone = new Set(sold); save(); return out;
+  out.sold = sold.length ? pay(worth(sold)) : null; out.gone = new Set(sold); track('summon', n); save(); return out;
 }
 
 // ---------- équipement ----------
@@ -186,6 +186,7 @@ export function rushBattle() {
   const seed = r.seed + r.level * 37; return { mode: 'rush', seed, level: r.level, hp: hpScale(r.level) * (ev ? 1.15 : 1), waves: makeWaves(r.level, duel === 'rotation' ? 3 : boss ? 1 : 3, seed, boss), team: team().map((h) => stats(h, { grip: ev?.grips.includes(h.id) })), hearts: r.hearts, event: ev?.type, weak: ev ? bossHp(ev) : 1, boss, mods, biome: Q?.theme === 'desert' ? 3 : D.biomeAt(r.level), duel, theme: Q?.theme };
 }
 export function rushResult(b) {
+  tally(b);
   const r = S.rush, log = blank(), duel = b.o.duel, wasBoss = !duel && bossTurn(r.event), used = [...b.used]; r.hearts = b.hearts; log.level = r.level;
   { const h = alone(); r.solo = h && (r.solo == null || r.solo === h.key) ? h.key : ''; } if (duel === 'rotation') { log.duel = duel; r.duelFrom = r.level + D.DUELS.rotation.every; }
   if (b.done === 'lose' && b.escaped && !r.bossLost) { // le World Boss passe : l'event est perdu, mais la run peut continuer
@@ -215,6 +216,26 @@ function reward(log, level, used, b) {
   if (D.GEAR && (R() < 0.4 || b.o.boss)) log.items.push(dropItem(b.o.boss ? 0.15 : 0)); const types = [...new Set(used.map((id) => D.HEROES[hero(id)?.key]?.type).filter(Boolean))]; if (types.length) addEss(log, pick(types), 1 + (R() < 0.4 ? 1 : 0) + (b.o.boss ? 3 : 0)); if (R() < 0.12) add(log, 'dice', 1); if (R() < 0.03) add(log, 'cubes', 1);
 }
 
+// ---------- quêtes du jour ----------
+export const today = (d = new Date()) => `${d.getFullYear()}-${`${d.getMonth() + 1}`.padStart(2, '0')}-${`${d.getDate()}`.padStart(2, '0')}`;
+// les trois quêtes du jour. À minuit, elles changent : ce qui n'a pas été récupéré est perdu
+export function daily() {
+  const day = today(); if (S.daily?.day === day) return S.daily; let q = 7; for (const c of day) q = (q * 33 + c.charCodeAt(0)) >>> 0;
+  S.daily = { day, bonus: 0, list: D.DAILY.map((g, i) => { const ks = Object.keys(g); return { k: ks[(q >>> (i * 5)) % ks.length], have: 0, got: 0 }; }) }; return S.daily;
+}
+const DONE = []; export const freshDone = () => DONE.splice(0); // les quêtes qui viennent d'être finies, à annoncer une fois
+export const questOf = (i) => D.DAILY[i][daily().list[i].k];
+export const questDone = (i) => daily().list[i].have >= questOf(i).n;
+function track(k, n = 1) { daily().list.forEach((q, i) => { if (q.k !== k || q.have >= questOf(i).n) return; q.have = Math.min(questOf(i).n, q.have + n); if (questDone(i)) DONE.push(questOf(i).name); }); }
+export const claimable = () => daily().list.some((q, i) => !q.got && questDone(i)) || (!S.daily.bonus && S.daily.list.every((q) => q.got));
+export function claim(i) { const q = daily().list[i]; if (!q || q.got || !questDone(i)) return 0; q.got = 1; S.gems += questOf(i).gems; save(); return questOf(i).gems; }
+export function claimBonus() { const d = daily(); if (d.bonus || !d.list.every((q) => q.got)) return false; d.bonus = 1; S.gems += D.DAILY_BONUS.gems; S.dice += D.DAILY_BONUS.dice; save(); return true; }
+// ce qu'un combat fini fait avancer
+function tally(b) {
+  track('kill', b.kills); track('orb', b.picked || 0); track('rank', b.ranked || 0); if (b.done !== 'win') return;
+  track('win'); track(b.o.mode === 'rush' ? 'rush' : b.o.mode === 'story' ? 'story' : ''); if (!b.lost) track('clean'); if (new Set([...b.used].map((id) => D.HEROES[hero(id)?.key]?.type).filter(Boolean)).size >= 3) track('mix');
+}
+
 // ---------- histoire ----------
 export function storyEvent(n) { // l'emprise de l'histoire dépend de la partie, elle ne s'accumule pas d'un essai à l'autre
   const w = D.WORLDS[0]; if (n < D.STORY_EVENT_FROM) return null; const t = team(); const g = n >= 6 ? 2 : 1; return { type: w.event, story: true, grips: t.length > 2 ? t.filter((h) => !D.TRAITS[h.trait]?.immune).slice().sort((a, b) => ((a.id * 7 + n * 13) % 11) - ((b.id * 7 + n * 13) % 11)).slice(0, g).map((h) => h.id) : [] };
@@ -224,6 +245,7 @@ export function storyBattle(n) {
   return { mode: 'story', node: n, seed, level: lvl, hp: hpScale(lvl) * (n === 10 ? 0.55 : 1), waves: makeWaves(lvl, st.waves, seed, st.boss), team: team().map((h) => stats(h, { grip: ev?.grips.includes(h.id) })), hearts: 15, event: ev?.type, weak: 1, boss: st.boss, mods: {}, look: n - 1, biome: 0 };
 }
 export function storyResult(b) {
+  tally(b);
   if (b.o.mode === 'world') return worldResult(b);
   const n = b.o.node, log = blank(); log.level = n; if (b.done === 'lose') { log.result = 'lose'; save(); return log; }
   log.result = 'win'; lure(n); reward(log, b.o.level, [...b.used], b); const first = n > S.story; if (first) { S.story = n; add(log, 'gems', n === 10 ? 150 : 40); if (n === 5) add(log, 'dice', 2); } else add(log, 'gems', 4); if (n === 5 && R() < SHIELD_ODDS) addPart(log, 'bouclier'); if (n === 10 && R() < STORY_ODDS) giveUnit(log);

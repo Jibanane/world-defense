@@ -1,11 +1,15 @@
 {
- "version": "0.8.2",
- "build": "238b1291e952",
+ "version": "0.9.0",
+ "build": "db12ae91a528",
  "files": [
   "index.html",
   "style.css",
+  "manifest.webmanifest",
   "fonts/Jersey15.woff2",
   "fonts/OFL-Jersey15.txt",
+  "images/icone-180.png",
+  "images/icone-512.png",
+  "images/partage.png",
   "js/banner.js",
   "js/battle.js",
   "js/colossus.js",

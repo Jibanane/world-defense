@@ -62,6 +62,7 @@ export const ICONS = {
   upgrade: F({ g: '#8fa3bf', d: '#4d5b78', w: '#dfe8f5', b: '#8a5a34', y: '#ffd76a' }, ['....y....y..', '.yy..y......', '..bb........', '..bbb....y..', '.wwwwwwwwww.', 'ggggggggggww', '.dgggggggg..', '....gggg....', '....dggg....', '...dgggggg..', '..dddddddddd']),
   summon: M({ v: '#8a4fd8', p: '#e07ad0', y: '#ffe07a', w: '#ffffff', d: '#4b2a86' }, ['...vvvv', '..vpppp', '.vpdddd', 'vpddddy', 'vpdddyy', 'vpdyyyw', 'vpddyyw', 'vpdddyy', 'vpddyyd', '.vpdddd', '..vpppp', '...vvvv']),
   bag: M({ b: '#a86a36', d: '#6d3f1f', y: '#ffd76a', w: '#e9c48c' }, ['....ddd', '....d..', '..bbbbb', '.bwwwww', '.bbbbbb', 'bbbbbbb', 'ddddddy', 'bbbbbyy', 'bbbbbby', 'bbwwwww', 'bbwbbbb', '.dddddd']),
+  quests: F({ w: '#f8e8bf', d: '#cfa968', k: '#7a5630', g: '#4fa84a', b: '#8a5a2c' }, ['...bbbb...', '.bbbbbbbb.', '.bwwwwwwb.', '.bwgwkkwb.', '.bwwwwwwb.', '.bwgwkkwb.', '.bwwwwwwb.', '.bwdwkkwb.', '.bwwwwwwb.', '.bbbbbbbb.']),
   scroll: F({ w: '#f8e8bf', d: '#cfa968', k: '#7a5630', r: '#e0442e' }, ['.wwwwwwwwwd.', 'wwwwwwwwwwdd', 'ddwkkkkkwwd.', '..wwwwwwww..', '..wkkkkkww..', '..wwwwwwww..', '..wkkkwrrw..', '..wwwwwrrw..', '.wwwwwwwwwdd', 'wwwwwwwwwwd.', '.dddddddddd.']),
   bolt: F({ y: '#ffd84a', o: '#d98e1c' }, ['....yyyy', '...yyyy.', '..yyyy..', '.yyyyyy.', '...yyyo.', '...yyo..', '..yyo...', '..yo....', '.yo.....']),
   sound: F({ a: '#dfe8f5', y: '#ffd76a' }, ['....a...y..', '...aa.y..y.', 'aaaaa..y.y.', 'aaaaa..y.y.', 'aaaaa..y.y.', '...aa.y..y.', '....a...y..']),
