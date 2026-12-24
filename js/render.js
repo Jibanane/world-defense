@@ -188,7 +188,8 @@ export class BattleView {
   }
   ring(x, y, rad, col, a, dash) { const g = this.v.g, L = this.ledge; g.globalAlpha = a; g.fillStyle = col; const n = Math.round(rad * 34); for (let i = 0; i < n; i++) { if (dash && i % 6 > 3) continue; const q = (i / n) * 6.283, p = L.at(x + Math.cos(q) * rad, y + Math.sin(q) * rad); g.fillRect(Math.round(p[0]), Math.round(p[1]), 2, 1); } g.globalAlpha = 1; }
   draw(t, dt) {
-    const { v, b, ledge: L } = this, g = v.g, ev = b.o.theme || b.o.event; v.fit(v.wideTarget() / this.zoom); this.camx += ((b.scene && !b.relic ? b.scene.queen.x : b.me.x) - this.camx) * Math.min(1, dt * 5); L.look(this.camx); if (this.shake > 0 && !still.matches) { this.shake -= dt; L.cam[0] += Math.sin(t / 17) * this.shake * 5; L.cam[1] += Math.sin(t / 23) * this.shake * 4; }
+    const { v, b, ledge: L } = this, g = v.g, ev = b.o.theme || b.o.event; v.fit(v.wideTarget() / this.zoom); this.camx += ((b.scene && !b.relic ? b.scene.queen.x : b.me.x) - this.camx) * Math.min(1, dt * 5); L.look(this.camx); { const w = narrow.matches && this.sel, low = w ? L.at(w.x, w.y)[1] + b.rangeOf(w) * L.CY - v.LH * 0.63 : 0; this.lift = (this.lift || 0) + (Math.max(0, Math.min(70, low)) - (this.lift || 0)) * (still.matches ? 1 : Math.min(1, dt * 7)); L.cam[1] -= this.lift; } // en portrait, le terrain remonte pour que la fiche ne cache pas la portée
+    if (this.shake > 0 && !still.matches) { this.shake -= dt; L.cam[0] += Math.sin(t / 17) * this.shake * 5; L.cam[1] += Math.sin(t / 23) * this.shake * 4; }
     v.sky(t, ev, 1, -L.cam[0]); if (ev) v.fogBank(t, ev, v.LH * 0.62, 1.2);
     const list = [];
     const flat = []; // au sol, sous les personnages

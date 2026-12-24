@@ -234,6 +234,13 @@ html { overscroll-behavior: none; -webkit-text-size-adjust: 100%; } body { touch
 @media (max-width: 760px) and (min-height: 501px), (max-width: 760px) and (orientation: portrait) { .cols > .box.first { order: -1; } }
 
 /* on ne défile que de haut en bas : sur iPhone, une page qui peut défiler dans un sens glisse sinon aussi sur le côté */
-html { overflow: hidden; } .hc { -webkit-touch-callout: none; } .page, .page > .cols > .panel, #modal, #modal .panel, .pn-box, .tw { overflow-x: hidden; touch-action: pan-y; } .page > .cols.open > .panel { overflow-x: hidden; }
+html { overflow: hidden; } .hc { -webkit-touch-callout: none; } .page, .page > .cols > .panel, #modal, #modal .panel, .pn-box { overflow-x: hidden; touch-action: pan-y; } .page > .cols.open > .panel { overflow-x: hidden; }
 .rsv .tri { font-style: normal; white-space: pre; } @media (max-width: 760px) and (orientation: portrait) { .rsv { gap: 9px; } .rsv .tri { display: none; } .rsv button { flex: none; padding-inline: 9px; white-space: nowrap; font-size: 18px; } .rsv .grow { display: none; } .rsv [data-a=sort] { margin-left: auto; } }
 @media (max-width: 380px) { .rsv button .ic { display: none; } }
+/* combat en portrait : la fiche prend la place des cartes, en petit, pour laisser voir le héros et sa portée. « Fiche » ouvre le reste */
+.tw .twm, .tw .more { display: none; }
+@media (max-width: 760px) and (min-height: 501px), (max-width: 760px) and (orientation: portrait) {
+  .tw { bottom: calc(8px + var(--sab)); animation-name: sheet; touch-action: manipulation; } #ui:has(.tw) .hud, #ui:has(.tw) .hint { visibility: hidden; }
+  .tw .head { grid-template-columns: 54px 1fr auto auto 40px; gap: 8px; } .tw .twm { display: flex; align-items: center; gap: 5px; font-size: 22px; } .tw .more { display: block; min-height: 40px; padding: 2px 11px 6px; font-size: 19px; } .tw .x { min-height: 40px; align-self: center; }
+  .tw.slim { gap: 9px; } .tw.slim .por { height: 46px; } .tw.slim .head > div > span, .tw.slim .head > div > br, .tw.slim .head > div > .ty, .tw.slim .kv, .tw.slim .st, .tw.slim .late, .tw.slim > .two:not(:last-child) { display: none; } .tw.slim #tst:not(:has(.total.on)) { display: none; } .tw.slim h3 { font-size: 23px; } .tw.slim .acts { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } .tw.slim .big { flex-direction: row; gap: 8px; font-size: 22px; min-height: 46px; } .tw.slim .big small { font-size: 18px; } .tw.slim .pips button { min-height: 34px; }
+}
