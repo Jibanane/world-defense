@@ -114,3 +114,4 @@ Ajouter un World Event : une entrée dans `EVENTS` et `EXCLUSIVE` (`data.js`), s
 - Téléphone : règles « 0.9 : téléphone » à la fin de `style.css`. Debout sous 760 px de large, couché sous 500 px de haut.
 - `SCENES` dans `js/battle.js` : les dialogues de fin de défi.
 - Sur le site public, la console dev n'est ouverte qu'avec `?dev` dans l'adresse.
+- Vagues : `WAVES` (leur nombre), `waveHp()` (la vie qui monte d'une vague à l'autre) et `BOSS_HP` dans `js/battle.js`. Tous les modes passent par `makeWaves()`.

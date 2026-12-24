@@ -183,7 +183,7 @@ export function startRush(level = 1) { S.rush = { level, hearts: HEARTS, max: HE
 export const hpScale = (level) => 1.25 * 1.1 ** (level - 1) * (1 + Math.max(0, level - 4) * 0.05);
 export function rushBattle() {
   const r = S.rush, duel = rushDuel(), Q = D.DUELS[duel], ev = duel ? null : r.event, boss = Q ? Q.boss : bossTurn(ev) ? D.EVENTS[ev.type].boss : r.level % 10 === 0 && !ev ? 'roc' : null; const mods = {}; for (const b of r.boons) for (const [k, v] of Object.entries(D.BOONS[b])) if (typeof v === 'number') mods[k] = (mods[k] || 0) + v;
-  const seed = r.seed + r.level * 37; return { mode: 'rush', seed, level: r.level, hp: hpScale(r.level) * (ev ? 1.15 : 1), waves: makeWaves(r.level, duel === 'rotation' ? 3 : boss ? 1 : 3, seed, boss), team: team().map((h) => stats(h, { grip: ev?.grips.includes(h.id) })), hearts: r.hearts, event: ev?.type, weak: ev ? bossHp(ev) : 1, boss, mods, biome: Q?.theme === 'desert' ? 3 : D.biomeAt(r.level), duel, theme: Q?.theme };
+  const seed = r.seed + r.level * 37; return { mode: 'rush', seed, level: r.level, hp: hpScale(r.level) * (ev ? 1.15 : 1), waves: makeWaves(r.level, seed, boss), team: team().map((h) => stats(h, { grip: ev?.grips.includes(h.id) })), hearts: r.hearts, event: ev?.type, weak: ev ? bossHp(ev) : 1, boss, mods, biome: Q?.theme === 'desert' ? 3 : D.biomeAt(r.level), duel, theme: Q?.theme };
 }
 export function rushResult(b) {
   tally(b);
@@ -242,7 +242,7 @@ export function storyEvent(n) { // l'emprise de l'histoire dépend de la partie,
 }
 export function storyBattle(n) {
   const st = D.WORLDS[0].stops[n - 1], ev = storyEvent(n), lvl = Math.round(1 + (n - 1) * 1.6), seed = 500 + n * 71;
-  return { mode: 'story', node: n, seed, level: lvl, hp: hpScale(lvl) * (n === 10 ? 0.55 : 1), waves: makeWaves(lvl, st.waves, seed, st.boss), team: team().map((h) => stats(h, { grip: ev?.grips.includes(h.id) })), hearts: 15, event: ev?.type, weak: 1, boss: st.boss, mods: {}, look: n - 1, biome: 0 };
+  return { mode: 'story', node: n, seed, level: lvl, hp: hpScale(lvl) * (n === 10 ? 0.55 : 1), waves: makeWaves(lvl, seed, st.boss), team: team().map((h) => stats(h, { grip: ev?.grips.includes(h.id) })), hearts: 15, event: ev?.type, weak: 1, boss: st.boss, mods: {}, look: n - 1, biome: 0 };
 }
 export function storyResult(b) {
   tally(b);
@@ -262,7 +262,7 @@ const STAGE = [{ lvl: 7, hp: 1.9, cores: [3, 1] }, { lvl: 10, hp: 2.15, cores: [
 export const stageCores = (n) => STAGE[n - 1].cores[S.ws >= n ? 1 : 0];
 export function worldBattle(n) {
   const st = D.WORLDS[0].stages[n - 1], duel = stageDuel(n), lvl = STAGE[n - 1].lvl, hp = STAGE[n - 1].hp * (duel ? 0.8 : 1) /* seule, elle affronte des ennemis un peu moins solides */, seed = 900 + n * 53, ev = storyEvent(10);
-  return { mode: 'world', stage: n, node: st.node, seed, level: lvl, hard: true, harsh: n >= D.HARSH_FROM, hp: hpScale(lvl) * hp, waves: makeWaves(lvl, st.waves, seed, st.boss), team: team().map((h) => stats(h, { grip: ev.grips.includes(h.id) })), hearts: 10, event: ev.type, weak: 1, boss: st.boss, mods: {}, look: st.node - 1, biome: 0, duel };
+  return { mode: 'world', stage: n, node: st.node, seed, level: lvl, hard: true, harsh: n >= D.HARSH_FROM, hp: hpScale(lvl) * hp, waves: makeWaves(lvl, seed, st.boss), team: team().map((h) => stats(h, { grip: ev.grips.includes(h.id) })), hearts: 10, event: ev.type, weak: 1, boss: st.boss, mods: {}, look: st.node - 1, biome: 0, duel };
 }
 function worldResult(b) {
   const n = b.o.stage, log = blank(); log.level = n; if (b.done === 'lose') { log.result = 'lose'; save(); return log; }

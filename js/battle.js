@@ -30,20 +30,24 @@ export function makeMap(seed, { w = W, straight = false } = {}) {
 }
 
 // compose les vagues : le budget grandit avec le niveau, de nouveaux ennemis arrivent petit à petit
-export function makeWaves(level, count, seed, boss) {
+// dix vagues courtes, à tous les niveaux. k : la vie des ennemis monte d'une vague à l'autre, comme les Éclats du joueur. Un boss arrive à la dernière
+export const WAVES = 10;
+export const waveHp = (n) => 0.85 + n * 0.2;
+export const BOSS_HP = 2;
+export function makeWaves(level, seed, boss, count = WAVES) {
   const r = rng(seed + 99); const pool = [['galet', 1, 1]];
   if (level >= 2) pool.push(['cabri', 1, 0.8]); if (level >= 4) pool.push(['chauve', 1.1, 0.7]); if (level >= 6) pool.push(['golem', 4, 0.5]); if (level >= 8) pool.push(['chaman', 2.4, 0.4]);
   const waves = [];
-  for (let n = 0; n < count; n++) {
-    let budget = 5 + Math.min(level, 30) * 0.35 + n * 2; const wave = []; let t = 0;
+  for (let n = 0; n < count - (boss ? 1 : 0); n++) {
+    let budget = 6 + Math.min(level, 30) * 0.35 + n * 0.8; const wave = [], k = waveHp(n); let t = 0;
     while (budget > 0.5) {
       const tot = pool.reduce((a, p) => a + p[2], 0); let q = r() * tot, pick = pool[0]; for (const p of pool) { q -= p[2]; if (q <= 0) { pick = p; break; } }
       if (pick[1] > budget + 1) pick = pool[0];
-      wave.push({ t, key: pick[0] }); budget -= pick[1]; t += pick[0] === 'golem' ? 1.6 : 0.55 + r() * 0.5;
+      wave.push({ t, key: pick[0], k }); budget -= pick[1]; t += pick[0] === 'golem' ? 2.6 : 1.25 + r() * 0.7;
     }
     waves.push(wave);
   }
-  if (boss) waves.push([{ t: 0.5, key: boss }, ...[4, 6, 8, 16, 18, 20, 30, 32, 34].map((t) => ({ t, key: 'galet' }))]);
+  if (boss) waves.push([{ t: 0.5, key: boss, k: BOSS_HP }, ...[4, 6, 8, 16, 18, 20, 30, 32, 34].map((t) => ({ t, key: 'galet', k: waveHp(count - 1) }))]);
   return waves;
 }
 
@@ -75,7 +79,7 @@ export class Battle {
     this.mana = 110 + this.mods.mana; this.hearts = o.hearts; this.lost = 0; this.t = 0; this.wave = -1; this.rest = 8; this.q = [];
     this.foes = []; this.towers = []; this.runs = []; this.halos = []; this.walls = []; this.later = []; this.tally = { me: { dmg: 0, kills: 0, gold: 0 } }; for (const h of this.team) this.tally[h.id] = { dmg: 0, kills: 0, gold: 0 }; this.shots = []; this.orbs = []; this.fx = []; this.done = null; this.kills = 0; this.n = 1;
     const end = this.map.cells.at(-1); this.me = { x: 12, y: 6.5, tx: null, cd: 0, dx: 1, move: false, wisps: [0, 0, 0] }; this.end = end; this.used = new Set(); this.said = new Set();
-    this.meDmg = WEAKEST * this.o.hp / LANTERN_HITS * 1.001 * (1 + this.mods.guide);
+    this.k = 1; this.meDmg = WEAKEST * this.o.hp / LANTERN_HITS * 1.001 * (1 + this.mods.guide);
     this.beaten = new Set(); this.spins = []; this.scene = null; this.relic = null; this.got = null; this.master = o.duel === 'rotation' ? { x: 15, y: 2.4, cd: 9 } : null; // défis : le Maître regarde du haut de la falaise jusqu'à la dernière vague
     this.halt = 0; /* secondes de temps arrêté */ this.freeze = o.hard ? 8 : 12; this.braziers = null;
   }
@@ -110,8 +114,8 @@ export class Battle {
   kindOf(tw, rank = tw.rank) { return tw.s.late && rank >= tw.s.late.rank ? tw.s.late.kind : tw.s.kind; }
   linksOf(tw, rank = tw.rank) { return 3 + rank; } // alliés touchés par une auréole
   spaOf(tw) { return 1 / (tw.s.rate * (1 + this.mods.rate) * (1 + tw.buff)) * (tw.light > 0 ? 0.8 : 1) * (tw.numb > 0 ? 1.4 : 1); }
-  spawn(key, d = -0.5, extra = {}) {
-    const b = ENEMIES[key], ev = EVENTS[this.o.event]; let hp = b.hp * this.o.hp; if (b.boss && this.o.weak) hp *= this.o.weak;
+  spawn(key, d = -0.5, extra = {}, k = this.k) {
+    const b = ENEMIES[key], ev = EVENTS[this.o.event]; let hp = b.hp * this.o.hp * k; if (b.boss && this.o.weak) hp *= this.o.weak;
     const f = { n: this.n++, key, b, d, hp, max: hp, type: ev && !b.boss ? ev.type : b.type, slow: 0, slowT: 0, burn: 0, burnT: 0, root: 0, hit: 0, x: 0, y: 0, phase: 0, shield: false, cd: 5, ...extra };
     [f.x, f.y] = this.pos(f.d); this.foes.push(f); if (b.boss) this.emit('boss', { key }); return f;
   }
@@ -238,8 +242,8 @@ export class Battle {
     // vagues
     this.halt = Math.max(0, this.halt - dt); const still = this.halt > 0; // temps arrêté : ennemis, vagues et World Event attendent, les héros continuent
     if (this.master && !still) { const m = this.master; m.cd -= dt; if (this.wave >= 0 && m.cd <= 0) { m.cd = 13; this.throwSpin(m); } if (this.foes.some((f) => f.b.mech === 'spin')) this.master = null; } for (const s of this.spins) s.air -= dt;
-    if (!still && this.wave < this.waves.length - 1 && !this.q.length) { if (!this.foes.length && this.wave >= 0) this.rest = Math.min(this.rest, 2.5); this.rest -= dt; if (this.rest <= 0) { this.wave++; this.q = this.waves[this.wave].map((e) => ({ ...e })); this.rest = 13; this.emit('wave', { n: this.wave + 1 }); for (const t of this.towers) if (t.s.tip && !t.frozen && !t.stolen) this.gain(t); } }
-    if (!still) for (const e of this.q) e.t -= dt; while (this.q.length && this.q[0].t <= 0) this.spawn(this.q.shift().key);
+    if (!still && this.wave < this.waves.length - 1 && !this.q.length) { if (!this.foes.length && this.wave >= 0) this.rest = Math.min(this.rest, 5); this.rest -= dt; if (this.rest <= 0) { this.wave++; this.q = this.waves[this.wave].map((e) => ({ ...e })); this.rest = 13; this.k = waveHp(this.wave); this.emit('wave', { n: this.wave + 1 }); for (const t of this.towers) if (t.s.tip && !t.frozen && !t.stolen) this.gain(t); } }
+    if (!still) for (const e of this.q) e.t -= dt; while (this.q.length && this.q[0].t <= 0) { const e = this.q.shift(); this.spawn(e.key, -0.5, {}, e.k); }
     // le joueur : marche, ramasse, délivre, allume
     const me = this.me; let vx = me.ix || 0, vy = me.iy || 0; if (vx || vy) me.tx = null; else if (me.tx != null) { vx = me.tx - me.x; vy = me.ty - me.y; if (Math.hypot(vx, vy) < 0.12) { me.tx = null; vx = vy = 0; } }
     const l = Math.hypot(vx, vy); me.move = l > 0; if (l) { const st = Math.min(5 * dt, me.tx != null ? l : 9); me.x = Math.max(0, Math.min(this.map.w - 1, me.x + vx / l * st)); me.y = Math.max(ROW0 - 0.3, Math.min(ROW1 + 0.3, me.y + vy / l * st)); if (Math.abs(vx) > 0.05) me.dx = Math.sign(vx); }
@@ -249,7 +253,7 @@ export class Battle {
     if (this.braziers) for (const b of this.braziers) if (!b.lit && Math.hypot(b.x - me.x, b.y - me.y) < 1.2) { b.lit = true; this.emit('light', { x: b.x, y: b.y }); }
     // la lanterne : trois boules de lumière tournent autour de toi, et chacune file sur l'ennemi le plus proche
     me.cd -= dt; for (let i = 0; i < 3; i++) me.wisps[i] = Math.max(0, me.wisps[i] - dt); const ball = me.wisps.findIndex((w) => w <= 0);
-    if (me.cd <= 0 && ball >= 0) { let f = this.spins.find((s) => s.air <= 0 && s.hp > 0 && Math.hypot(s.x - me.x, s.y - me.y) < 1.2) || null, m = f ? 0 : LANTERN; for (const g of this.foes) { const q = Math.hypot(g.x - me.x, g.y - me.y); if (g.hp > 0 && !g.shield && q < m) { m = q; f = g; } } if (f) { me.cd = 0.22; me.wisps[ball] = 2.1; const [wx, wy] = this.wispAt(ball); this.shots.push({ x: wx, y: wy, f, dmg: this.meDmg, type: 'guide', rad: 0, v: 9, z: 1 }); this.emit('wisp', { x: wx, y: wy }); } }
+    if (me.cd <= 0 && ball >= 0) { let f = this.spins.find((s) => s.air <= 0 && s.hp > 0 && Math.hypot(s.x - me.x, s.y - me.y) < 1.2) || null, m = f ? 0 : LANTERN; for (const g of this.foes) { const q = Math.hypot(g.x - me.x, g.y - me.y); if (g.hp > 0 && !g.shield && q < m) { m = q; f = g; } } if (f) { me.cd = 0.22; me.wisps[ball] = 2.1; const [wx, wy] = this.wispAt(ball); this.shots.push({ x: wx, y: wy, f, dmg: this.meDmg * this.k, type: 'guide', rad: 0, v: 9, z: 1 }); this.emit('wisp', { x: wx, y: wy }); } }
     if (!still && !this.scene) this.hazard(dt);
     // héros
     for (const t of this.towers) t.buff = 0; for (const t of this.towers) if (t.s.kind === 'aura' && !t.frozen && !t.stolen) for (const u of this.towers) if (u !== t && Math.hypot(u.x - t.x, u.y - t.y) <= this.rangeOf(t)) u.buff = Math.max(u.buff, t.s.buff * (1 + 0.2 * (t.rank - 1)));
