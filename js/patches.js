@@ -6,7 +6,7 @@
 //   Retouche trop petite : réécrire la phrase concernée, sans nouvelle ligne.
 // stars : les vedettes debout sur la crête. { hero, form }, { foe } ou { ico }, puis name et text.
 export const PATCHES = [
-  { version: '0.10.11', date: '24 décembre 2026', name: 'Le Vaste Monde', theme: { sky: ['#1b2a5c', '#6a7fd0'], land: '#9fd07a', shade: '#4d6b4a', color: '#8fdcff' },
+  { version: '0.10.12', date: '24 décembre 2026', name: 'Le Vaste Monde', theme: { sky: ['#1b2a5c', '#6a7fd0'], land: '#9fd07a', shade: '#4d6b4a', color: '#8fdcff' },
     stars: [
       { hero: 'isarn', form: 2, color: '#8fdcff', name: 'Le moment venu', text: 'Quand un héros évolue, une petite scène lui est consacrée, avec sa musique.' },
       { hero: 'tison', form: 1, color: '#ff9a4a', name: 'Chacun chez soi', text: 'Le décor de la scène dépend de l\'histoire du héros : la neige, le désert, ou la prairie.' },
@@ -25,7 +25,10 @@ export const PATCHES = [
       'Sur téléphone, les pages défilent seulement de haut en bas, et un appui long prend un héros de la réserve.',
     ], fixes: [
       { in: '0.10.0', text: 'Sur téléphone, la fiche d\'un héros s\'ouvrait parfois trop bas, avec le portrait coupé.' },
-    ], small: [{ version: '0.10.11', items: [
+    ], small: [{ version: '0.10.12', items: [
+      'Sur téléphone, les deux montagnes du choix de mode sont entières et centrées, et « Abandonner ma run » ne cache plus « Menu ».',
+      'Sur téléphone, la carte de l\'Histoire montre les 10 niveaux d\'un coup, sans rien par-dessus.',
+      'Les icônes de traits sont plus petites.'] }, { version: '0.10.11', items: [
       'Un tutoriel te fait visiter le jeu, puis t\'accompagne dans un premier combat. Tu peux le passer, ou le revoir depuis l\'aide, en haut du menu.',
       '« Copier ma partie » est maintenant dans l\'aide, et plus dans la fenêtre du son.'] }, { version: '0.10.10', items: [
       'Pendant un combat, une petite étiquette en haut de l\'écran dit dans quel niveau tu es.'] }, { version: '0.10.9', items: [
