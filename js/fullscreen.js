@@ -13,7 +13,7 @@ export function createFullscreen({ St, open, close, toast, ico, home, redraw }) 
   let found = null;
   const step = (pic, t) => `<div><span>${pic}</span><p>${t}</p></div>`;
   const guide = () => {
-    const last = step('<img class="px" alt="" src="images/heros-192.png" width="54" height="54">', 'Ouvre World Defense depuis ton écran d\'accueil.'), steps = apple
+    const last = step('<img class="px" alt="" src="images/bonhomme-192.png" width="54" height="54">', 'Ouvre World Defense depuis ton écran d\'accueil.'), steps = apple
       ? step(ico('partage', 4), 'Appuie sur Partager, à côté de l\'adresse du site ou dans le menu « … ».') + step(ico('ajout', 4), 'Descends dans la liste et choisis l\'ajout à l\'écran d\'accueil.') + last
       : offer ? step(ico('ajout', 4), 'Appuie sur « Ajouter », et ton téléphone fait le reste.') + last
         : step(ico('menu3', 4), 'Ouvre le menu de ton navigateur, en haut ou en bas à droite.') + step(ico('ajout', 4), 'Choisis «&nbsp;Ajouter à l\'écran d\'accueil&nbsp;» ou «&nbsp;Installer&nbsp;».') + last;

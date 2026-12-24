@@ -141,4 +141,4 @@ Ajouter un World Event : une entrée dans `EVENTS` et `EXCLUSIVE` (`data.js`), s
 - **Villages** : une entrée de `LOOKS` avec `village` aligne ces maisons derrière et devant la corniche (`planting()`).
 - **Écran d'accueil** : `screenFull.invite()` ouvre le guide une seule fois sur téléphone, à la fermeture de l'intro de la lanterne, ou à l'accueil pour ceux qui l'ont déjà vue. Android passe par `beforeinstallprompt` quand il existe.
 - **0.10.3, app iOS** : racine à `100vh` en `display-mode` standalone ou fullscreen (sinon iOS laisse une bande de 59 pt en bas), fenêtres calées sur `--sat` et `--sab` en portrait.
-- **Icône** : `images/heros-192.png`, `heros-512.png` et `heros-masque-480.png` (marge pour les ronds d'Android), dessin de 32 pixels de côté. Changer le nom du fichier à chaque nouvelle icône, sinon les téléphones gardent l'ancienne.
+- **Icône** : `images/bonhomme-192.png`, `bonhomme-512.png` et `bonhomme-masque-480.png` (marge pour les ronds d'Android), dessin de 32 pixels de côté. Changer le nom du fichier à chaque nouvelle icône, sinon les téléphones gardent l'ancienne.
