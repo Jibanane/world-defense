@@ -108,7 +108,7 @@ const waterOf = (L) => { const w = WATER[kitOf(L.own ? null : LOOKS.indexOf(L.lk
 // ---------- une corniche : décor fixe dessiné une fois, puis recopié à chaque image ----------
 export class Ledge {
   constructor(view, map, { biome = 0, theme = null, themeAt = null, done = -1, look = null } = {}) {
-    Object.assign(this, { v: view, map, biome, theme, themeAt, done, lk: LOOKS[look] || BIOMES[biome], own: look == null }); this.plant = planting(this.lk, map.seed, map.w, map.d); this.A = 0.12; this.CX = 22.4; this.CY = 13.6; this.U = 5.6; this.cam = [0, 0];
+    Object.assign(this, { v: view, map, biome, theme, themeAt, done, lk: LOOKS[look] || BIOMES[biome], own: look == null }); this.plant = planting(this.lk, map); this.A = 0.12; this.CX = 22.4; this.CY = 13.6; this.U = 5.6; this.cam = [0, 0];
     this.pathSet = new Map(map.cells.map(([a, b], i) => [a * 99 + b, i])); this.ext = surround(map); const [x0] = this.world(0, map.d - 1, 0), [x1] = this.world(map.w - 1, 0, 0), e = this.ext, [e0] = this.world(-e.o, e.d, 0), [e1] = this.world(e.w - e.o, 0, 0); this.lim = [-x0 + 26, x1 + 26]; this.ox = Math.ceil(-e0 + 30); this.W = Math.ceil(e1 - e0 + 60); this.top = 300; this.Hh = Math.ceil(this.world(0, e.d, e.low)[1] + this.top + 20); this.paint();
   }
   world(x, y, h) { return [x * this.CX - y * this.CX * this.A * 1.6, y * this.CY + x * this.CY * this.A * 0.35 - h * this.U]; } // le léger biais donne la 2,5D

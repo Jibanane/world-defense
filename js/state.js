@@ -33,7 +33,7 @@ export function wipe() { fresh(); save(); }
 
 // ---------- héros ----------
 export function rollTrait() { const e = Object.entries(D.TRAITS); let q = R() * e.reduce((a, [, t]) => a + t.w, 0); for (const [k, t] of e) if ((q -= t.w) <= 0) return k; return 'vif'; }
-export function newHero(key) { S.dex[key] = Math.max(S.dex[key] || 0, 1); return { id: uid(), key, lvl: 1, xp: 0, form: 0, trait: R() < 0.6 ? rollTrait() : null, pot: [R(), R(), R()], eq: {} }; }
+export function newHero(key) { S.dex[key] = Math.max(S.dex[key] || 0, 1); return { id: uid(), key, lvl: 1, xp: 0, form: 0, trait: R() < D.SUMMON_TRAIT ? rollTrait() : null, pot: [R(), R(), R()], eq: {} }; }
 export const hero = (id) => S.heroes.find((h) => h.id === id);
 export const item = (id) => S.items.find((i) => i.id === id);
 export const spa = (rate) => 1 / rate; // secondes entre deux attaques
@@ -185,24 +185,24 @@ const maybeSeal = (log, odds) => { if (R() < odds) { const t = pick(Object.keys(
 const blank = () => ({ xp: [], items: [], ess: {}, parts: {}, seals: [], ups: [], notes: [] });
 
 // fin forcée d'un event, pour la console dev
-export function devEndEvent(won) { const r = S.rush, type = r.event.type, log = blank(); log.level = r.level; if (won) { log.result = 'win'; log.eventWon = type; eventRewards(type, log); } else { r.hearts = Math.max(1, r.hearts - 8); log.result = 'escaped'; log.notes.push(`${D.ENEMIES[D.EVENTS[type].boss].name} a franchi la porte. L'event est perdu, et toi 8 cœurs.`); } r.event = null; r.calm = 0; save(); return log; }
+export function devEndEvent(won) { const r = S.rush, type = r.event.type, log = blank(); log.level = r.level; if (won) { log.result = 'win'; log.eventWon = type; eventRewards(type, log); } else { log.result = 'over'; log.notes.push(`${D.ENEMIES[D.EVENTS[type].boss].name} a franchi la porte et pris toutes tes vies.`); S.best = Math.max(S.best, r.level - 1); S.rush = null; } r.event = null; r.calm = 0; save(); return log; }
 
 // ---------- World Rush ----------
-export const HEARTS = 20;
+export const HEARTS = 5; // les vies de chaque niveau, partout. Dans le World Rush, elles reviennent au niveau suivant, et chaque grand bol de soupe en ajoute
+export const rushHearts = (r = S.rush) => HEARTS + (r ? r.boons.reduce((a, b) => a + (D.BOONS[b].hearts || 0), 0) : 0);
+const lostTo = (log, b) => { if (b.escaped) log.notes.push(`${D.ENEMIES[b.escaped].name} a franchi la porte et pris toutes tes vies.`); };
 export const startLevels = () => { const top = Math.floor(S.best / 2 / D.VILLAGE_EVERY) * D.VILLAGE_EVERY; return top >= D.VILLAGE_EVERY ? [1, top + 1] : [1]; };
-export function startRush(level = 1) { S.rush = { level, hearts: HEARTS, max: HEARTS, boons: [], event: null, calm: 0, village: false, seed: Math.floor(R() * 1e6), offerBoons: null, earned: 0 }; save(); }
+export function startRush(level = 1) { S.rush = { level, boons: [], event: null, calm: 0, village: false, seed: Math.floor(R() * 1e6), offerBoons: null, earned: 0 }; save(); }
 export const hpScale = (level) => 1.25 * 1.1 ** (level - 1) * (1 + Math.max(0, level - 4) * 0.05);
 export function rushBattle() {
   const r = S.rush, duel = rushDuel(), Q = D.DUELS[duel], ev = duel ? null : r.event, boss = Q ? Q.boss : bossTurn(ev) ? D.EVENTS[ev.type].boss : r.level % 10 === 0 && !ev ? 'roc' : null; const mods = {}; for (const b of r.boons) for (const [k, v] of Object.entries(D.BOONS[b])) if (typeof v === 'number') mods[k] = (mods[k] || 0) + v;
-  const seed = r.seed + r.level * 37; return { mode: 'rush', seed, level: r.level, hp: hpScale(r.level) * (ev ? 1.15 : 1), waves: makeWaves(r.level, seed, boss), team: team().map((h) => stats(h, { grip: gripped(ev, h) })), hearts: r.hearts, event: ev?.type, cold: 1 + Math.min(2, Math.floor(r.level / 20)), weak: ev ? bossHp(ev) : 1, boss, mods, biome: Q?.theme === 'desert' ? 3 : D.biomeAt(r.level), duel, theme: Q?.theme };
+  const seed = r.seed + r.level * 37; return { mode: 'rush', seed, level: r.level, hp: hpScale(r.level) * (ev ? 1.15 : 1), waves: makeWaves(r.level, seed, boss), team: team().map((h) => stats(h, { grip: gripped(ev, h) })), hearts: rushHearts(r), event: ev?.type, cold: 1 + Math.min(2, Math.floor(r.level / 20)), weak: ev ? bossHp(ev) : 1, boss, mods, biome: Q?.theme === 'desert' ? 3 : D.biomeAt(r.level), duel, theme: Q?.theme };
 }
 export function rushResult(b) {
   tally(b);
-  const r = S.rush, log = blank(), duel = b.o.duel, wasBoss = !duel && bossTurn(r.event), used = [...b.used]; r.hearts = b.hearts; log.level = r.level;
+  const r = S.rush, log = blank(), duel = b.o.duel, wasBoss = !duel && bossTurn(r.event), used = [...b.used]; log.level = r.level;
   { const h = alone(); r.solo = h && (r.solo == null || r.solo === h.key) ? h.key : ''; } if (duel === 'rotation') { log.duel = duel; r.duelFrom = r.level + D.DUELS.rotation.every; }
-  if (b.done === 'lose' && b.escaped && !r.bossLost) { // le World Boss passe : l'event est perdu, mais la run peut continuer
-    r.hearts = Math.max(0, b.o.hearts - 8); log.notes.push(duel ? `${D.ENEMIES[b.o.boss].name} a franchi la porte, et tu perds 8 cœurs. Le désert reviendra au niveau ${r.duelFrom}.` : `${D.ENEMIES[b.o.boss].name} a franchi la porte. L'event est perdu, et toi 8 cœurs.`); if (!duel) { r.event = null; r.calm = 0; } if (r.hearts > 0) { log.result = 'escaped'; r.level++; save(); return log; }
-  }
+  if (b.done === 'lose') lostTo(log, b);
   if (b.done === 'lose') { log.result = 'over'; const n = Math.round(10 + r.level * 4); add(log, 'gems', n); S.best = Math.max(S.best, r.level - 1); S.rush = null; save(); return log; }
   log.result = 'win'; reward(log, r.level, used, b); add(log, 'gems', gemsOf(b.o.boss, r.level > S.best));
   if (duel === 'monture') { const h = alone(); log.duel = duel; if (b.beaten.has('monture') && h?.key === 'azimut' && h.form === 0) { grow(h); log.evolved = h.id; } else log.notes.push('Le bouquetin s\'est échappé. Il reviendra au niveau 10 de ta prochaine run.'); }
@@ -215,8 +215,7 @@ export function rushResult(b) {
   save(); return log;
 }
 export function useSeal(type) { if (!S.rush || S.rush.event || S.seals[type] < 1) return false; S.seals[type]--; S.rush.event = startEvent(type); save(); return true; }
-export function takeBoon(k) { const r = S.rush; if (!r?.offerBoons?.includes(k)) return; r.boons.push(k); r.offerBoons = null; if (D.BOONS[k].hearts) { r.max += 5; r.hearts = Math.min(r.max, r.hearts + 5); } save(); }
-export function enterVillage() { const r = S.rush; if (r.healed === r.level) return 0; r.healed = r.level; const n = Math.min(5, r.max - r.hearts); r.hearts += n; save(); return n; }
+export function takeBoon(k) { const r = S.rush; if (!r?.offerBoons?.includes(k)) return; r.boons.push(k); r.offerBoons = null; save(); }
 export function leaveVillage() { S.rush.village = false; save(); }
 export function giveUp() { S.best = Math.max(S.best, S.rush.level - 1); S.rush = null; save(); }
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -253,12 +252,12 @@ function tally(b) {
 export const storyEvent = (n) => (n < D.STORY_EVENT_FROM ? null : { type: D.WORLDS[0].event, story: true, grips: [] });
 export function storyBattle(n) {
   const st = D.WORLDS[0].stops[n - 1], ev = storyEvent(n), lvl = Math.round(1 + (n - 1) * 1.6), seed = 500 + n * 71;
-  return { mode: 'story', node: n, seed, level: lvl, hp: hpScale(lvl) * (n === 10 ? 0.55 : 1), waves: makeWaves(lvl, seed, st.boss), team: team().map((h) => stats(h)), hearts: 15, event: ev?.type, cold: n >= 7 ? 2 : 1, weak: 1, boss: st.boss, mods: {}, look: n - 1, biome: 0 };
+  return { mode: 'story', node: n, seed, level: lvl, hp: hpScale(lvl) * (n === 10 ? 0.55 : 1), waves: makeWaves(lvl, seed, st.boss), team: team().map((h) => stats(h)), hearts: HEARTS, event: ev?.type, cold: n >= 7 ? 2 : 1, weak: 1, boss: st.boss, mods: {}, look: n - 1, biome: 0 };
 }
 export function storyResult(b) {
   tally(b);
   if (b.o.mode === 'world') return worldResult(b);
-  const n = b.o.node, log = blank(); log.level = n; if (b.done === 'lose') { log.result = 'lose'; save(); return log; }
+  const n = b.o.node, log = blank(); log.level = n; if (b.done === 'lose') { log.result = 'lose'; lostTo(log, b); save(); return log; }
   log.result = 'win'; lure(n); reward(log, b.o.level, [...b.used], b); const first = n > S.story; add(log, 'gems', gemsOf(b.o.boss, first)); if (first) { S.story = n; if (n === 5) { add(log, 'dice', 2); add(log, 'crystals', 2); } } if (n === 5 && R() < SHIELD_ODDS) addPart(log, 'bouclier'); if (n === 10 && R() < STORY_ODDS) giveUnit(log);
   if (D.WORLDS[0].stops[n - 1].village) maybeSeal(log, VILLAGE_SEAL);
   if (n === 10) { if (first && D.GEAR) log.items.push(giveExclusive('givre')); add(log, 'dice', 2); add(log, 'crystals', 2); addEss(log, 'givre', 5); }
@@ -273,10 +272,10 @@ const STAGE = [{ lvl: 7, hp: 1.9, cores: [3, 1] }, { lvl: 10, hp: 2.15, cores: [
 export const stageCores = (n) => STAGE[n - 1].cores[S.ws >= n ? 1 : 0];
 export function worldBattle(n) {
   const st = D.WORLDS[0].stages[n - 1], duel = stageDuel(n), lvl = STAGE[n - 1].lvl, hp = STAGE[n - 1].hp * (duel ? 0.8 : 1) /* seule, elle affronte des ennemis un peu moins solides */, seed = 900 + n * 53, ev = storyEvent(10);
-  return { mode: 'world', stage: n, node: st.node, seed, level: lvl, hard: true, harsh: n >= D.HARSH_FROM, hp: hpScale(lvl) * hp, waves: makeWaves(lvl, seed, st.boss), team: team().map((h) => stats(h)), hearts: 10, event: ev.type, cold: n >= D.HARSH_FROM ? 3 : 2, weak: 1, boss: st.boss, mods: {}, look: st.node - 1, biome: 0, duel };
+  return { mode: 'world', stage: n, node: st.node, seed, level: lvl, hard: true, harsh: n >= D.HARSH_FROM, hp: hpScale(lvl) * hp, waves: makeWaves(lvl, seed, st.boss), team: team().map((h) => stats(h)), hearts: HEARTS, event: ev.type, cold: n >= D.HARSH_FROM ? 3 : 2, weak: 1, boss: st.boss, mods: {}, look: st.node - 1, biome: 0, duel };
 }
 function worldResult(b) {
-  const n = b.o.stage, log = blank(); log.level = n; if (b.done === 'lose') { log.result = 'lose'; save(); return log; }
+  const n = b.o.stage, log = blank(); log.level = n; if (b.done === 'lose') { log.result = 'lose'; lostTo(log, b); save(); return log; }
   log.result = 'win'; reward(log, b.o.level, [...b.used], b); const first = n > S.ws, boss = n === D.STAGES; add(log, 'cores', stageCores(n)); if (D.WORLDS[0].stages[n - 1].village) maybeSeal(log, STAGE_SEAL); addPart(log, 'cristal', 1 + Math.floor(R() * 3)); if (b.o.duel) { log.duel = b.o.duel; if (b.got) addPart(log, b.got); else log.notes.push('La couronne est restée dans la neige. Refais le défi pour la ramasser.'); } add(log, 'gems', gemsOf(b.o.boss, first, true)); if (first) S.ws = n; for (const k of ['dice', 'crystals']) if (R() < D.STAGE_DROP.odds) add(log, k, 1 + Math.floor(R() * D.STAGE_DROP.max)); if (boss && R() < D.STAGE_DROP.odds) add(log, 'cubes', 1);
   for (const t of new Set([...b.used].map((id) => D.HEROES[hero(id)?.key]?.type).filter(Boolean))) addEss(log, t, boss ? 4 : 2);
   if (boss) { if (first && D.GEAR) log.items.push(dropItem(0, 'legendaire')); S.wsMiss++; if (R() < WORLD_ODDS || S.wsMiss >= WORLD_PITY) { S.wsMiss = 0; giveUnit(log); } if (first || R() < SEAL_ODDS) addPart(log, 'sceau'); }

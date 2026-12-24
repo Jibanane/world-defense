@@ -2,6 +2,8 @@
 import { build } from './sprites.js';
 const F = (pal, rows) => ({ pal, forms: [{ h: ['.'], add: [[0, 0, rows]] }] }); // dessin complet
 const M = (pal, h) => ({ pal, forms: [{ h, add: [] }] }); // moitié gauche, recopiée en miroir
+const TWISTER = (pal) => F(pal, ['.aaaaaaaaaaa.', 'abbbbbbbbbbbc', '.ccccccccccc.', '..aaaaaaaa...', '..abbbbbbbc..', '...cccccccc..', '.....aaaaaa..', '....abbbbc...', '.....cccc....', '....aabc.....', '.....bbc.....', '......bc.....', '.....cc......']);
+const FIST = (pal) => F(pal, ['...aa.aa.aa..', '..abbabbabba.', '..abbabbabbba', '.aabbabbabbbc', 'abbccbccbccbc', 'abbbbbbbbbbbc', 'abbaaaaabbbbc', '.cbbbbbbabbc.', '..cbbbbbcbbc.', '...cbbbbbbc..', '...rrrrrrrr..', '...rcrrrrcr..', '...rrrrrrrr..']);
 export const ICONS = {
   // types : la flamme qui rigole, le glaçon qui boude, la pousse qui dort, l'éclair en colère, le fantôme à un œil
   braise: M({ o: '#f2642a', y: '#ffb52e', w: '#fff2b0', k: '#3a0d0d', r: '#c23a1c' }, ['......y', '.o...yy', '.oo..yo', '.ooo.oo', 'rooo.oo', 'roooooo', 'rookooy', 'rookoyy', 'rooyyyy', '.roykkk', '.rooykw', '..rrooo']),
@@ -42,6 +44,15 @@ export const ICONS = {
   crown: M({ y: '#ffcf40', o: '#c9801c', r: '#e0442e' }, ['y.....y', 'yy...yy', 'yyy.yyy', 'yyyyyyy', 'yyyryyr', 'ooooooo']),
   lantern: M({ k: '#7a5630', y: '#ffd76a', w: '#fffbe0', o: '#ff9d4a' }, ['....kk', '...k..', '..kkkk', '..kyyy', '..kyww', '..koww', '..kyww', '..kyyy', '..kkkk', '...kkk']),
   // traits Mythiques : chacun a son emblème
+  // les traits. Un trait et sa version plus forte partagent le même dessin, dans une autre couleur : Vif et Tempête, Costaud et Titan
+  t_vif: TWISTER({ a: '#f4f8ff', b: '#a9bcd6', c: '#66799a' }), t_tempete: TWISTER({ a: '#ffe6ff', b: '#e879f9', c: '#8f3bc0' }),
+  t_costaud: FIST({ a: '#eef3fb', b: '#a9bcd6', c: '#5f7192', r: '#7e8fae' }), t_titan: FIST({ a: '#fff6c9', b: '#ffcf40', c: '#b3741a', r: '#e0442e' }),
+  t_longuevue: F({ a: '#dfe8f5', b: '#b07a48', c: '#7a4e2c', g: '#ffd76a', w: '#8fdcff' }, ['.........gg..', '.......bbgwg.', '......bbbgwwg', '...ggbbbccgwg', '...agbbcc.gg.', '.ggaagcc.....', '.gaaccg......', 'gaacc........', 'gacc.........', '.gg..........']),
+  t_econome: M({ s: '#7dd3fc', w: '#f0fbff', d: '#2f7fc0', b: '#9c6b3f', c: '#6d4627', y: '#ffd84a' }, ['......s', '.....sw', '....ssw', '...bbsd', '...yyyy', '..bbbbb', '.bbbbbb', 'bbbbbbb', 'bbbcyyy', 'bbbcccc', '.bbbbbb', '..ccccc']),
+  t_chasseur: M({ r: '#ff5a4a', k: '#2a1030', w: '#f4ecdc', d: '#b8a98e', h: '#c9a25a' }, ['h......', 'hh....r', '.hh...r', '.hhwwww', '..wwwww', '..wwwww', '..wkkww', 'rrwkkww', '..wwwwk', '...wwww', '...dwdw', '......r', '......r']),
+  t_assassin: F({ a: '#f4f8ff', b: '#94a9c8', g: '#e8a93a', r: '#c2304a', p: '#ff5d6e' }, ['..........aa', '.........aab', '........aab.', '.......aab..', '......aab...', '.g...aab....', '.gg.aab.....', '..ggab...p..', '...gg...pp..', '..rrgg..ppp.', '.rr..g..ppp.', 'rr.......p..']),
+  t_aimant: M({ r: '#e0445a', d: '#9c2440', w: '#f4f8ff', y: '#7dd3fc' }, ['.y...y.', '.......', 'wwww...', 'wwww...', 'rrrd...', 'rrrd...', 'rrrd...', 'rrrrd..', 'rrrrrrd', '.rrrrrr', '..rrrrr', '...dddd']),
+  t_fortune: M({ l: '#8fe06a', g: '#4bae4a', d: '#2b7238', y: '#ffd84a' }, ['..lll..', '.lllll.', '.llllgl', '..lllgg', 'll.lggg', 'llllggy', 'lllgggy', 'llggg.g', '.ggg.gg', '...gggd', '..ggggd', '..ggg.d', '......d']),
   t_elu: M({ y: '#ffd84a', o: '#d98e1c', p: '#ff5d8f', w: '#fff6c9', b: '#4aa8f0', g: '#62c46a' }, ['......y', '.y...yy', '.yy..yp', '.yyyyyw', '.oooooo', '...bbbb', '..bbggb', '..bgggb', '..bbggg', '...bbbg', '....bbb']),
   note: F({ v: '#ff9abf', w: '#ffe3ee' }, ['...vvvvvvv', '...vwwwwwv', '...v.....v', '...v.....v', '...v.....v', '.vvv...vvv', 'vwvv..vwvv', 'vvvv..vvvv', '.vv....vv.']),
   noteoff: F({ v: '#7c88a6', w: '#9aa6c4', r: '#ef4444' }, ['r..vvvvvvv', '.r.vwwwwwv', '..rv.....v', '...r.....v', '...vr....v', '.vvv.r.vvv', 'vwvv..rwvv', 'vvvv..vrvv', '.vv....vr.']),
@@ -66,6 +77,9 @@ export const ICONS = {
   quests: F({ w: '#f8e8bf', d: '#cfa968', k: '#7a5630', g: '#4fa84a', b: '#8a5a2c' }, ['...bbbb...', '.bbbbbbbb.', '.bwwwwwwb.', '.bwgwkkwb.', '.bwwwwwwb.', '.bwgwkkwb.', '.bwwwwwwb.', '.bwdwkkwb.', '.bwwwwwwb.', '.bbbbbbbb.']),
   scroll: F({ w: '#f8e8bf', d: '#cfa968', k: '#7a5630', r: '#e0442e' }, ['.wwwwwwwwwd.', 'wwwwwwwwwwdd', 'ddwkkkkkwwd.', '..wwwwwwww..', '..wkkkkkww..', '..wwwwwwww..', '..wkkkwrrw..', '..wwwwwrrw..', '.wwwwwwwwwdd', 'wwwwwwwwwwd.', '.dddddddddd.']),
   bolt: F({ y: '#ffd84a', o: '#d98e1c' }, ['....yyyy', '...yyyy.', '..yyyy..', '.yyyyyy.', '...yyyo.', '...yyo..', '..yyo...', '..yo....', '.yo.....']),
+  partage: F({ a: '#7dd3fc', w: '#dfe8f5' }, ['.....a.....', '....aaa....', '...aaaaa...', '.....a.....', 'www..a..www', 'w....a....w', 'w....a....w', 'w....a....w', 'w.........w', 'w.........w', 'w.........w', 'wwwwwwwwwww']),
+  ajout: F({ a: '#7ee06a', w: '#dfe8f5' }, ['.wwwwwwwww.', 'w.........w', 'w....a....w', 'w....a....w', 'w....a....w', 'w.aaaaaaa.w', 'w....a....w', 'w....a....w', 'w....a....w', 'w.........w', '.wwwwwwwww.']),
+  menu3: F({ w: '#dfe8f5' }, ['www', 'www', 'www', '...', 'www', 'www', 'www', '...', 'www', 'www', 'www']),
   full: F({ a: '#dfe8f5' }, ['aaaa...aaaa', 'aaaa...aaaa', 'aa.......aa', 'aa.......aa', '...........', '...........', '...........', 'aa.......aa', 'aa.......aa', 'aaaa...aaaa', 'aaaa...aaaa']),
   sound: F({ a: '#dfe8f5', y: '#ffd76a' }, ['....a...y..', '...aa.y..y.', 'aaaaa..y.y.', 'aaaaa..y.y.', 'aaaaa..y.y.', '...aa.y..y.', '....a...y..']),
   mute: F({ a: '#7c88a6', r: '#ef4444' }, ['....a......', '...aa.r..r.', 'aaaaa..rr..', 'aaaaa..rr..', 'aaaaa.r..r.', '...aa......', '....a......']),

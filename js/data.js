@@ -110,6 +110,7 @@ export const DUELS = {
   couronne: { hero: 'hivernelle', form: 1, boss: 'hivernale', name: 'Les deux Reines', color: '#7dd3fc', how: 'Réussis le World Stage 5 avec Hivernelle seule dans l\'équipe (les personnages Argent sont permis).', win: 'Ramasse la couronne que la Reine laisse tomber.' },
 };
 
+export const SUMMON_TRAIT = 0.01; // la chance qu'un héros arrive avec un trait ; lequel, ce sont les poids w qui le disent
 export const TRAITS = {
   vif: { name: 'Vif', w: 20, color: '#94a3b8', text: 'SPA −9 %', rate: 0.1 },
   costaud: { name: 'Costaud', w: 20, color: '#94a3b8', text: 'DMG +12 %', dmg: 0.12 },
@@ -175,7 +176,7 @@ export const BOONS = {
   sac: { name: 'Sac plein', text: '+40 Éclats au départ', mana: 40 },
   aimant: { name: 'Lanterne aimantée', text: 'Tu ramasses les Éclats de plus loin, et ils valent +25 %', orb: 0.25, reach: 1.2 },
   guide: { name: 'Guide armé', text: 'Ta lanterne frappe 50 % plus fort', guide: 0.5 },
-  coeur: { name: 'Grand bol de soupe', text: '+5 cœurs, et 5 de plus au maximum', hearts: 5 },
+  coeur: { name: 'Grand bol de soupe', text: '2 cœurs de plus à chaque niveau', hearts: 2 },
 };
 
 // Les 8 biomes de la montagne du World Rush, du pied au sommet. Un biome = 5 niveaux, puis un village.

@@ -133,3 +133,10 @@ Ajouter un World Event : une entrée dans `EVENTS` et `EXCLUSIVE` (`data.js`), s
 - **Jingles** : `jingle()` dans `music.js`, lancé par `music.cue('win' | 'lose')`. Si la musique est coupée, les petits sons d'avant prennent le relais.
 - **Plein écran** : `js/fullscreen.js`. Aucun navigateur d'iPhone n'autorise l'API Fullscreen sur une page, d'où l'ajout à l'écran d'accueil et la partie à copier puis coller (`exportSave`, `readSave`, `importSave`).
 - **Sceaux d'event** : seulement dans les niveaux marqués `village: true` (`VILLAGE_SEAL` et `STAGE_SEAL` dans `state.js`).
+
+## Ajouts de la 0.10.2
+
+- **Vies** : `HEARTS` (5) dans `state.js` vaut pour tous les modes. Dans le World Rush, elles reviennent à chaque niveau, et `rushHearts()` ajoute celles des bols de soupe. Un ennemi `boss: true` qui passe la porte les prend toutes, et `Battle.escaped` garde son nom pour l'écran de fin.
+- **Traits** : `SUMMON_TRAIT` (1 %) dans `data.js` est la chance d'en avoir un à l'invocation, puis `rollTrait()` choisit lequel. Chaque trait a une icône `t_<trait>` dans `icons.js`. Une version plus forte reprend le dessin de la première (`TWISTER`, `FIST`) avec une autre palette.
+- **Villages** : une entrée de `LOOKS` avec `village` aligne ces maisons derrière et devant la corniche (`planting()`).
+- **Écran d'accueil** : `screenFull.invite()` ouvre le guide une seule fois sur téléphone, à la fermeture de l'intro de la lanterne, ou à l'accueil pour ceux qui l'ont déjà vue. Android passe par `beforeinstallprompt` quand il existe.

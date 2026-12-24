@@ -293,7 +293,7 @@ export class Battle {
       f.slowT -= dt; if (f.slowT <= 0) f.slow = 0; if (f.jolt > 0) { f.jolt -= dt; continue; } if (f.root > 0) { f.root -= dt; continue; } if (f.stun > 0) { f.stun -= dt; continue; } if (f.iced > 0) { f.iced -= dt; continue; } f.brandT = Math.max(0, (f.brandT || 0) - dt); if (this.held(f)) continue;
       f.d += f.b.speed * (1 - f.slow) * (f.shield ? 0.35 : 1) * (this.spins.length && this.spun(f) ? 3 : 1) * (f.rush > 0 ? 3.5 : 1) * dt; const [nx, ny] = this.pos(f.d); f.dx = nx - f.x; f.x = nx; f.y = ny;
       if (this.god && f.d >= this.map.cells.length - 1) { if (f.b.boss) f.d = 0; else { f.hp = 0; if (f.owner) f.owner.stolen = 0; } continue; }
-      if (f.d >= this.map.cells.length - 1) { f.hp = 0; f.out = 1; const h = Math.min(f.b.hurt, this.hearts); this.hearts -= h; this.lost += h; if (f.owner) f.owner.stolen = 0; this.emit('leak', { x: f.x, y: f.y, v: f.b.hurt }); if (f.b.hurt >= 99) { this.done = 'lose'; this.escaped = true; } }
+      if (f.d >= this.map.cells.length - 1) { f.hp = 0; f.out = 1; const h = f.b.boss ? this.hearts : Math.min(f.b.hurt, this.hearts); /* un boss prend toutes les vies */ this.hearts -= h; this.lost += h; if (f.owner) f.owner.stolen = 0; this.emit('leak', { x: f.x, y: f.y, v: h }); if (f.b.boss) this.escaped = f.key; }
     }
     this.foes = this.foes.filter((f) => f.hp > 0);
     if (this.hearts <= 0) this.done = 'lose';
