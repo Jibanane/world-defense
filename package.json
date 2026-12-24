@@ -1,0 +1,11 @@
+{
+  "name": "world-defense",
+  "version": "0.8.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "npx http-server . -p 8080 -c-1",
+    "bot": "node test/bot.mjs 6",
+    "version": "node outils/version.mjs"
+  }
+}

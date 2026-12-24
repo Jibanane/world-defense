@@ -1,0 +1,122 @@
+// Historique des versions, de la plus récente à la plus ancienne.
+//   X.0.0  grosse mise à jour   1.X.0  petit ajout   1.0.X  bugs seulement
+//   Bug corrigé : monter `version` de la première entrée et ajouter { in: '0.1.1', text } en tête de ses `fixes`. Le patchnote ne s'ouvre pas tout seul, le bouton montre une pastille.
+//   Retouches qui viennent de la dernière mise à jour (petits changements et bugs) : monter `version` de la première entrée et ajouter { version: '0.7.1', items: [...] } en tête de ses `small`. Elles s'écrivent en bas de sa note, sans nouvelle page.
+//   Ajout ou grosse mise à jour : nouvelle entrée en tête. Le patchnote s'ouvre tout seul au premier lancement.
+//   Retouche trop petite : réécrire la phrase concernée, sans nouvelle ligne.
+// stars : les vedettes debout sur la crête. { hero, form }, { foe } ou { ico }, puis name et text.
+export const PATCHES = [
+  { version: '0.8.1', date: '24 décembre 2026', name: 'Les Défis', theme: { sky: ['#2a1636', '#d9783a'], land: '#f0ce84', shade: '#b0703a', color: '#ffcf40' },
+    stars: [
+      { foe: 'monture', color: '#ffb35a', name: 'Un bouquetin sauvage', text: 'On l\'a vu sur les pentes du World Rush. Il ne se laisse approcher par personne, ou presque.' },
+      { foe: 'rotation', color: '#ffcf40', name: 'Le Maître de la Rotation', text: 'Quelque part, un désert tourne sans fin. Quelqu\'un t\'y attend, et il te voit venir de loin.' },
+      { foe: 'hivernale', color: '#7dd3fc', name: 'La Reine a des choses à dire', text: 'Hivernale garde le silence depuis toujours. Reste à trouver à qui elle voudra bien parler.' },
+    ],
+    news: [
+      'Les Défis : certains niveaux cachent une façon spéciale de les finir.',
+      'Les artéfacts : des objets rares pour l\'évolution des Mythiques et de la World Unit. Ils sont dans ton Sac.',
+      'Survole un matériau d\'évolution pour savoir où le trouver. Pour les plus rares, tu n\'auras qu\'un indice.',
+      'Un vieux pêcheur s\'est installé au pied de la montagne de l\'histoire.',
+    ],
+    better: [
+      'Azimut attaque moins vite au pistolet : toutes les 2,8 s au lieu de 2 s. Ses DMG ne changent pas.',
+      'Hivernelle n\'a plus de couronne sur ses deux premières formes.',
+      'Hivernelle peut aussi tomber à la partie 10 de l\'histoire (1 %). Au World Stage 5, c\'est toujours 5 %, et elle est garantie à la 30e victoire.',
+    ], fixes: [], small: [] },
+  { version: '0.7.5', date: '24 décembre 2026', name: 'Les Trois Mythiques', theme: { sky: ['#0a1838', '#3f7fc0'], land: '#eefaff', shade: '#5f9fd0', color: '#7cd0f2' },
+    stars: [
+      { hero: 'narwenn', form: 1, color: '#ffc93a', name: 'Narwenn, l\'enfant du lac pris', text: 'Elle pêche des poissons et les lance sur les ennemis pour les geler. À la fin, elle chevauche le sien.' },
+      { hero: 'isarn', form: 2, color: '#7cd0f2', name: 'Isarn, le garde qui a déserté', text: 'Il frappe en ligne, puis en cône. Son mur de glace arrête la file jusqu\'à ce que les ennemis le cassent.' },
+      { hero: 'minuit', form: 2, color: '#b79bff', name: 'Minuit, l\'horloge têtue', text: 'Chacun de ses coups se rejoue une seconde plus tard, et le douzième sonne minuit.' },
+    ],
+    news: ['Ces trois Mythiques passent à tour de rôle dans la bannière, avec Azimut et Célestine.', 'Chacun a trois passifs, et un actif à sa dernière évolution.'], better: [], fixes: [],
+    small: [{ version: '0.7.5', items: [
+      'Dans le World Rush, la caméra s\'approche de la montagne et te montre où tu en es avant de repartir.',
+      'Quand tu poses un héros, une fumée dorée sort de ta lanterne pour l\'invoquer.',
+      'L\'équipement est en pause : il ne tombe plus et ne compte plus en combat. Tes objets sont gardés de côté.',
+    ] }, { version: '0.7.4', items: [
+      'Isarn attaque en ligne, puis en cône dès sa 1re évolution. Son mur devient un actif, Muraille : il tient jusqu\'à ce que les ennemis le frappent 3 fois, puis ralentit ceux qui sont autour.',
+      'Serment brisé arrive dès la 1re évolution d\'Isarn. À la dernière, son Aura glaciale ralentit et blesse les ennemis tout près de lui.',
+      'Retour à minuit arrête le temps pendant 3 s : ennemis, World Boss, vagues et World Event s\'immobilisent, tes héros continuent.',
+    ] }, { version: '0.7.3', items: [
+      'Les actifs se lancent en cliquant sur le héros en combat, ou avec F et G. Un héros peut en avoir deux.',
+      'Clique sur un héros posé : la zone que touche son attaque se dessine sur le terrain.',
+      'Dans la fiche d\'un héros, clique sur une évolution pour la voir en grand. Elle reste en noir tant que tu ne l\'as pas débloquée.',
+      'Les attaques ne sont plus mélangées aux passifs.',
+    ] }, { version: '0.7.2', items: [
+      'Narwenn change d\'attaque à chaque forme : un coup de ligne, puis un coup de ligne en zone, puis une charge en ligne droite avec son poisson.',
+      'Ses trois passifs et son actif sont revus : elle pêche des poissons qui gèlent, et les ennemis gelés se brisent en mourant.',
+      'Trois nouveaux dessins : l\'enfant et son seau, le seau sur la tête, puis à cheval sur son poisson, en armure de glace.',
+    ] }, { version: '0.7.1', items: [
+      'Nouvel objet rare, le Cube de verrou : il garde une stat pendant que tu relances les autres. Les World Boss et les World Stages en donnent.',
+      'Azimut tire au pistolet, passe au Galop au rang 3 de sa 1re évolution, et charge dès la pose à la dernière. Son actif devient la Charge Dorée. Nouveaux dessins : cheveux blonds, bonnet à cornes, spirales et dorures.',
+      'Célestine a trois nouveaux passifs : Lumière protectrice, Bénédiction et Jugement.',
+      'Les Chamans engourdissent le héros le plus proche : il attaque plus lentement pendant 4 s.',
+      'La fiche d\'un héros montre ses passifs. Survole une évolution pour voir sa puissance de base et ses passifs.',
+      'Le reroll ne montre plus la couleur du résultat avant la fin.',
+    ] }] },
+  { version: '0.6.0', date: '24 décembre 2026', name: 'La Bande-son', theme: { sky: ['#14102e', '#4f3a9a'], land: '#dfe6ff', shade: '#7a72c8', color: '#ff9abf' },
+    stars: [
+      { ico: 'note', color: '#ff9abf', name: 'Chaque combat a sa musique', text: 'Le même thème, plus rapide dans les niveaux et plus menaçant dans les World Stages.' },
+      { foe: 'hivernale', color: '#7dd3fc', name: 'Les World Boss', text: 'Chœur, cuivres et timbales. Dans les World Stages, leur thème se déchaîne.' },
+      { foe: 'astreval', color: '#fcd34d', name: 'Un instrument par World Event', text: 'Des cloches de glace pour La Longue Nuit, un chant tremblant pour L\'Éclipse.' },
+      { ico: 'tool', color: '#7ee06a', name: 'L\'Atelier des Mythiques', text: 'Un outil à part : une fiche par Mythique, avec ses passifs, son actif, le thème de ses attaques et les retouches du dessin.' },
+      { ico: 'scroll', color: '#ffcf40', name: 'Le carnet d\'idées', text: 'Un document à part pour noter les idées, et celles qu\'on garde pour plus tard.' },
+    ],
+    news: ['Dans l\'histoire, les instruments arrivent après le Garde du niveau 5. Dans les World Stages, au niveau 3.', 'La console dev (F2) a une bibliothèque des musiques.'], better: ['À partir du World Stage 3, le blizzard gèle tes héros plus souvent, et plusieurs à la fois.', 'Les villages gardent la musique calme du camp.'], fixes: [] },
+  { version: '0.5.0', date: '24 décembre 2026', name: 'Plein-Nord', theme: { sky: ['#2a0f1c', '#c0552f'], land: '#fff1d6', shade: '#b0683a', color: '#ffb26b' },
+    stars: [
+      { hero: 'azimut', form: 2, color: '#ff7a2f', name: 'Le premier actif', text: 'Azimut, à sa dernière évolution, fonce sur l\'ennemi le plus proche de ta base : 300 % de ses DMG pour tous ceux sur son chemin.' },
+      { hero: 'celestine', form: 1, color: '#ffd84a', name: 'Évoluer débloque les passifs', text: 'Les Légendaires et les Mythiques gagnent leurs passifs au fil de leurs évolutions.' },
+      { foe: 'hivernale', color: '#b98aff', name: 'Les camps fortifiés', text: 'Les World Stages prennent les 5 derniers camps de l\'histoire, avec pieux, crânes et feux violets.' },
+      { ico: 'sound', color: '#ffd76a', name: 'Tes volumes', text: 'Un réglage pour la musique, un autre pour les effets.' },
+    ],
+    news: ['Azimut a deux nouveaux passifs : Galop fou et Élan.', 'Les actifs se lancent à droite de l\'écran, ou avec F.'],
+    better: ['Les drapeaux et ton personnage font partie de la montagne : elle passe devant eux.', 'Les fenêtres World Rush et Histoire restent centrées sur leur monde.', 'La mélodie n\'a plus de guitare, et la pluie est plus douce.', 'La lanterne tape bien moins fort : deux tours de ses trois lucioles pour l\'ennemi le plus faible.'], fixes: [] },
+  { version: '0.4.0', date: '24 décembre 2026', name: 'L\'Orage', theme: { sky: ['#0b0820', '#3d2a78'], land: '#8f86c9', shade: '#4a3f8a', color: '#b98aff' },
+    stars: [
+      { foe: 'hivernale', color: '#b98aff', name: 'L\'orage des World Stages', text: 'Il pleut sur la carte et pendant les combats. Quand un éclair tombe, le tonnerre suit.' },
+      { ico: 'note', color: '#ff9abf', name: 'Une musique lofi', text: 'Plus lente, plus douce. Les World Stages et les World Events ont leur version sombre.' },
+      { ico: 'rush', color: '#ffcf40', name: 'Une montagne plus calme', text: 'Des blocs plus gros, une image plus nette et une rotation bien plus lente.' },
+    ],
+    news: ['Survole la mécanique d\'un niveau : elle t\'explique ce qui t\'attend.', 'Chaque partie de l\'histoire a son petit texte.'],
+    better: ['La fiche d\'un niveau est deux fois moins haute, avec des flèches rondes et discrètes.', 'Les boss restent sur la carte de l\'histoire, même une fois battus.', 'Un son plus menaçant quand la tempête tombe.'], fixes: [] },
+  { version: '0.3.0', date: '24 décembre 2026', name: 'Le Colosse', theme: { sky: ['#1a0f3a', '#8a4fb0'], land: '#f0c8ff', shade: '#8f5fd0', color: '#e6a8ff' },
+    stars: [
+      { ico: 'rush', color: '#e6a8ff', name: 'La montagne géante', text: 'Huit biomes à traverser, de la prairie aux cimes de cristal. Chaque combat se joue dans son décor.' },
+      { foe: 'hivernale', color: '#b98aff', name: 'Les World Stages', text: 'Le World Event tombe d\'un coup : 5 niveaux de plus en plus durs, et le World Boss au bout.' },
+      { ico: 't_elu', color: '#ff8fb3', name: 'Élu du Monde', text: 'DMG +300 %, SPA −15 %, RNG +20 %, mais une seule pose. L\'élu porte la couronne.' },
+      { hero: 'azimut', form: 2, color: '#ffb26b', name: 'Les passifs', text: 'Les Légendaires et les Mythiques ont leurs passifs. Les effets s\'écrivent au-dessus des têtes.' },
+      { ico: 'note', color: '#ff9abf', name: 'La musique', text: 'Une musique chill, jouée en direct. Un bouton en haut à droite la coupe.' },
+    ],
+    news: ['Une jauge de 50 pour le Légendaire, de 200 pour le Mythique.', 'La molette zoome sur la montagne, dans les menus et en combat.', 'Vente en groupe : par rareté, ou en glissant sur les héros.', 'Vente auto dans la bannière, et un verrou pour protéger un héros.', 'Un bouton Passifs sur chaque héros.'],
+    better: ['Chaque héros se pose 3 fois, 4 pour Vesper et Célestine.', 'La réserve a 100 places. Elle se trie par rareté, puis par niveau.', 'La fiche d\'un niveau a sa scène, son blason et ses flèches.', 'Les camps et les boss pas encore ouverts sont dans l\'ombre.', 'Les menus s\'ouvrent en glissant, avec de nouveaux sons.', 'Relâcher devient Vendre : tu gagnes aussi de l\'or.'], fixes: ['Certaines fenêtres s\'ouvraient par à-coups.'] },
+  { version: '0.2.0', date: '24 décembre 2026', name: 'La Lanterne des Mondes', theme: { sky: ['#120a2c', '#5b3aa0'], land: '#cfd6f7', shade: '#7c74c4', color: '#ffd76a' },
+    stars: [
+      { ico: 'lantern', color: '#ffd76a', name: 'La Lanterne', text: 'Ses trois boules de lumière filent toutes seules sur l\'ennemi le plus proche.' },
+      { hero: 'hivernelle', form: 2, color: '#5fe6ff', name: 'Les World Units', text: 'De petites versions des World Boss, à gagner au bout des World Stages. Voici Hivernelle.' },
+      { hero: 'celestine', form: 2, color: '#ff4d5e', name: 'Célestine, Mythique', text: 'Son auréole vole d\'allié en allié, les bénit et brûle les ennemis sur son trajet.' },
+      { hero: 'coffrin', form: 1, color: '#ffc233', name: 'Les unités d\'argent', text: 'Pécule se pose trois fois, Coffrin une seule. Tous les deux rapportent des Éclats.' },
+      { ico: 'core', color: '#8fdcff', name: 'Les World Stages', text: 'L\'event de l\'histoire en bien plus dur. On y gagne les Noyaux qui font évoluer les héros.' },
+    ],
+    news: ['Un bouton Jouer, avec le choix entre World Rush et Histoire.', 'Nouvelles zones d\'attaque : point, cône, 180° et tout autour.', 'Survole les rangs d\'un héros en combat : tu vois leur prix total et leurs stats.', 'Nouveau trait : Fortune, qui rapporte plus d\'Éclats.', 'Console dev : Éclats à volonté en combat.'],
+    better: ['Évoluer demande maintenant des Noyaux du Monde.', 'Nouvel écran de fin de partie, avec ton butin et les dégâts de chaque héros.', 'La bannière a un décor animé.', 'Cornaline attaque en cône, Aurore en demi-cercle.', 'Cliquer au sol ne fait plus marcher.'], fixes: [] },
+  { version: '0.1.0', date: '24 décembre 2026', name: 'Le Col d\'Hivernale', theme: { sky: ['#0b1030', '#2f6fb0'], land: '#dcecfa', shade: '#7fb0dd', color: '#8fdcff' },
+    stars: [
+      { ico: 'story', color: '#ff8a5c', name: 'Une vraie montagne', text: 'Le mode histoire se joue sur une montagne de glace. Clique sur un camp pour choisir ta partie.' },
+      { hero: 'aurore', form: 1, color: '#ffc233', name: 'Les bannières', text: 'Les héros à l\'honneur changent toutes les heures. Toutes les chances sont affichées.' },
+      { hero: 'azimut', form: 2, color: '#ff4d5e', name: 'Azimut, premier Mythique', text: 'Son bouquetin remonte le sentier au galop et renverse toute la file.' },
+      { ico: 'upgrade', color: '#c9d6ec', name: 'L\'Upgrade', text: 'Un seul endroit pour entraîner, faire évoluer et relancer tes héros.' },
+    ],
+    news: ['World Rush devient World Defense. World Rush reste le nom du mode infini.', 'Tu poses tes héros où tu veux, plus sur une grille.', 'Tu glisses tes héros dans l\'équipe, et tu échanges leurs places.', 'Clique sur un héros en combat : sa fiche montre ce que donne le rang suivant.', 'Tu choisis qui chaque héros vise.', 'Nouvelle rareté : Mythique.', 'Les patchnotes, en haut à droite.'],
+    better: ['Toute l\'interface passe en rétro : icônes, sons et survols.', 'Les stats s\'appellent DMG, SPA et RNG. Plus le SPA est bas, plus le héros tape vite.', 'Chaque partie de l\'histoire a son décor, du ponton jusqu\'au trône d\'Hivernale.', 'La caméra est plus haute en combat.', 'La montagne du menu est plus grande et n\'a plus de camps.'], fixes: [] },
+  { version: '0.0.0', date: '24 décembre 2026', name: 'Premier prototype', theme: { sky: ['#0d0b1e', '#4a3f8a'], land: '#4f9a4a', shade: '#2d5c3c', color: '#ffcf40' },
+    stars: [{ ico: 'rush', color: '#ffcf40', name: 'World Rush', text: 'Une montagne sans fin, des villages et des World Events.' }, { foe: 'hivernale', color: '#8fdcff', name: 'Hivernale', text: 'Le premier World Boss. Allume les 3 braseros pour briser sa glace.' }],
+    news: ['Mode histoire en 10 parties.', '10 héros, 3 formes chacun, des traits et des équipements.', '2 World Events : La Longue Nuit et L\'Éclipse.', 'Une console dev pour tout forcer (touche F2).'], better: [], fixes: [] },
+];
+export const VERSION = PATCHES[0].version;
+export const minor = (v) => v.split('.').slice(0, 2).join('.');
+const num = (v) => v.split('.').map(Number);
+export const majorIndex = () => (num(VERSION)[0] === 0 ? 0 : PATCHES.findIndex((p) => num(p.version)[0] === num(VERSION)[0] && num(p.version)[1] === 0)); // la dernière grosse mise à jour ; avant la 1.0, la plus récente
+// ce qu'il faut montrer tout seul : la grosse mise à jour manquée d'abord, puis le dernier petit ajout
+export function catchUp(seen) { if (!seen) return [0]; if (minor(seen) === minor(VERSION)) return []; const out = []; if (num(seen)[0] < num(VERSION)[0]) out.push(majorIndex()); if (!out.includes(0)) out.push(0); return out; }

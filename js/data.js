@@ -1,0 +1,201 @@
+// Toutes les données du jeu : c'est ici qu'on équilibre et qu'on ajoute du contenu.
+
+// Chaque type bat le suivant : Braise > Givre > Sylve > Foudre > Ombre > Braise
+export const ORDER = ['braise', 'givre', 'sylve', 'foudre', 'ombre'];
+export const TYPES = {
+  braise: { name: 'Braise', color: '#fb923c', soft: '#fde68a' },
+  givre: { name: 'Givre', color: '#7dd3fc', soft: '#f0f9ff' },
+  sylve: { name: 'Sylve', color: '#86cf6a', soft: '#e3f9c8' },
+  foudre: { name: 'Foudre', color: '#fde047', soft: '#ffffff' },
+  ombre: { name: 'Ombre', color: '#a78bfa', soft: '#e9d5ff' },
+};
+export const beats = (a, b) => ORDER[(ORDER.indexOf(a) + 1) % 5] === b;
+export const effect = (a, b) => (beats(a, b) ? 1.5 : beats(b, a) ? 0.75 : 1);
+export const counter = (t) => ORDER[(ORDER.indexOf(t) + 4) % 5]; // le type qui bat t
+
+export const RARITY = {
+  commun: { name: 'Commun', color: '#94a3b8', rate: 55, refund: 1 },
+  rare: { name: 'Rare', color: '#60a5fa', rate: 30, refund: 2 },
+  epique: { name: 'Épique', color: '#e879f9', rate: 12, refund: 5 },
+  legendaire: { name: 'Légendaire', color: '#ffc233', rate: 2.5, refund: 15 },
+  mythique: { name: 'Mythique', color: '#ff4d5e', rate: 0.5, refund: 30 },
+  world: { name: 'World Unit', color: '#5fe6ff', rate: 0, refund: 40 }, // petites versions des World Boss, gagnées dans les World Stages
+  exclusif: { name: 'Exclusif', color: '#3fd9c0', rate: 0, refund: 20 },
+};
+
+// kind : bolt (un projectile), splash (explosion), chain (rebonds), pierce (rayon), slam (zone autour de lui), aura (accélère ses voisins), storm (foudre au hasard), charge (remonte le sentier),
+// sweep (balaye un angle devant lui, `arc` en degrés), halo (bénit ses alliés un par un), hook (coup de ligne, sur un point ou une zone), lance (fonce en ligne droite), echo (frappe, puis rejoue son coup), farm (rapporte des Éclats, `income`)
+// max : nombre d'exemplaires qu'on peut poser dans un même combat (3 par défaut, 4 pour certains soutiens)
+// passives : [nom, explication, forme qui le débloque (0 à 2), ...stats qu'il apporte]. active : une attaque que le joueur déclenche.
+// Les effets simples (brûlure, ralenti…) s'ajoutent tout seuls, voir passivesOf()
+export const HEROES = {
+  tison: { names: ['Tison', 'Tison des Forges', 'Tison Phénix'], type: 'braise', rar: 'commun', kind: 'bolt', dmg: 13, rate: 1.1, range: 4, cost: 45, burn: 0.5, text: 'Né dans un sac de charbon. Ses boulettes laissent une brûlure.' },
+  mousse: { names: ['Mousse', 'Grand Mousse', 'Ancien Mousse'], type: 'sylve', rar: 'commun', kind: 'slam', dmg: 15, rate: 0.7, range: 2.1, cost: 50, root: 0.15, text: 'Un champignon qui a décidé de marcher. Tape le sol, et parfois l\'ennemi y prend racine.' },
+  neve: { names: ['Névé', 'Névé la Traqueuse', 'Névé des Cimes'], type: 'givre', rar: 'commun', kind: 'bolt', dmg: 10, rate: 1, range: 4.8, cost: 50, slow: 0.4, text: 'Archère sous peau de renard. Ses flèches ralentissent.' },
+  ampere: { names: ['Ampère', 'Ampère Bobiné', 'Ampère Survolté'], type: 'foudre', rar: 'rare', kind: 'chain', dmg: 14, rate: 0.85, range: 3.8, cost: 65, jumps: 3, text: 'Marmotte inventrice. Son arc électrique saute d\'un ennemi à l\'autre.' },
+  suie: { names: ['Suie', 'Suie l\'Aiguille', 'Suie le Grand Faiseur'], type: 'ombre', rar: 'rare', kind: 'bolt', dmg: 24, rate: 0.9, range: 3.4, cost: 70, crit: 0.25, text: 'Tailleur masqué. Un coup d\'aiguille sur quatre fait très mal.' },
+  cornaline: { names: ['Cornaline', 'Cornaline Marteau-Rouge', 'Cornaline Cœur-de-Volcan'], type: 'braise', rar: 'epique', kind: 'sweep', arc: 80, dmg: 31, rate: 0.55, range: 3.4, cost: 90, burn: 0.3, text: 'Forgeronne cornue. Projette le métal en fusion en cône devant elle.' },
+  vesper: { names: ['Vesper', 'Vesper Lunaire', 'Vesper Impératrice'], type: 'sylve', rar: 'epique', kind: 'aura', dmg: 14, rate: 1, range: 3.2, cost: 80, max: 4, buff: 0.25, text: 'Papillon de nuit. Le battement de ses ailes accélère tous ses voisins.' },
+  aurore: { names: ['Aurore', 'Aurore Boréale', 'Aurore du Premier Matin'], type: 'givre', rar: 'legendaire', kind: 'sweep', arc: 180, dmg: 32, rate: 0.65, range: 4.3, cost: 110, slow: 0.25, passives: [['Pas de givre', 'Tous les ennemis pris dans son aurore sont ralentis de 25 % pendant 1,6 s.', 1, 'slow']], text: 'Danseuse aux bois de cerf. Son aurore balaye tout un demi-cercle.' },
+  bourrask: { names: ['Bourrask', 'Bourrask Roi-Nuage', 'Bourrask Couronne-Tonnerre'], type: 'foudre', rar: 'legendaire', kind: 'storm', dmg: 40, rate: 0.65, range: 4.8, cost: 120, radius: 1.2, strikes: 2, shock: 0.2, passives: [['Court-circuit', 'Chaque éclair a 20 % de chances d\'étourdir pendant 0,7 s ceux qu\'il touche.', 1, 'shock']], text: 'Roi yéti coiffé d\'un orage. La foudre tombe où il regarde.' },
+  pecule: { names: ['Pécule', 'Pécule Marchand', 'Pécule Roi du Magot'], type: 'sylve', rar: 'epique', kind: 'farm', max: 3, income: 6, dmg: 0, rate: 0.2, range: 0, cost: 60, text: 'Un hamster qui met tout de côté. Il rapporte des Éclats, et tu peux en poser trois.' },
+  coffrin: { names: ['Coffrin', 'Coffrin Gueule-d\'Or', 'Coffrin Trésor Royal'], type: 'ombre', rar: 'legendaire', kind: 'farm', max: 1, income: 22, dmg: 0, rate: 0.2, range: 0, cost: 140, tip: 1, passives: [['Pourboire', 'Au début de chaque vague, il verse un gain de plus.', 1, 'tip']], text: 'Un coffre qui digère l\'or et recrache des Éclats. Il coûte cher, mais il rapporte gros.' },
+  celestine: { names: ['Célestine', 'Célestine Porte-Aurore', 'Célestine Archange'], type: 'foudre', rar: 'mythique', kind: 'halo', dmg: 180, rate: 0.17, range: 4.6, cost: 130, max: 4, cleanse: 5, bless: 0.02, judge: 4, passives: [['Lumière protectrice', 'Dès qu\'un allié subit un statut, la prochaine auréole vole vers lui et le lui enlève. Il gagne 20 % de SPA pendant 5 s. Recharge : 5 s. Sans effet sur les World Events.', 0, 'cleanse'], ['Bénédiction', 'Les alliés à sa portée gagnent 2 % de DMG par rang de Célestine en combat.', 1, 'bless'], ['Jugement', 'Une auréole sur quatre est géante. Pendant 3 s, elle ralentit de 20 % les ennemis de sa zone, et donne 20 % de RNG aux alliés.', 2, 'judge']], text: 'Son auréole s\'envole d\'allié en allié et brûle tous les ennemis sur son trajet.' },
+  hivernelle: { names: ['Hivernelle', 'Hivernelle Héritière', 'Hivernelle Reine des Glaces'], type: 'givre', rar: 'world', kind: 'sweep', arc: 70, dmg: 62, rate: 0.32, range: 4, cost: 120, slow: 0.45, chill: 1.1, noFreeze: 1, passives: [['Souffle d\'hiver', 'Ses ennemis sont ralentis de 45 %.', 1, 'slow'], ['Glace vive', 'Un ennemi déjà ralenti est figé sur place pendant 1,1 s.', 2, 'chill'], ['Sang de glace', 'La Longue Nuit ne peut plus la geler.', 2, 'noFreeze']], text: 'Petite sœur d\'Hivernale. Son souffle ralentit, et un ennemi déjà ralenti se retrouve figé.' },
+  // kinds : l'attaque de chaque forme. gallop : le rang en combat où la 2e forme passe des pistolets au galop
+  azimut: { names: ['Azimut', 'Azimut des Alpages', 'Azimut Plein-Nord'], type: 'braise', rar: 'mythique', kind: 'charge', kinds: ['gun', 'gun', 'charge'], gallop: 3, dmg: 58, rate: 0.36, range: 4.6, cost: 130, burn: 0.3, rush: 0.2, elan: 0.08, passives: [['Élan', 'Chaque ennemi renversé ajoute 8 % de DMG à sa prochaine charge, jusqu\'à +80 %.', 1, 'elan'], ['Galop fou', 'Chaque ennemi renversé accélère la charge en cours de 20 %. Plus Azimut va vite, plus il va loin. Sa vitesse redevient normale à la charge suivante. À la 1re évolution, il ne l\'a qu\'avec le Galop, au rang 3 en combat.', 2, 'rush']], actives: [{ name: 'Charge Dorée', form: 2, cd: 90, mul: 3, text: 'Azimut quitte sa place et fonce sur l\'ennemi le plus proche de ta base. Il lui inflige 300 % de ses DMG, ainsi qu\'à tous les ennemis sur son chemin.' }], text: 'Coursier des cimes. Il tire d\'abord au pistolet, puis son bouquetin remonte le sentier au galop et renverse toute la file.' },
+  // rime : son aura (part de la RNG, ralenti, part des DMG par seconde)
+  isarn: { names: ['Isarn', 'Isarn le Déserteur', 'Isarn Dernier-Rempart'], type: 'givre', rar: 'mythique', kind: 'sweep', kinds: ['pierce', 'sweep', 'sweep'], arc: 70, dmg: 60, rate: 0.55, range: 4.4, cost: 130, brand: 0.3, rime: { reach: 0.2, slow: 0.1, dps: 0.02 },
+    passives: [['Serment brisé', 'Un ennemi bloqué par son mur subit 30 % de dégâts en plus pendant 4 s, de la part de tous tes héros.', 1, 'brand'], ['Aura glaciale', 'Les ennemis tout près de lui (20 % de sa RNG) sont ralentis de 10 % et subissent 2 % de ses DMG par seconde.', 2, 'rime']],
+    actives: [{ name: 'Muraille', kind: 'rampart', form: 1, cd: 40, hits: 3, radius: 1.5, slow: 0.15, secs: 2, text: 'Isarn dresse un mur de glace devant l\'ennemi au sol le plus avancé de sa zone. Le mur casse après 3 coups des ennemis, puis ralentit de 15 % ceux qui sont autour pendant 2 s.' }], text: 'Il gardait le trône d\'Hivernale. Une nuit, il a posé son serment et il est descendu défendre le camp.' },
+  // kinds : l'attaque de chaque forme. spot : le rayon du coup de ligne. catch : chance de pêcher un poisson, frost : durée du gel, shards : part des DMG autour d'un ennemi gelé qui se brise
+  narwenn: { names: ['Narwenn', 'Narwenn du Lac Pris', 'Narwenn Grand-Large'], type: 'givre', rar: 'mythique', kind: 'lance', kinds: ['hook', 'hook', 'lance'], spot: [0, 1.25, 0], dmg: 60, rate: 0.75, range: 4.8, cost: 130, catch: 0.2, frost: 2, shards: 0.4, burst: 1.4, thin: 0.3, spear: 1.5,
+    passives: [['Fêlure', 'Chaque attaque a 20 % de chances de pêcher un poisson. Elle le lance à l\'attaque suivante, qui gèle les ennemis touchés pendant 2 s. Un ennemi qui meurt gelé se brise et blesse légèrement ses voisins.', 0, 'catch'], ['Éclats de banquise', 'Un ennemi gelé qui se brise ralentit ses voisins de 30 % pendant 1 s.', 1, 'thin'], ['Eau noire', 'Le premier ennemi touché par la charge de Narwenn subit 150 % de ses DMG.', 2, 'spear']],
+    actives: [{ name: 'Le Saut du Narval', kind: 'breach', form: 2, cd: 50, mul: 2, radius: 2.4, text: 'Son narval bondit hors de la glace et retombe sur le plus gros groupe d\'ennemis : 200 % de ses DMG, et chacun se brise aussitôt.' }], text: 'Elle pêche sur le lac gelé depuis toute petite. Le poisson de son seau a grandi avec elle.' },
+  minuit: { names: ['Minuit', 'Minuit Coucou', 'Minuit des Douze Coups'], type: 'ombre', rar: 'mythique', kind: 'echo', dmg: 50, rate: 0.9, range: 4.4, cost: 135, echo: 0.6, twelve: 12, back: 2.5,
+    passives: [['Écho', 'Une seconde après chaque coup, le même coup se rejoue à 60 % des dégâts.', 0], ['Douze coups', 'Son 12e coup sonne minuit : il frappe cinq fois plus fort.', 1, 'twelve'], ['Retard', 'Au 12e coup, la cible recule de 2,5 cases sur le sentier. Un boss recule de 0,5 case.', 2, 'back']],
+    actives: [{ name: 'Retour à minuit', kind: 'midnight', form: 2, cd: 60, secs: 3, text: 'Minuit arrête le temps pendant 3 s, sauf pour tes héros et toi. Même les World Boss s\'arrêtent.' }], text: 'Une horloge qui a refusé de sonner la fin du monde. Depuis, elle rejoue la même seconde.' },
+  nox: { names: ['Nox', 'Nox Demi-Lune', 'Nox Totalité'], type: 'ombre', rar: 'exclusif', kind: 'splash', dmg: 46, rate: 0.7, range: 4.4, cost: 115, radius: 1.3, crit: 0.15, text: 'Un morceau d\'éclipse tombé sur la montagne. Ne s\'obtient que dans le World Event de l\'Éclipse.' },
+};
+export const ATTACK = { bolt: 'Cible unique', splash: 'Explosion', chain: 'Rebonds', pierce: 'Ligne', slam: 'Cercle autour de lui', aura: 'Cible unique et soutien', storm: 'Foudre en zone', charge: 'Charge sur le sentier', gun: 'Deux coups de pistolet', sweep: 'Souffle', halo: 'Auréole', hook: 'Coup de ligne', lance: 'Charge en ligne droite', echo: 'Cible unique, deux fois', farm: 'Rapporte des Éclats' };
+// les passifs d'un héros : les siens, puis ce que son attaque fait toute seule
+export const passivesOf = (b) => { const P = [...(b.passives || [])], p = (n) => `${Math.round(n * 100)} %`; if (b.burn) P.push(['Brûlure', `Ses coups laissent une brûlure : ${p(b.burn)} des dégâts en plus, sur 2 s.`]); if (b.slow && !b.passives) P.push(['Ralenti', `Ses coups ralentissent de ${p(b.slow)} pendant 1,6 s.`]); if (b.root) P.push(['Racines', `${p(b.root)} de chances de bloquer l'ennemi 0,9 s.`]); if (b.crit) P.push(['Critique', `${p(b.crit)} de chances de frapper 2,2 fois plus fort.`]); if (b.buff) P.push(['Battement d\'ailes', `Les héros à sa portée attaquent ${p(b.buff)} plus vite.`]); if (b.jumps) P.push(['Rebond', `Son arc saute sur ${b.jumps} ennemis, et un de plus par rang.`]); return P; };
+// ce qui s'écrit au-dessus des têtes : [texte, couleur]
+export const STATUS = { slow: ['Ralenti', '#8fdcff'], burn: ['Brûlé', '#ff9d4a'], root: ['Enraciné', '#a5dd4c'], shock: ['Étourdi', '#ffe04a'], iced: ['Figé', '#d6f3ff'], bless: ['Béni', '#ffd84a'], numb: ['Engourdi', '#b98aff'], light: ['Purifié : SPA', '#fff3b8'], wide: ['RNG +20 %', '#ffd84a'], gallop: ['Galop !', '#ff9d4a'], buff: ['Accéléré', '#c8f06a'], elan: ['Élan', '#ff9d4a'], thaw: ['Libéré', '#ffffff'], held: ['Bloqué', '#bfe6ff'], brand: ['Fragile', '#ff8fb3'], frost: ['Gelé', '#d6f3ff'], fish: ['Poisson prêt', '#7ff0ff'], broken: ['Brisé !', '#ffffff'], spun: ['Vitesse ×3', '#ffcf40'], twelve: ['Minuit !', '#c9a8ff'] };
+// la zone touchée par chaque attaque : [icône, nom]
+export const zone = (b) => (b.kind === 'farm' ? ['z_farm', 'Argent'] : b.kind === 'halo' ? ['z_ally', 'Soutien'] : b.kind === 'sweep' ? (b.arc >= 180 ? ['z_half', 'Demi-cercle 180°'] : ['z_cone', `Cône ${b.arc}°`]) : b.kind === 'slam' ? ['z_full', 'Tout autour'] : b.kind === 'pierce' ? ['z_line', 'Ligne'] : b.kind === 'lance' ? ['z_line', 'Grande ligne'] : b.kind === 'hook' && b.spot > 0 ? ['z_big', 'Grand point'] : ['z_point', 'Point']);
+export const FORM_CAP = [10, 20, 40];
+export const FORM_MUL = [1, 1.5, 2.3];
+export const EVOLVE = [{ core: 3, ess: 6, gold: 250 }, { core: 10, ess: 18, gold: 1200 }]; // core : Noyaux du Monde, gagnés dans les World Stages
+// Les artéfacts : des objets rares, qui ne servent qu'à faire évoluer certains héros
+export const PARTS = {
+  cristal: { name: 'Cristal de Glace Pur', many: 'Cristaux de Glace Purs', color: '#8fdcff', from: 'Chaque World Stage réussi en donne 1 à 3.' },
+  bouclier: { name: 'Bouclier glacé', many: 'Boucliers glacés', color: '#6fc3ec', hint: 'Un vieux garde de pierre s\'y accroche de toutes ses forces. Presque à chaque fois.' },
+  poisson: { name: 'Poisson gelé', many: 'Poissons gelés', color: '#7ff0ff', hint: 'Le vieux pêcheur est bavard quand on lui parle de poisson.' },
+  boule: { name: 'Boule en métal', many: 'Boules en métal', color: '#c9d3ea', duel: 'rotation', hint: 'Là où le sable tourne, quelqu\'un en jongle depuis toujours.' },
+  couronne: { name: 'Couronne de la Reine', many: 'Couronnes de la Reine', color: '#ffd84a', duel: 'couronne', hint: 'Une reine ne la quitte que devant quelqu\'un de sa famille.' },
+  sceau: { name: 'Sceau Mythique', many: 'Sceaux Mythiques', color: '#ff5d8f', from: 'Chaque World Boss du World Rush en donne un. Hivernale en lâche parfois un au World Stage 5.' },
+};
+// Le vieux pêcheur du ponton, qui sort si Narwenn du Lac Pris est dans l'équipe. pond : le poisson est là, have : on l'a déjà
+export const FISHER = {
+  hint: ['Un poisson gelé ? Celui-là a horreur de la foule.', 'Que la petite Narwenn refasse le premier sentier sans ses amis. Les porteurs d\'or, eux, ne lui font pas peur.', 'Et en rentrant, regardez bien l\'eau autour de la montagne.'],
+  pond: ['Tu as vu ces ronds dans l\'eau ? À ta place, j\'irais voir de plus près.'], have: ['Quelle prise ! Il a l\'air de bien connaître Narwenn.'],
+};
+// Les héros qui évoluent à leur façon : une entrée par évolution. part : artéfacts, with : héros à avoir dans l'équipe, à leur dernière forme, duel : défi
+export const PATHS = {
+  azimut: [{ duel: 'monture' }, { duel: 'rotation', part: { boule: 1 }, ess: 18, gold: 1200 }],
+  isarn: [{ part: { cristal: 10 }, ess: 6, gold: 250 }, { part: { bouclier: 1 }, ess: 18, gold: 1200 }],
+  narwenn: [{ part: { cristal: 10 }, ess: 6, gold: 250 }, { part: { poisson: 1 }, ess: 18, gold: 1200 }],
+  celestine: [{ part: { sceau: 1 }, ess: 6, gold: 250 }, { part: { sceau: 2 }, ess: 18, gold: 1200 }],
+  minuit: [{ part: { sceau: 1 }, ess: 6, gold: 250 }, { part: { sceau: 2 }, ess: 18, gold: 1200 }],
+  hivernelle: [{ part: { cristal: 20 }, with: ['isarn', 'narwenn'], ess: 6, gold: 250 }, { duel: 'couronne', part: { couronne: 1 }, ess: 18, gold: 1200 }],
+};
+// Les défis : une façon spéciale de finir un niveau. hero et form : qui peut le tenter, seul dans l'équipe avec des personnages Argent
+export const DUELS = {
+  monture: { hero: 'azimut', form: 0, boss: 'monture', name: 'La monture d\'Azimut', color: '#ffb35a', how: 'Atteins le niveau 10 du World Rush avec Azimut seul dans l\'équipe (les personnages Argent sont permis), puis bats le bouquetin qui t\'attend.', win: 'Il évolue tout de suite, sans condition de niveau.',
+    intro: 'Un bouquetin sauvage barre le sentier. Il n\'a jamais laissé personne monter sur son dos.', bossText: 'Il se cabre, puis il charge. Bats-le avant qu\'il ne passe ta porte, et il suivra Azimut.' },
+  rotation: { hero: 'azimut', form: 1, boss: 'rotation', theme: 'desert', name: 'Le Désert qui tourne', color: '#ffcf40', from: 20, every: 5, how: 'Passe le niveau 20 du World Rush avec Azimut seul dans l\'équipe depuis le départ, sans World Event en cours. Le désert s\'ouvre, et le Maître de la Rotation t\'y attend.', win: 'Il lâche une Boule en métal.',
+    intro: 'Le sentier s\'efface dans le sable. Au loin, quelqu\'un fait tourner des boules de métal, et il t\'a vu.', hazard: 'Le Maître lance des boules au sol. Les ennemis proches d\'une boule avancent 3 fois plus vite. Tiens-toi dessus : 3 coups de lanterne la font sauter.', bossText: 'Il descend à la dernière vague. Ne le laisse pas passer ta porte.' },
+  couronne: { hero: 'hivernelle', form: 1, boss: 'hivernale', name: 'Les deux Reines', color: '#7dd3fc', how: 'Réussis le World Stage 5 avec Hivernelle seule dans l\'équipe (les personnages Argent sont permis).', win: 'Ramasse la couronne que la Reine laisse tomber.' },
+};
+
+export const TRAITS = {
+  vif: { name: 'Vif', w: 20, color: '#94a3b8', text: 'SPA −9 %', rate: 0.1 },
+  costaud: { name: 'Costaud', w: 20, color: '#94a3b8', text: 'DMG +12 %', dmg: 0.12 },
+  longuevue: { name: 'Longue-vue', w: 16, color: '#94a3b8', text: 'RNG +15 %', range: 0.15 },
+  econome: { name: 'Économe', w: 12, color: '#60a5fa', text: 'Coût en Éclats −20 %', cost: -0.2 },
+  chasseur: { name: 'Chasseur de boss', w: 10, color: '#60a5fa', text: 'DMG +30 % contre les boss', boss: 0.3 },
+  assassin: { name: 'Assassin', w: 9, color: '#60a5fa', text: 'Critique +15 %', crit: 0.15 },
+  aimant: { name: 'Aimant', w: 5, color: '#e879f9', text: 'Ses victimes donnent +50 % d\'Éclats', orb: 0.5 },
+  fortune: { name: 'Fortune', w: 6, color: '#e879f9', text: 'Éclats rapportés +40 %', gold: 0.4 },
+  tempete: { name: 'Tempête', w: 4, color: '#e879f9', text: 'SPA −20 %', rate: 0.25 },
+  titan: { name: 'Titan', w: 3, color: '#f5c542', text: 'DMG +35 %', dmg: 0.35 },
+  elu: { name: 'Élu du Monde', w: 1, color: '#ff5d8f', tier: 'mythique', text: 'DMG +300 %, SPA −15 %, RNG +20 %, mais une seule pose', dmg: 3, rate: 1 / 0.85 - 1, range: 0.2, solo: true },
+};
+
+export const GEAR = false; // l'équipement est en pause : rien ne tombe, rien ne compte, rien ne s'affiche. Les objets déjà gagnés restent dans la sauvegarde
+export const SLOTS = { arme: 'Arme', armure: 'Tenue', relique: 'Relique' };
+export const ITEM_RAR = { commun: 1, rare: 1.7, epique: 2.6, legendaire: 3.8 };
+export const ITEMS = {
+  arme: { stat: 'dmg', base: 0.06, names: ['Piolet', 'Griffe', 'Bâton', 'Lame'] },
+  armure: { stat: 'range', base: 0.035, names: ['Cape', 'Manteau', 'Lunettes', 'Bottes'] },
+  relique: { stat: 'rate', base: 0.05, names: ['Grelot', 'Boussole', 'Amulette', 'Sablier'] },
+};
+export const ITEM_SUFFIX = { commun: 'de fortune', rare: 'du sentier', epique: 'des crêtes', legendaire: 'du sommet' };
+export const STAT_NAME = { dmg: 'DMG', rate: 'SPA', range: 'RNG', crit: 'Critique' };
+export const EXCLUSIVE = {
+  givre: { name: 'Cœur d\'Hiver', slot: 'relique', rar: 'exclusif', st: { rate: 0.28, dmg: 0.1 }, note: 'Ne peut pas être gelé', noFreeze: true },
+  eclipse: { name: 'Couronne d\'Éclipse', slot: 'arme', rar: 'exclusif', st: { dmg: 0.4, crit: 0.1 }, note: 'Voit dans le noir', nightEye: true },
+};
+
+// Ennemis : hp et vitesse au niveau 1 ; orb : Éclats lâchés ; hurt : cœurs perdus s'il passe
+export const ENEMIES = {
+  galet: { name: 'Galet', type: 'sylve', hp: 34, speed: 1.25, orb: 6, hurt: 1 },
+  cabri: { name: 'Cabri', type: 'foudre', hp: 24, speed: 2.3, orb: 6, hurt: 1 },
+  chauve: { name: 'Chauve-brume', type: 'ombre', hp: 26, speed: 1.8, orb: 6, hurt: 1, fly: true },
+  chaman: { name: 'Chaman', type: 'givre', hp: 60, speed: 1.05, orb: 12, hurt: 2, heal: 0.08, numb: 4 },
+  golem: { name: 'Golem', type: 'braise', hp: 150, speed: 0.75, orb: 16, hurt: 3 },
+  roc: { name: 'Vieux Roc', type: 'sylve', hp: 900, speed: 0.55, orb: 60, hurt: 6, boss: true, mech: 'roc' },
+  monture: { name: 'Bouquetin sauvage', type: 'sylve', hp: 540, speed: 0.5, orb: 60, hurt: 6, boss: true, mech: 'galop' },
+  rotation: { name: 'Maître de la Rotation', type: 'foudre', hp: 1000, speed: 0.4, orb: 0, hurt: 99, boss: true, mech: 'spin' },
+  hivernale: { name: 'Hivernale', type: 'givre', hp: 2300, speed: 0.42, orb: 0, hurt: 99, boss: true, mech: 'givre' },
+  astreval: { name: 'Astreval', type: 'ombre', hp: 2700, speed: 0.4, orb: 0, hurt: 99, boss: true, mech: 'eclipse' },
+};
+
+// World Events. Un event = une emprise sur les héros, un type demandé, une gêne pendant le combat et un World Boss.
+// Pour en ajouter un : une entrée ici, sa gêne dans battle.js (hazard) et son décor dans render.js (THEMES).
+export const EVENTS = {
+  givre: { name: 'La Longue Nuit', boss: 'hivernale', type: 'givre', want: 'braise', color: '#7dd3fc', games: 3, seal: 'Sceau de Givre',
+    intro: 'Le froid descend sur la montagne pour 3 parties, puis Hivernale se montre.',
+    hazard: 'Le blizzard gèle tes héros un par un. Marche jusqu\'à eux pour les libérer.',
+    grip: 'Transi', gripText: 'DMG −40 % tant que l\'event dure, ou jusqu\'à une offrande réussie.',
+    bossText: 'À deux reprises, Hivernale s\'enferme dans la glace. Va allumer les 3 braseros pour la briser.' },
+  eclipse: { name: 'L\'Éclipse', boss: 'astreval', type: 'ombre', want: 'foudre', color: '#fcd34d', games: 3, seal: 'Sceau d\'Éclipse', rushOnly: true,
+    intro: 'Le soleil disparaît pour 3 parties, puis Astreval vient réclamer les ombres.',
+    hazard: 'Dans le noir, tes héros voient moins loin. Ta lanterne rend leur portée à ceux qui sont près de toi.',
+    grip: 'Sans ombre', gripText: 'DMG −40 % tant que l\'event dure, ou jusqu\'à une offrande réussie.',
+    bossText: 'Astreval vole l\'ombre d\'un héros et la fait marcher contre toi. Abats-la pour libérer le héros.' },
+};
+
+export const BOONS = {
+  force: { name: 'Bras lourds', text: 'DMG +15 %', dmg: 0.15 },
+  vent: { name: 'Vent dans le dos', text: 'SPA −11 %', rate: 0.12 },
+  vue: { name: 'Air pur', text: 'RNG +8 %', range: 0.08 },
+  sac: { name: 'Sac plein', text: '+40 Éclats au départ', mana: 40 },
+  aimant: { name: 'Lanterne aimantée', text: 'Tu ramasses les Éclats de plus loin, et ils valent +25 %', orb: 0.25, reach: 1.2 },
+  guide: { name: 'Guide armé', text: 'Ta lanterne frappe 50 % plus fort', guide: 0.5 },
+  coeur: { name: 'Grand bol de soupe', text: '+5 cœurs, et 5 de plus au maximum', hearts: 5 },
+};
+
+// Les 8 biomes de la montagne du World Rush, du pied au sommet. Un biome = 5 niveaux, puis un village.
+// top : le sol, high : les hauteurs, side : les parois, n : densité du décor, props : [objet de decor.js, poids], glow : lueur (lave, cristaux)
+export const BIOMES = [
+  { id: 'prairie', name: 'Prairie du bas', top: [104, 178, 80], high: [128, 194, 92], side: [96, 72, 52], path: [186, 146, 94], flowers: true, n: 0.34, props: [['arbre', 5], ['fleurs', 5], ['foinDore', 1], ['panneauBois', 1]] },
+  { id: 'foret', name: 'Forêt noire', top: [52, 116, 66], high: [40, 96, 58], side: [74, 58, 50], path: [150, 116, 78], n: 0.62, props: [['geant', 5], ['arbre', 6], ['souche', 1], ['fougere', 3]] },
+  { id: 'marais', name: 'Marais aux champignons', top: [92, 88, 128], high: [126, 98, 158], side: [58, 48, 84], path: [156, 132, 150], n: 0.46, props: [['champi', 5], ['champiBleu', 4], ['fougere', 3], ['roseaux', 2]] },
+  { id: 'canyon', name: 'Canyon rouge', top: [214, 130, 74], high: [236, 164, 100], side: [160, 74, 50], path: [240, 200, 142], n: 0.3, props: [['cactus', 5], ['arche', 1], ['piton', 3], ['os', 1]] },
+  { id: 'lave', name: 'Terres de lave', top: [70, 60, 72], high: [92, 74, 82], side: [46, 36, 48], path: [138, 112, 104], glow: [255, 122, 40], n: 0.34, props: [['braise', 4], ['obsidienne', 4], ['volcan', 1]] },
+  { id: 'roche', name: 'Pierriers', top: [138, 144, 162], high: [176, 182, 200], side: [90, 94, 112], path: [186, 170, 146], n: 0.3, props: [['rocher', 5], ['menhir', 3], ['sapin', 2]] },
+  { id: 'neige', name: 'Neiges éternelles', top: [232, 240, 252], high: [250, 253, 255], side: [160, 178, 212], path: [204, 190, 172], n: 0.34, props: [['sapinBlanc', 6], ['cristal', 2], ['rocher', 1], ['bonhomme', 1]] },
+  { id: 'cristal', name: 'Cimes de cristal', top: [174, 156, 236], high: [214, 200, 255], side: [104, 84, 182], path: [240, 228, 255], glow: [226, 160, 255], n: 0.36, props: [['cristalRose', 5], ['cristal', 3], ['etoile', 1]] },
+];
+export const PER_MOUNTAIN = 40; // niveaux pour atteindre un sommet
+export const VILLAGE_EVERY = 5;
+export const VILLAGES = ['Brindille', 'Trois-Sapins', 'Pierre-Fendue', 'Haut-Perché', 'Bec-de-Vent', 'Croûte-Blanche', 'Dernier-Feu', 'Sommet'];
+export const biomeAt = (level) => Math.floor(((level - 1) % PER_MOUNTAIN) / VILLAGE_EVERY); // un biome entre deux villages
+
+// Mode histoire : un Monde = une ligne de parties jusqu'au boss
+export const WORLDS = [{
+  name: 'Le Col d\'Hivernale', event: 'givre', unit: 'hivernelle',
+  // node : le camp de la montagne où se joue le World Stage
+  // les World Stages reprennent les 5 derniers camps de l'histoire, fortifiés
+  stages: [{ name: 'La forêt engloutie', node: 6, waves: 4, text: 'On ne voit plus les arbres. Eux te voient très bien.' }, { name: 'Le lac hurlant', node: 7, waves: 5, text: 'Le vent hurle sous la glace, et la horde traverse.' }, { name: 'Le refuge hanté', node: 8, waves: 5, text: 'Quelqu\'un a rallumé le feu. Il n\'est pas de ton côté.' }, { name: 'La dernière crête', node: 9, waves: 6, text: 'Plus rien ne pousse ici. Il ne reste que l\'armée du trône.' }, { name: 'Le trône d\'Hivernale', node: 10, waves: 3, boss: 'hivernale', text: 'Au cœur de la tempête, elle t\'attend.' }],
+  stops: [
+    { name: 'Le ponton', waves: 3, text: 'La barque est amarrée. Le sentier est calme, pour l\'instant.' }, { name: 'Les barrières', waves: 3, text: 'Quelqu\'un a barré le chemin, puis il est parti en courant.' }, { name: 'Première gelée', waves: 4, text: 'L\'herbe craque sous les pieds. Le froid est en avance.' }, { name: 'Le pont suspendu', waves: 4, text: 'Une planche sur deux tient encore.' }, { name: 'Vieux Roc', waves: 3, text: 'Un vieux colosse barre la route.', boss: 'roc' },
+    { name: 'La forêt blanche', waves: 4, text: 'Les sapins ont des yeux, cette nuit.' }, { name: 'Le lac pris', waves: 5, text: 'La glace porte tout le monde. Même eux.' }, { name: 'Le refuge vide', waves: 5, text: 'Le feu est encore chaud. Il n\'y a plus personne.' }, { name: 'La crête', waves: 5, text: 'Une seule file de pas, et elle ne redescend pas.' }, { name: 'Hivernale', waves: 2, text: 'Elle attend au sommet, assise sur son trône.', boss: 'hivernale' },
+  ],
+}];
+export const STORY_EVENT_FROM = 3; // l'event commence à cette partie
+export const STAGES = 5; // World Stages : le World Event en entier, en 5 niveaux de plus en plus durs. Le World Boss attend au dernier
+export const HARSH_FROM = 3; // à partir de ce World Stage, le World Event frappe plus fort et la musique prend son instrument
+export const STAGE_FROM = 3; // ils s'ouvrent quand l'histoire atteint l'event

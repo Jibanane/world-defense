@@ -1,0 +1,31 @@
+{
+ "version": "0.8.1",
+ "build": "b459e3ce2116",
+ "files": [
+  "index.html",
+  "style.css",
+  "fonts/Jersey15.woff2",
+  "fonts/OFL-Jersey15.txt",
+  "js/banner.js",
+  "js/battle.js",
+  "js/colossus.js",
+  "js/data.js",
+  "js/decor.js",
+  "js/dev.js",
+  "js/dialogues.js",
+  "js/end.js",
+  "js/icons.js",
+  "js/live.js",
+  "js/main.js",
+  "js/music.js",
+  "js/patches.js",
+  "js/patchnote.js",
+  "js/render.js",
+  "js/sfx.js",
+  "js/sprites.js",
+  "js/state.js",
+  "js/storm.js",
+  "js/summit.js",
+  "js/vignette.js"
+ ]
+}
