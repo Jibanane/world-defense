@@ -51,6 +51,7 @@ export const ICONS = {
   gold: M({ y: '#ffcf40', o: '#c9801c', w: '#fff3b8', k: '#5a3000' }, ['...yyyy', '..ywwww', '.ywyyyy', 'ywyyyyy', 'yyykyyy', 'yyykyyy', 'yyyyyyy', 'oykyyyy', 'oyykkkk', '.oyyyyy', '..ooooo']),
   gems: M({ w: '#eafff8', a: '#58e0c0', b: '#219c92', k: '#0d4a4c' }, ['..wwwww', '.waaaww', 'waaaawa', 'aaaaaaa', 'bbbaaaa', '.bbbaaa', '..bbbaa', '...bbba', '....bbb', '.....bb', '......b']),
   dice: F({ w: '#fff6e6', p: '#e07ad0', q: '#a83f9c', k: '#3a1038' }, ['..wwwwwwwww.', '.wwkwwwwkwqq', 'ppppppppppqq', 'pkkpppkkppqq', 'pkkpppkkppqq', 'ppppppppppqk', 'pppkkpppppqq', 'pppkkpppppqq', 'ppppppppppqq', 'pkkpppkkppq.', 'pkkpppkkpp..', 'pppppppppp..']),
+  crystal: M({ w: '#fff0ff', a: '#c79bff', b: '#8a4fe0', d: '#4a2391' }, ['.....w', '....wa', '...waa', '..waaa', '..wawa', '..waaa', '..aaaa', '..baaa', '..bbaa', '..dbba', '...dbb', '....db', '.....d']),
   cube: F({ w: '#fff6c9', y: '#ffcf40', o: '#d98e1c', q: '#9a5c14', k: '#3a1c06' }, ['.....ww.....', '...wwyyww...', '.wwyyyyyyww.', 'wyyyyyyyyyyw', 'oowyyyyyywqq', 'ooooyyyyqqqq', 'ooooooqqqqqq', 'ookkooqqkkqq', 'ookkooqqkkqq', '.oooooqqqqq.', '...oooqqq...', '.....oq.....']),
   heart: M({ r: '#ef4444', w: '#ffd3d3', d: '#a11f2e' }, ['.rrrr..', 'rwwrrr.', 'rwrrrrr', 'rrrrrrr', 'rrrrrrr', '.rrrrrr', '..rrrrr', '...drrr', '....drr', '.....dd']),
   shard: M({ w: '#e6fbff', a: '#4cc3ff', b: '#1c6fc4' }, ['....w', '...wa', '..waa', '.waaa', '.aaab', '..abb', '...bb', '....b']),

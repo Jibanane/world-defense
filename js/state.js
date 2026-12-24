@@ -11,13 +11,14 @@ const listeners = []; export const onSave = (f) => listeners.push(f);
 export const uid = () => (S.uid = (S.uid || 0) + 1);
 
 export function fresh() {
-  S = { v: 1, uid: 0, gold: 300, gems: 300, dice: 3, cubes: 0, cores: 0, ws: 0, wsMiss: 0, wsv: 2, pityM: 0, auto: {}, sort: 'rar', ess: { braise: 0, givre: 0, sylve: 0, foudre: 0, ombre: 0 }, seals: { givre: 0, eclipse: 0 }, parts: {}, daily: null, pond: 0, fishNo: 0, heroes: [], items: [], team: [], story: 0, rush: null, best: 0, pity: 0, eclipseWins: 0, dex: {}, seen: {}, sound: true };
+  S = { v: 1, uid: 0, gold: 300, gems: 300, dice: 3, crystals: 3, cubes: 0, cores: 0, ws: 0, wsMiss: 0, wsv: 2, pityM: 0, auto: {}, sort: 'rar', ess: { braise: 0, givre: 0, sylve: 0, foudre: 0, ombre: 0 }, seals: { givre: 0, eclipse: 0 }, parts: {}, daily: null, pond: 0, fishNo: 0, heroes: [], items: [], team: [], story: 0, rush: null, best: 0, pity: 0, eclipseWins: 0, dex: {}, seen: {}, sound: true };
   for (const k of ['tison', 'mousse', 'neve']) { const h = newHero(k); h.trait = null; h.pot = [0.5, 0.5, 0.5]; S.heroes.push(h); S.team.push(h.id); }
   return S;
 }
 const read = (k) => { try { const j = JSON.parse(localStorage.getItem(k)); return j?.v === 1 ? j : null; } catch { return null; } }; // première visite, ou stockage indisponible
 // une sauvegarde d'avant la 0.3 comptait 8 World Stages
-function adopt(j) { fresh(); if (!j) return; S = { ...S, ...j }; if (!j.wsv) { S.wsv = 2; S.ws = (j.ws || 0) >= 8 ? D.STAGES : Math.floor(((j.ws || 0) * D.STAGES) / 8); } }
+// avant la 0.9.3, un dé relançait aussi les traits : autant de cristaux de trait que de dés gardés
+function adopt(j) { fresh(); if (!j) return; S = { ...S, ...j }; if (j.crystals == null) S.crystals = Math.max(3, j.dice || 0); if (!j.wsv) { S.wsv = 2; S.ws = (j.ws || 0) >= 8 ? D.STAGES : Math.floor(((j.ws || 0) * D.STAGES) / 8); } }
 const mode = (v) => { try { if (v == null) return localStorage.getItem(MODE); localStorage.setItem(MODE, v); } catch { return null; } };
 export const hasAdmin = () => testing || !!read(TEST);
 export function load() { const t = read(TEST), m = mode(); testing = !!t && m !== 'normal'; adopt(testing ? t : read(KEY)); return S; }
@@ -59,8 +60,8 @@ export const allies = (c) => (c?.with || []).map((k) => [k, team().some((h) => h
 export function canEvolve(h) { const c = evolveCost(h); return !!c && c.gold != null && atCap(h) && S.gold >= c.gold && S.cores >= (c.core || 0) && S.ess[D.HEROES[h.key].type] >= c.ess && Object.entries(c.part || {}).every(([k, n]) => part(k) >= n) && allies(c).every(([, ok]) => ok); }
 export function evolve(h) { if (!canEvolve(h)) return false; const c = evolveCost(h); S.gold -= c.gold; S.cores -= c.core || 0; S.ess[D.HEROES[h.key].type] -= c.ess; for (const [k, n] of Object.entries(c.part || {})) S.parts[k] -= n; grow(h); save(); return true; }
 const grow = (h) => { h.form++; S.dex[h.key] = Math.max(S.dex[h.key], h.form + 1); };
-// keep : la stat gardée (0 à 2), contre un cube en plus du dé
-export function reroll(h, what, keep = -1) { const held = what === 'pot' && keep >= 0; if (S.dice < 1 || (held && S.cubes < 1)) return false; S.dice--; if (held) S.cubes--; if (what === 'trait') { let t; do t = rollTrait(); while (t === h.trait); h.trait = t; } else h.pot = h.pot.map((p, i) => (i === keep ? p : R())); save(); return true; }
+// un dé relance les stats, un cristal relance le trait. keep : la stat gardée (0 à 2), contre un cube en plus du dé
+export function reroll(h, what, keep = -1) { const held = what === 'pot' && keep >= 0, coin = what === 'trait' ? 'crystals' : 'dice'; if (S[coin] < 1 || (held && S.cubes < 1)) return false; S[coin]--; if (held) S.cubes--; if (what === 'trait') { let t; do t = rollTrait(); while (t === h.trait); h.trait = t; } else h.pot = h.pot.map((p, i) => (i === keep ? p : R())); save(); return true; }
 export function toggleTeam(id) { if (S.team.includes(id)) { if (S.team.length < 2) return 'Garde au moins un héros dans l\'équipe.'; S.team = S.team.filter((x) => x !== id); } else { if (S.team.length >= 5) return 'L\'équipe est complète : retire d\'abord un héros.'; const key = hero(id).key; if (team().some((h) => h.key === key)) return `${D.HEROES[key].names[0]} est déjà dans l'équipe.`; S.team.push(id); } save(); return null; }
 // glisser-déposer : pose un héros à une place de l'équipe (échange, remplace ou ajoute)
 export function setSlot(id, i) {
@@ -164,7 +165,7 @@ function advanceEvent(ev, used) {
 }
 function eventRewards(type, log) {
   if (D.GEAR) log.items.push(!S.items.some((i) => i.name === D.EXCLUSIVE[type].name) || R() < 0.35 ? giveExclusive(type) : dropItem(0.3));
-  add(log, 'gems', 120); add(log, 'dice', 3); add(log, 'cubes', 1); addEss(log, D.EVENTS[type].type, 8); addPart(log, 'sceau');
+  add(log, 'gems', 120); add(log, 'dice', 3); add(log, 'crystals', 2); add(log, 'cubes', 1); addEss(log, D.EVENTS[type].type, 8); addPart(log, 'sceau');
   if (type === 'eclipse') { S.eclipseWins++; const have = S.dex.nox; if ((!have && S.eclipseWins >= 3) || R() < 0.34) { const h = newHero('nox'); S.heroes.push(h); log.hero = h; } }
 }
 const add = (log, k, n) => { S[k] += n; log[k] = (log[k] || 0) + n; };
@@ -193,7 +194,7 @@ export function rushResult(b) {
     r.hearts = Math.max(0, b.o.hearts - 8); log.notes.push(duel ? `${D.ENEMIES[b.o.boss].name} a franchi la porte, et tu perds 8 cœurs. Le désert reviendra au niveau ${r.duelFrom}.` : `${D.ENEMIES[b.o.boss].name} a franchi la porte. L'event est perdu, et toi 8 cœurs.`); if (!duel) { r.event = null; r.calm = 0; } if (r.hearts > 0) { log.result = 'escaped'; r.level++; save(); return log; }
   }
   if (b.done === 'lose') { log.result = 'over'; const n = Math.round(10 + r.level * 4); add(log, 'gems', n); S.best = Math.max(S.best, r.level - 1); S.rush = null; save(); return log; }
-  log.result = 'win'; reward(log, r.level, used, b); add(log, 'gems', b.o.boss ? 30 : 8);
+  log.result = 'win'; reward(log, r.level, used, b); add(log, 'gems', gemsOf(b.o.boss, r.level > S.best));
   if (duel === 'monture') { const h = alone(); log.duel = duel; if (b.beaten.has('monture') && h?.key === 'azimut' && h.form === 0) { grow(h); log.evolved = h.id; } else log.notes.push('Le bouquetin s\'est échappé. Il reviendra au niveau 10 de ta prochaine run.'); }
   else if (duel === 'rotation') addPart(log, 'boule');
   else if (r.event) { const type = r.event.type; if (wasBoss) { eventRewards(type, log); log.eventWon = type; r.event = null; r.calm = 0; } else log.offer = { type, ...advanceEvent(r.event, used) }; }
@@ -213,8 +214,10 @@ const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math
 function reward(log, level, used, b) {
   add(log, 'gold', Math.round(35 + level * 9)); const xp = 22 + level * 5;
   for (const h of team()) { const was = [h.lvl, atCap(h) ? 1 : h.xp / xpNeed(h)], n = gainXp(h, used.includes(h.id) ? xp : Math.round(xp / 2)); if (n) log.ups.push([h.id, n]); log.xp.push({ id: h.id, was, now: [h.lvl, atCap(h) ? 1 : h.xp / xpNeed(h)] }); }
-  if (D.GEAR && (R() < 0.4 || b.o.boss)) log.items.push(dropItem(b.o.boss ? 0.15 : 0)); const types = [...new Set(used.map((id) => D.HEROES[hero(id)?.key]?.type).filter(Boolean))]; if (types.length) addEss(log, pick(types), 1 + (R() < 0.4 ? 1 : 0) + (b.o.boss ? 3 : 0)); if (R() < 0.12) add(log, 'dice', 1); if (R() < 0.03) add(log, 'cubes', 1);
+  if (D.GEAR && (R() < 0.4 || b.o.boss)) log.items.push(dropItem(b.o.boss ? 0.15 : 0)); const types = [...new Set(used.map((id) => D.HEROES[hero(id)?.key]?.type).filter(Boolean))]; if (types.length) addEss(log, pick(types), 1 + (R() < 0.4 ? 1 : 0) + (b.o.boss ? 3 : 0)); if (b.o.mode === 'world') return; if (R() < 0.12) add(log, 'dice', 1); if (R() < 0.12) add(log, 'crystals', 1); if (R() < 0.03) add(log, 'cubes', 1);
 }
+// les gemmes d'une victoire, doublées la première fois
+export const gemsOf = (boss, first, stage) => (D.GEMS[!boss ? 'level' : ['hivernale', 'astreval'].includes(boss) ? 'boss' : 'mini'] + (stage ? D.GEMS.stage : 0)) * (first ? 2 : 1);
 
 // ---------- quêtes du jour ----------
 export const today = (d = new Date()) => `${d.getFullYear()}-${`${d.getMonth() + 1}`.padStart(2, '0')}-${`${d.getDate()}`.padStart(2, '0')}`;
@@ -248,8 +251,8 @@ export function storyResult(b) {
   tally(b);
   if (b.o.mode === 'world') return worldResult(b);
   const n = b.o.node, log = blank(); log.level = n; if (b.done === 'lose') { log.result = 'lose'; save(); return log; }
-  log.result = 'win'; lure(n); reward(log, b.o.level, [...b.used], b); const first = n > S.story; if (first) { S.story = n; add(log, 'gems', n === 10 ? 150 : 40); if (n === 5) add(log, 'dice', 2); } else add(log, 'gems', 4); if (n === 5 && R() < SHIELD_ODDS) addPart(log, 'bouclier'); if (n === 10 && R() < STORY_ODDS) giveUnit(log);
-  if (n === 10) { giveSeal(log, 'givre'); if (first) { giveSeal(log, 'eclipse'); if (D.GEAR) log.items.push(giveExclusive('givre')); } else { if (R() < 0.25) giveSeal(log, 'eclipse'); } add(log, 'dice', 2); addEss(log, 'givre', 5); }
+  log.result = 'win'; lure(n); reward(log, b.o.level, [...b.used], b); const first = n > S.story; add(log, 'gems', gemsOf(b.o.boss, first)); if (first) { S.story = n; if (n === 5) { add(log, 'dice', 2); add(log, 'crystals', 2); } } if (n === 5 && R() < SHIELD_ODDS) addPart(log, 'bouclier'); if (n === 10 && R() < STORY_ODDS) giveUnit(log);
+  if (n === 10) { giveSeal(log, 'givre'); if (first) { giveSeal(log, 'eclipse'); if (D.GEAR) log.items.push(giveExclusive('givre')); } else { if (R() < 0.25) giveSeal(log, 'eclipse'); } add(log, 'dice', 2); add(log, 'crystals', 2); addEss(log, 'givre', 5); }
   else if (n >= 5) { if ((first && n === 5) || R() < 0.15) giveSeal(log, 'givre'); if (R() < 0.08) giveSeal(log, 'eclipse'); }
   save(); return log;
 }
@@ -266,8 +269,8 @@ export function worldBattle(n) {
 }
 function worldResult(b) {
   const n = b.o.stage, log = blank(); log.level = n; if (b.done === 'lose') { log.result = 'lose'; save(); return log; }
-  log.result = 'win'; reward(log, b.o.level, [...b.used], b); const first = n > S.ws, boss = n === D.STAGES; add(log, 'cores', stageCores(n)); addPart(log, 'cristal', 1 + Math.floor(R() * 3)); if (b.o.duel) { log.duel = b.o.duel; if (b.got) addPart(log, b.got); else log.notes.push('La couronne est restée dans la neige. Refais le défi pour la ramasser.'); } if (first) { S.ws = n; add(log, 'gems', boss ? 250 : 40 + n * 20); add(log, 'cubes', 1); } else add(log, 'gems', boss ? 20 : 6);
+  log.result = 'win'; reward(log, b.o.level, [...b.used], b); const first = n > S.ws, boss = n === D.STAGES; add(log, 'cores', stageCores(n)); addPart(log, 'cristal', 1 + Math.floor(R() * 3)); if (b.o.duel) { log.duel = b.o.duel; if (b.got) addPart(log, b.got); else log.notes.push('La couronne est restée dans la neige. Refais le défi pour la ramasser.'); } add(log, 'gems', gemsOf(b.o.boss, first, true)); if (first) S.ws = n; for (const k of ['dice', 'crystals']) if (R() < D.STAGE_DROP.odds) add(log, k, 1 + Math.floor(R() * D.STAGE_DROP.max)); if (boss && R() < D.STAGE_DROP.odds) add(log, 'cubes', 1);
   for (const t of new Set([...b.used].map((id) => D.HEROES[hero(id)?.key]?.type).filter(Boolean))) addEss(log, t, boss ? 4 : 2);
-  if (boss) { add(log, 'dice', 2); if (!first && R() < 0.3) add(log, 'cubes', 1); if (first && D.GEAR) log.items.push(dropItem(0, 'legendaire')); S.wsMiss++; if (R() < WORLD_ODDS || S.wsMiss >= WORLD_PITY) { S.wsMiss = 0; giveUnit(log); } if (first || R() < SEAL_ODDS) addPart(log, 'sceau'); }
+  if (boss) { if (first && D.GEAR) log.items.push(dropItem(0, 'legendaire')); S.wsMiss++; if (R() < WORLD_ODDS || S.wsMiss >= WORLD_PITY) { S.wsMiss = 0; giveUnit(log); } if (first || R() < SEAL_ODDS) addPart(log, 'sceau'); }
   save(); return log;
 }

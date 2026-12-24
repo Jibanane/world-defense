@@ -227,3 +227,8 @@ html { overscroll-behavior: none; -webkit-text-size-adjust: 100%; } body { touch
   .home { bottom: 5px; gap: 9px; } .logo { font-size: 26px; } .menu, .mini { gap: 6px; } .mi { min-height: 32px; font-size: 18px; padding-block: 0 4px; } .mi small { display: none; } .choose .in > .ic, .choose .in > span { display: none; } .choose .in { padding: 6px 12px 8px; }
   .ban { min-height: 0; height: calc(100dvh - 58px); } .ban footer { padding: 5px 8px; gap: 4px; } .ban footer > button { min-height: 34px; font-size: 16px; } .star .hs { zoom: .4; } .plate { font-size: 15px; } .plate small { font-size: 14px; } .ban .auto button { min-height: 30px; }
   .pn-hero { height: 56px; } .pn-title time { display: none; } .pn-title h2 { font-size: 22px; } .pn-star { display: none; } .pn-lists { padding-top: 6px; } .pn-foot { padding: 5px 16px 7px; } .pn-foot button { min-height: 34px; font-size: 19px; } .climb { padding: 7px 12px; gap: 5px; } .hint { bottom: 84px; font-size: 16px; } .card { min-height: 0; } }
+/* les objets de reroll quittent la barre du haut sur téléphone : ils sont dans le Sac et dans Upgrade */
+@media (max-width: 760px) and (min-height: 501px), (max-width: 760px) and (orientation: portrait) { #top :is(.p-dice, .p-crystal, .p-cube) { display: none; } }
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 760px) { #top :is(.p-dice, .p-crystal, .p-cube) { display: none; } }
+.bench h3 .pill { font-size: 18px; }
+@media (max-width: 760px) and (min-height: 501px), (max-width: 760px) and (orientation: portrait) { .cols > .box.first { order: -1; } }

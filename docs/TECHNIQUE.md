@@ -115,3 +115,4 @@ Ajouter un World Event : une entrée dans `EVENTS` et `EXCLUSIVE` (`data.js`), s
 - `SCENES` dans `js/battle.js` : les dialogues de fin de défi.
 - Sur le site public, la console dev n'est ouverte qu'avec `?dev` dans l'adresse.
 - Vagues : `WAVES` (leur nombre), `waveHp()` (la vie qui monte d'une vague à l'autre) et `BOSS_HP` dans `js/battle.js`. Tous les modes passent par `makeWaves()`.
+- Récompenses : `GEMS` et `STAGE_DROP` dans `js/data.js`, `gemsOf()` dans `js/state.js`. Dés (`dice`) pour les stats, cristaux de trait (`crystals`) pour les traits.

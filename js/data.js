@@ -78,11 +78,15 @@ export const PARTS = {
 };
 // Les quêtes du jour : une de chaque groupe, tirée avec la date. La même pour tout le monde. `go` : la page où elle se fait
 export const DAILY = [
-  { win: { n: 3, gems: 40, ico: 'rush', name: 'Gagne 3 parties', go: 'play' }, story: { n: 2, gems: 40, ico: 'story', name: 'Gagne 2 parties de l\'histoire', go: 'story' }, rush: { n: 3, gems: 45, ico: 'rush', name: 'Gagne 3 niveaux du World Rush', go: 'climb' } },
-  { kill: { n: 200, gems: 40, ico: 'skull', name: 'Abats 200 ennemis', go: 'play' }, clean: { n: 1, gems: 45, ico: 'heart', name: 'Gagne une partie sans perdre un cœur', go: 'play' }, mix: { n: 2, gems: 40, ico: 'team', name: 'Gagne 2 parties avec 3 types de héros', go: 'team' }, orb: { n: 100, gems: 40, ico: 'shard', name: 'Ramasse 100 Éclats au sol', go: 'play' } },
-  { summon: { n: 1, gems: 35, ico: 'summon', name: 'Invoque un héros', go: 'summon' }, train: { n: 3, gems: 35, ico: 'upgrade', name: 'Gagne 3 niveaux dans Upgrade', go: 'upgrade' }, rank: { n: 15, gems: 40, ico: 'star', name: 'Améliore tes héros 15 fois en combat', go: 'play' } },
+  { win: { n: 3, gems: 100, ico: 'rush', name: 'Gagne 3 parties', go: 'play' }, story: { n: 2, gems: 100, ico: 'story', name: 'Gagne 2 parties de l\'histoire', go: 'story' }, rush: { n: 3, gems: 100, ico: 'rush', name: 'Gagne 3 niveaux du World Rush', go: 'climb' } },
+  { kill: { n: 200, gems: 100, ico: 'skull', name: 'Abats 200 ennemis', go: 'play' }, clean: { n: 1, gems: 100, ico: 'heart', name: 'Gagne une partie sans perdre un cœur', go: 'play' }, mix: { n: 2, gems: 100, ico: 'team', name: 'Gagne 2 parties avec 3 types de héros', go: 'team' }, orb: { n: 100, gems: 100, ico: 'shard', name: 'Ramasse 100 Éclats au sol', go: 'play' } },
+  { summon: { n: 1, gems: 100, ico: 'summon', name: 'Invoque un héros', go: 'summon' }, train: { n: 3, gems: 100, ico: 'upgrade', name: 'Gagne 3 niveaux dans Upgrade', go: 'upgrade' }, rank: { n: 15, gems: 100, ico: 'star', name: 'Améliore tes héros 15 fois en combat', go: 'play' } },
 ];
-export const DAILY_BONUS = { gems: 100, gold: 500, dice: 2, cubes: 1 };
+export const DAILY_BONUS = { gems: 500, gold: 500, dice: 5, crystals: 5, cubes: 2 };
+// Gemmes d'une victoire, doublées la première fois. mini : Vieux Roc et les boss de défi. boss : Hivernale, Astreval. Les World Stages en donnent `stage` de plus
+export const GEMS = { level: 40, mini: 80, boss: 150, stage: 20 };
+// World Stages : une chance pour les dés, une autre pour les cristaux de trait, une dernière pour un verrou au World Boss
+export const STAGE_DROP = { odds: 0.2, max: 3 };
 // Le vieux pêcheur du ponton, qui sort si Narwenn du Lac Pris est dans l'équipe. pond : le poisson est là, have : on l'a déjà
 export const FISHER = {
   hint: ['Un poisson gelé ? Celui-là a horreur de la foule.', 'Que la petite Narwenn refasse le premier sentier sans ses amis. Les porteurs d\'or, eux, ne lui font pas peur.', 'Et en rentrant, regardez bien l\'eau autour de la montagne.'],
