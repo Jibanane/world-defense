@@ -26,7 +26,8 @@ export function createFullscreen({ St, open, close, toast, ico, home, redraw }) 
     // une seule fois, sur téléphone, et jamais dans l'app elle-même
     invite: () => { if (!touch || alone || framed || St.S.seen.homescreen) return false; St.S.seen.homescreen = 1; St.save(); guide(); return true; },
     button: () => { const m = mode(); return !m ? '' : m === 'paste' ? '<button class="au" data-a="full">Reprendre ma partie</button>' : `<button data-a="full" aria-label="${now() ? 'Quitter le plein écran' : 'Plein écran'}" title="Plein écran">${ico('full', 2)}</button>`; },
-    row: () => { const m = mode(); if (alone && apple && !blank()) return `<button data-a="fscopy">${ico('bag', 1.5)}Copier ma partie</button>`; return !m || m === 'paste' ? '' : `<button data-a="full">${ico('full', 1.5)}${now() ? 'Quitter le plein écran' : 'Plein écran'}</button>${m === 'full' && !framed ? `<button data-a="fsguide">${ico('ajout', 1.5)}Ajouter à l'écran d'accueil</button>` : ''}`; },
+    copy: () => (blank() ? '' : `<button class="grow" data-a="fscopy">${ico('bag', 1.5)}Copier ma partie</button>`), // dans « Aide »
+    row: () => { const m = mode(); return !m || m === 'paste' ? '' : `<button data-a="full">${ico('full', 1.5)}${now() ? 'Quitter le plein écran' : 'Plein écran'}</button>${m === 'full' && !framed ? `<button data-a="fsguide">${ico('ajout', 1.5)}Ajouter à l'écran d'accueil</button>` : ''}`; },
     actions: {
       full: async () => {
         const m = mode(); if (m === 'guide') return guide(); if (m === 'paste') return paste();

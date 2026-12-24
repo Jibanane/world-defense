@@ -1,6 +1,6 @@
 {
- "version": "0.10.10",
- "build": "69a078a3cd68",
+ "version": "0.10.11",
+ "build": "9d473024fd8f",
  "files": [
   "index.html",
   "style.css",
@@ -33,6 +33,7 @@
   "js/state.js",
   "js/storm.js",
   "js/summit.js",
+  "js/tuto.js",
   "js/vignette.js"
  ]
 }

@@ -266,3 +266,11 @@ html { overflow: hidden; } .hc { -webkit-touch-callout: none; } .page, .page > .
   .bossbar { top: calc(var(--tb, 96px) + 24px); }
 }
 @media (max-height: 500px) and (orientation: landscape) { #top .where { left: calc(10px + var(--sal)); translate: none; } .bossbar { top: calc(var(--tb, 48px) + 20px); } }
+/* le tutoriel : quatre voiles autour de ce qui est encadré, et une bulle */
+#tuto { position: fixed; inset: 0; z-index: 36; pointer-events: none; } #tuto.off { visibility: hidden; } #tuto.off * { pointer-events: none !important; }
+#tuto > i { position: fixed; } #tuto [hidden] { display: none; } .tu-v { background: rgba(10,8,26,.74); pointer-events: auto; } .tu-h { pointer-events: auto; } #tuto.live > :is(.tu-v, .tu-h) { display: none; }
+.tu-r { box-shadow: 0 0 0 4px var(--gold), 0 0 0 8px var(--k), inset 0 0 0 3px var(--k); } .tu-r.tap { animation: tur .7s steps(3) infinite alternate; } @keyframes tur { to { box-shadow: 0 0 0 7px #fff6dc, 0 0 0 11px var(--k), inset 0 0 0 3px var(--k); } }
+.tu-say { position: fixed; width: min(400px, calc(100vw - 16px - var(--sal) - var(--sar))); padding: 13px 14px 14px; display: grid; gap: 10px; pointer-events: auto; outline: none; } .tu-say.pop { animation: tup .2s cubic-bezier(.16,.9,.25,1); } @keyframes tup { from { opacity: 0; scale: .94; } }
+.tu-top { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; } .tu-top h3 { color: var(--gold); margin-bottom: 3px; } .tu-top p { line-height: 1.12; } .tu-say .row { flex-wrap: nowrap; } .tu-say button { min-height: 42px; } .tu-say [data-tu=skip], .tu-say [data-tu=stop] { font-size: 17px; padding-inline: 11px; }
+.tu-bar { height: 5px; background: var(--k); } .tu-bar i { display: block; height: 100%; background: var(--gold); } body.tuto .hint { display: none; }
+@media (max-height: 500px) and (orientation: landscape) { .tu-say { width: min(320px, 48vw); padding: 9px 11px 10px; gap: 7px; font-size: 18px; } .tu-say h3 { font-size: 21px; } .tu-say button { min-height: 36px; padding-block: 3px 7px; } #tuto.live .tu-say { width: min(470px, 62vw); } #tuto.live .tu-say .row { position: absolute; right: 10px; top: 8px; } #tuto.live .tu-top { padding-right: 130px; } }
