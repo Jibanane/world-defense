@@ -1,6 +1,6 @@
 {
- "version": "0.10.7",
- "build": "b0edbdd41a0a",
+ "version": "0.10.8",
+ "build": "3157204f0ce7",
  "files": [
   "index.html",
   "style.css",
@@ -8,9 +8,9 @@
   "fonts/Jersey15.woff2",
   "fonts/OFL-Jersey15.txt",
   "images/partage.png",
-  "images/sommet-192.png",
-  "images/sommet-512.png",
-  "images/sommet-masque-480.png",
+  "images/pic-192.png",
+  "images/pic-512.png",
+  "images/pic-masque-480.png",
   "js/banner.js",
   "js/battle.js",
   "js/colossus.js",
