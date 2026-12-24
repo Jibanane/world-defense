@@ -1,6 +1,6 @@
 {
- "version": "0.10.0",
- "build": "25814835d51b",
+ "version": "0.10.1",
+ "build": "9c3390405e32",
  "files": [
   "index.html",
   "style.css",
@@ -19,6 +19,7 @@
   "js/dialogues.js",
   "js/end.js",
   "js/evolution.js",
+  "js/fullscreen.js",
   "js/icons.js",
   "js/live.js",
   "js/main.js",

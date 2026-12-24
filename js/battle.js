@@ -3,6 +3,7 @@ import { TALKS } from './dialogues.js';
 import { ENEMIES, effect, EVENTS } from './data.js';
 
 export const W = 26, D = 13, ROW0 = 4, ROW1 = 9; // la zone de jeu va de la ligne 4 à la ligne 9
+export const COLD = { first: 10, every: 12, lasts: 14 }; // le froid du monde 1, en secondes
 export const rng = (seed) => { let s = (seed * 48271 + 11) % 2147483647 || 7; return () => ((s = (s * 16807) % 2147483647) / 2147483647); };
 
 // une corniche de la montagne : falaise au fond, sentier qui serpente, vide devant
@@ -22,11 +23,7 @@ export function makeMap(seed, { w = W, straight = false } = {}) {
   pts.push([w - 1, row]);
   const cells = []; for (let i = 0; i < pts.length - 1; i++) { let [a, b] = pts[i]; const [c, d] = pts[i + 1]; while (a !== c || b !== d) { cells.push([a, b]); a += Math.sign(c - a); b += Math.sign(d - b); } } cells.push(pts.at(-1));
   for (const [a, b] of cells) kind[a][b] = 2;
-  const props = [];
-  for (let a = 0; a < w; a++) for (let b = 0; b < D; b++) if (kind[a][b] === 0 && H[a][b] > 0 && r() < 0.42) props.push([a, b, r()]);
-  // 3 emplacements de brasero, loin les uns des autres, hors du sentier
-  const spots = [[3, 9], [13, 4], [23, 9]].map(([a, b]) => { let best = null; for (let i = 0; i < w; i++) for (let j = ROW0; j <= ROW1; j++) if (kind[i][j] === 1) { const q = Math.hypot(i - a, j - b); if (!best || q < best[2]) best = [i, j, q]; } return [best[0], best[1]]; });
-  return { w, d: D, H, C, kind, cells, props, spots, seed };
+  return { w, d: D, H, C, kind, cells, seed };
 }
 
 // compose les vagues : le budget grandit avec le niveau, de nouveaux ennemis arrivent petit à petit
@@ -81,7 +78,7 @@ export class Battle {
     const end = this.map.cells.at(-1); this.me = { x: 12, y: 6.5, tx: null, cd: 0, dx: 1, move: false, wisps: [0, 0, 0] }; this.end = end; this.used = new Set(); this.said = new Set();
     this.k = 1; this.meDmg = WEAKEST * this.o.hp / LANTERN_HITS * 1.001 * (1 + this.mods.guide);
     this.beaten = new Set(); this.spins = []; this.scene = null; this.relic = null; this.got = null; this.master = o.duel === 'rotation' ? { x: 15, y: 2.4, cd: 9 } : null; // défis : le Maître regarde du haut de la falaise jusqu'à la dernière vague
-    this.halt = 0; /* secondes de temps arrêté */ this.freeze = o.hard ? 8 : 12; this.braziers = null;
+    this.halt = 0; /* secondes de temps arrêté */ this.freeze = COLD.first; this.braziers = null; this.lastFires = [];
   }
   // un effet arrive sur quelqu'un : son nom s'écrit au-dessus de sa tête
   status(o, key) { this.emit('status', { x: o.x, y: o.y, key, n: o.n }); }
@@ -89,7 +86,7 @@ export class Battle {
   pos(d) { const c = this.map.cells, i = Math.max(0, Math.min(c.length - 1, Math.floor(d))), n = c[Math.min(c.length - 1, i + 1)], q = Math.max(0, Math.min(1, d - i)); return [c[i][0] + (n[0] - c[i][0]) * q + (d < 0 ? d : 0), c[i][1] + (n[1] - c[i][1]) * q]; }
   // placement libre : partout sur la corniche, sauf sur le sentier et trop près d'un autre héros
   pathDist(x, y) { const c = this.map.cells; let m = 99; for (let i = 0; i < c.length - 1; i++) { const [a, b] = c[i], dx = c[i + 1][0] - a, dy = c[i + 1][1] - b, q = Math.max(0, Math.min(1, (x - a) * dx + (y - b) * dy)); m = Math.min(m, Math.hypot(x - a - dx * q, y - b - dy * q)); } return m; }
-  whyNot(x, y) { if (x < -0.3 || x > this.map.w - 0.7 || y < ROW0 - 0.35 || y > ROW1 + 0.35) return 'Reste sur la corniche.'; if (this.pathDist(x, y) < 0.82) return 'Trop près du sentier.'; if (this.towers.some((t) => Math.hypot(t.x - x, t.y - y) < 0.9)) return 'Trop près d\'un autre héros.'; if (this.map.spots.some(([a, b]) => this.o.boss === 'hivernale' && Math.hypot(a - x, b - y) < 0.8)) return 'Laisse cette place libre pour un brasero.'; return null; }
+  whyNot(x, y) { if (x < -0.3 || x > this.map.w - 0.7 || y < ROW0 - 0.35 || y > ROW1 + 0.35) return 'Reste sur la corniche.'; if (this.pathDist(x, y) < 0.82) return 'Trop près du sentier.'; if (this.towers.some((t) => Math.hypot(t.x - x, t.y - y) < 0.9)) return 'Trop près d\'un autre héros.'; if (this.braziers?.some((b) => Math.hypot(b.x - x, b.y - y) < 0.8)) return 'Trop près d\'une torche.'; return null; }
   canPlace(x, y) { return !this.whyNot(x, y); }
   wispAt(i) { const a = this.t * 2.4 + (i * 6.28319) / 3; return [this.me.x + Math.cos(a) * 0.75, this.me.y + Math.sin(a) * 0.6]; }
   count(id) { return this.towers.filter((t) => t.s.id === id).length; }
@@ -186,14 +183,23 @@ export class Battle {
   }
   hazard(dt) {
     const ev = this.o.event; if (!ev) return;
-    if (ev === 'givre' && this.wave >= 0) { this.freeze -= dt; if (this.freeze <= 0) { this.freeze = this.o.harsh ? 6 : this.o.hard ? 7.5 : 11; for (let i = 0; i < 1 + Math.floor(this.towers.length / (this.o.harsh ? 5 : 7)); i++) { const ok = this.towers.filter((t) => !t.frozen && !t.dash && !t.s.noFreeze && !t.s.immune); if (ok.length) { const t = ok[Math.floor(this.r() * ok.length)]; t.frozen = 14; this.emit('freeze', { x: t.x, y: t.y }); } } } }
+    if (ev === 'givre' && this.wave >= 0) { this.freeze -= dt; if (this.freeze <= 0) { this.freeze = COLD.every; for (let i = this.coldNow(); i--;) { const ok = this.towers.filter((t) => !t.frozen && !t.dash && !t.s.noFreeze && !t.s.immune); if (ok.length) { const t = ok[Math.floor(this.r() * ok.length)]; t.frozen = COLD.lasts; this.emit('freeze', { x: t.x, y: t.y }); } } } }
+  }
+  // combien de héros gèlent d'un coup : o.cold au début, un de plus à la moitié des vagues, et jamais plus de la moitié des héros posés
+  coldNow() { return Math.min(Math.ceil(this.towers.length / 2), (this.o.cold || 1) + (this.wave * 2 >= this.waves.length ? 1 : 0)); }
+  // les 3 torches d'Hivernale : au hasard à chaque fois, loin les unes des autres, hors du sentier et des héros, et pas là où elles étaient
+  fires() {
+    const all = []; for (let x = 0.5; x <= this.map.w - 1.5; x += 0.5) for (let y = ROW0; y <= ROW1; y += 0.5) if (this.pathDist(x, y) >= 0.95) all.push([x, y]);
+    const far = (p, list, d) => list.every((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) >= d), heroes = this.towers.map((t) => [t.x, t.y]), any = () => all[Math.floor(Math.random() * all.length)];
+    for (let gap = 8.5; gap > 0; gap -= 0.5) for (let n = 0; n < 160; n++) { const out = []; for (let i = 0; i < 12 && out.length < 3; i++) { const p = any(); if (far(p, out, gap) && far(p, heroes, gap > 4 ? 1.1 : 0) && far(p, this.lastFires, Math.min(3, gap / 2.5))) out.push(p); } if (out.length === 3) { this.lastFires = out; return out.map(([x, y]) => ({ x, y, lit: false })); } }
+    return all.slice(0, 3).map(([x, y]) => ({ x, y, lit: false }));
   }
   steal(f) { const t = this.towers.filter((a) => !a.stolen && !a.dash && !a.s.immune).sort((a, b) => b.dealt - a.dealt)[0]; if (t && this.towers.filter((a) => a.stolen).length < 2) { t.stolen = 1; const hp = f.max * 0.07; this.spawn('galet', f.d + 1.5, { owner: t, hp, max: hp, type: 'ombre', b: { ...ENEMIES.galet, name: 'Ombre volée', speed: 0.8, orb: 12, hurt: 4 } }); this.emit('roar', { x: t.x, y: t.y, text: 'Astreval vole une ombre !' }); } }
   bossMech(f, dt) {
     const q = f.hp / f.max;
     if (f.b.mech === 'roc' && !f.phase && q < 0.5) { f.phase = 1; this.emit('roar', { x: f.x, y: f.y, text: 'Vieux Roc se fissure !' }); for (let i = 0; i < 5; i++) this.spawn('galet', f.d - 0.4 - i * 0.5); }
     if (f.b.mech === 'givre') {
-      if (f.phase < 2 && q < [0.66, 0.33][f.phase] && !f.shield) { f.phase++; f.shield = true; this.braziers = this.map.spots.map(([x, y]) => ({ x, y, lit: false })); this.emit('roar', { x: f.x, y: f.y, text: 'Allume les 3 braseros !' }); }
+      if (f.phase < 2 && q < [0.66, 0.33][f.phase] && !f.shield) { f.phase++; f.shield = true; this.braziers = this.fires(); this.emit('roar', { x: f.x, y: f.y, text: 'Allume les 3 torches !' }); }
       if (f.shield && this.braziers.every((b) => b.lit)) { f.shield = false; f.stun = 4; this.braziers = null; this.emit('shatter', { x: f.x, y: f.y }); }
     }
     // le bouquetin se cabre, puis charge

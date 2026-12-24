@@ -246,3 +246,6 @@ html { overflow: hidden; } .hc { -webkit-touch-callout: none; } .page, .page > .
 }
 @media (max-width: 760px) and (orientation: portrait) { .page > .cols.open > .panel .stage { height: 124px; } }
 @media (max-height: 500px) and (orientation: landscape) { .evo .now:not([hidden]), .evo .was { bottom: calc(2% + var(--sab)); } .evo .now b { font-size: 32px; } .evo .now span { font-size: 19px; } .evo .was { font-size: 26px; } .evo small { top: 1%; } }
+.howto { display: grid; gap: 14px; margin: 4px 0; } .howto > div { display: grid; grid-template-columns: 84px 1fr; gap: 14px; align-items: center; } .howto span { display: grid; place-items: center; min-height: 58px; } .howto p { margin: 0; font-size: 1.15em; }
+.steps { margin: 0; padding-left: 1.3em; display: grid; gap: 12px; text-align: left; } .steps button { display: flex; margin-top: 8px; } #fscode { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; color: inherit; background: var(--k); border: 3px solid var(--p2); padding: 8px; resize: none; user-select: text; -webkit-user-select: text; }
+.panel .bad { color: #ff8a7a; }

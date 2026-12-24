@@ -153,14 +153,14 @@ export const ENEMIES = {
   astreval: { name: 'Astreval', type: 'ombre', hp: 2700, speed: 0.4, orb: 0, hurt: 99, boss: true, mech: 'eclipse' },
 };
 
-// World Events. Un event = une emprise sur les héros, un type demandé, une gêne pendant le combat et un World Boss.
+// World Events. Un event = une gêne pendant le combat et un World Boss. S'il a un `grip`, il a aussi une emprise sur les héros et un type demandé en offrande.
+// how, more, bossHow : sa fenêtre courte, une image et une phrase par ligne
 // Pour en ajouter un : une entrée ici, sa gêne dans battle.js (hazard) et son décor dans render.js (THEMES).
 export const EVENTS = {
-  givre: { name: 'La Longue Nuit', boss: 'hivernale', type: 'givre', want: 'braise', color: '#7dd3fc', games: 3, seal: 'Sceau de Givre',
-    intro: 'Le froid descend sur la montagne pour 3 parties, puis Hivernale se montre.',
-    hazard: 'Le blizzard gèle tes héros un par un. Marche jusqu\'à eux pour les libérer.',
-    grip: 'Transi', gripText: 'DMG −40 % tant que l\'event dure, ou jusqu\'à une offrande réussie.',
-    bossText: 'À deux reprises, Hivernale s\'enferme dans la glace. Va allumer les 3 braseros pour la briser.' },
+  givre: { name: 'La Longue Nuit', boss: 'hivernale', type: 'givre', color: '#7dd3fc', games: 3, seal: 'Sceau de Givre',
+    how: ['De temps en temps, un de tes héros gèle.', 'Marche sur lui pour le dégeler.'], more: 'Plus tu avances, plus il en gèle.',
+    hazard: 'De temps en temps, un héros gèle. Marche sur lui pour le dégeler.',
+    bossHow: ['Deux fois, Hivernale s\'enferme dans la glace.', 'Allume les 3 torches pour la briser. Elles changent de place à chaque fois.'] },
   eclipse: { name: 'L\'Éclipse', boss: 'astreval', type: 'ombre', want: 'foudre', color: '#fcd34d', games: 3, seal: 'Sceau d\'Éclipse', rushOnly: true,
     intro: 'Le soleil disparaît pour 3 parties, puis Astreval vient réclamer les ombres.',
     hazard: 'Dans le noir, tes héros voient moins loin. Ta lanterne rend leur portée à ceux qui sont près de toi.',
@@ -200,10 +200,10 @@ export const WORLDS = [{
   name: 'Le Col d\'Hivernale', event: 'givre', unit: 'hivernelle',
   // node : le camp de la montagne où se joue le World Stage
   // les World Stages reprennent les 5 derniers camps de l'histoire, fortifiés
-  stages: [{ name: 'La forêt engloutie', node: 6, text: 'On ne voit plus les arbres. Eux te voient très bien.' }, { name: 'Le lac hurlant', node: 7, text: 'Le vent hurle sous la glace, et la horde traverse.' }, { name: 'Le refuge hanté', node: 8, text: 'Quelqu\'un a rallumé le feu. Il n\'est pas de ton côté.' }, { name: 'La dernière crête', node: 9, text: 'Plus rien ne pousse ici. Il ne reste que l\'armée du trône.' }, { name: 'Le trône d\'Hivernale', node: 10, waves: 3, boss: 'hivernale', text: 'Au cœur de la tempête, elle t\'attend.' }],
+  stages: [{ name: 'La forêt engloutie', node: 6, text: 'On ne voit plus les arbres. Eux te voient très bien.' }, { name: 'Le lac hurlant', node: 7, text: 'Le vent hurle sous la glace, et la horde traverse.' }, { name: 'Le refuge hanté', village: true, node: 8, text: 'Quelqu\'un a rallumé le feu. Il n\'est pas de ton côté.' }, { name: 'La dernière crête', node: 9, text: 'Plus rien ne pousse ici. Il ne reste que l\'armée du trône.' }, { name: 'Le trône d\'Hivernale', node: 10, waves: 3, boss: 'hivernale', text: 'Au cœur de la tempête, elle t\'attend.' }],
   stops: [
-    { name: 'Le ponton', text: 'La barque est amarrée. Le sentier est calme, pour l\'instant.' }, { name: 'Les barrières', text: 'Quelqu\'un a barré le chemin, puis il est parti en courant.' }, { name: 'Première gelée', text: 'L\'herbe craque sous les pieds. Le froid est en avance.' }, { name: 'Le pont suspendu', text: 'Une planche sur deux tient encore.' }, { name: 'Vieux Roc', text: 'Un vieux colosse barre la route.', boss: 'roc' },
-    { name: 'La forêt blanche', text: 'Les sapins ont des yeux, cette nuit.' }, { name: 'Le lac pris', text: 'La glace porte tout le monde. Même eux.' }, { name: 'Le refuge vide', text: 'Le feu est encore chaud. Il n\'y a plus personne.' }, { name: 'La crête', text: 'Une seule file de pas, et elle ne redescend pas.' }, { name: 'Hivernale', text: 'Elle attend au sommet, assise sur son trône.', boss: 'hivernale' },
+    { name: 'Le ponton', text: 'La barque est amarrée. Le sentier est calme, pour l\'instant.' }, { name: 'Les barrières', village: true, text: 'Quelqu\'un a barré le chemin, puis il est parti en courant.' }, { name: 'Première gelée', text: 'L\'herbe craque sous les pieds. Le froid est en avance.' }, { name: 'Le pont suspendu', text: 'Une planche sur deux tient encore.' }, { name: 'Vieux Roc', text: 'Un vieux colosse barre la route.', boss: 'roc' },
+    { name: 'La forêt blanche', text: 'Les sapins ont des yeux, cette nuit.' }, { name: 'Le lac pris', text: 'La glace porte tout le monde. Même eux.' }, { name: 'Le refuge vide', village: true, text: 'Le feu est encore chaud. Il n\'y a plus personne.' }, { name: 'La crête', text: 'Une seule file de pas, et elle ne redescend pas.' }, { name: 'Hivernale', text: 'Elle attend au sommet, assise sur son trône.', boss: 'hivernale' },
   ],
 }];
 export const STORY_EVENT_FROM = 3; // l'event commence à cette partie

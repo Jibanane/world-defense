@@ -123,3 +123,13 @@ Ajouter un World Event : une entrée dans `EVENTS` et `EXCLUSIVE` (`data.js`), s
 - Sur le site public, la console dev n'est ouverte qu'avec `?dev` dans l'adresse.
 - Vagues : `WAVES` (leur nombre), `waveHp()` (la vie qui monte d'une vague à l'autre) et `BOSS_HP` dans `js/battle.js`. Tous les modes passent par `makeWaves()`.
 - Récompenses : `GEMS` et `STAGE_DROP` dans `js/data.js`, `gemsOf()` dans `js/state.js`. Dés (`dice`) pour les stats, cristaux de trait (`crystals`) pour les traits.
+
+## Ajouts de la 0.10.1
+
+- **La Longue Nuit** n'a plus d'emprise ni d'offrande. Un event a ces deux mécaniques seulement s'il a un `grip` dans `EVENTS` (l'Éclipse les garde). `COLD` dans `battle.js` règle le rythme du gel, `o.cold` le nombre de héros gelés d'un coup, et `coldNow()` en ajoute un à la moitié des vagues.
+- **Fenêtre courte** : un event avec `how`, `more` et `bossHow` affiche une image et une phrase par ligne (`eventIntro` dans `main.js`).
+- **Torches** : `Battle.fires()` tire trois places au hasard, éloignées entre elles, hors du sentier, des héros et des places d'avant.
+- **Décor** : `planting()` dans `decor.js` découpe le terrain en coins (bosquet, clairière…) selon la graine du niveau. Chaque entrée de `LOOKS` a `props` (le courant), `solo` (les grandes pièces, une fois par niveau), `low` (les petits objets de la corniche) et `trail` (deux détails sur le sentier). Pour ajouter un objet : une fonction dans `PROPS`, puis son nom dans une de ces listes.
+- **Jingles** : `jingle()` dans `music.js`, lancé par `music.cue('win' | 'lose')`. Si la musique est coupée, les petits sons d'avant prennent le relais.
+- **Plein écran** : `js/fullscreen.js`. Aucun navigateur d'iPhone n'autorise l'API Fullscreen sur une page, d'où l'ajout à l'écran d'accueil et la partie à copier puis coller (`exportSave`, `readSave`, `importSave`).
+- **Sceaux d'event** : seulement dans les niveaux marqués `village: true` (`VILLAGE_SEAL` et `STAGE_SEAL` dans `state.js`).

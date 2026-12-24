@@ -25,6 +25,10 @@ export function load() { const t = read(TEST), m = mode(); testing = !!t && m !=
 // passe d'une partie à l'autre. La première partie admin est une copie de la partie normale ; `copy` recommence depuis cette copie
 export function swap(admin = !testing, copy = false) { save(); const real = structuredClone(S); testing = admin; mode(admin ? 'admin' : 'normal'); adopt(admin ? (!copy && read(TEST)) || read(KEY) || real : read(KEY)); save(); }
 export function save() { try { localStorage.setItem(testing ? TEST : KEY, JSON.stringify(S)); } catch { S.nosave = true; } for (const f of listeners) f(); }
+// une partie qui voyage d'un navigateur à l'app de l'écran d'accueil, par le presse-papiers
+export function exportSave() { save(); const j = (testing && read(KEY)) || S; return `WD1.${btoa(unescape(encodeURIComponent(JSON.stringify(j))))}`; }
+export function readSave(code) { try { if (!code.startsWith('WD1.')) return null; const t = decodeURIComponent(escape(atob(code.slice(4).replace(/\s/g, '')))), j = JSON.parse(t); return j?.v === 1 && Array.isArray(j.heroes) && j.heroes.length && j.heroes.every((h) => D.HEROES[h.key]) && Array.isArray(j.team) && Number.isInteger(j.story) && !/[<>]/.test(t) ? j : null; } catch { return null; } }
+export function importSave(j) { testing = false; mode('normal'); adopt(j); save(); }
 export function wipe() { fresh(); save(); }
 
 // ---------- héros ----------
@@ -157,13 +161,15 @@ export function sell(it) { const w = wearer(it); if (w) delete w.eq[it.slot]; S.
 export function equip(h, it) { const w = wearer(it); if (w) delete w.eq[it.slot]; if (w !== h) h.eq[it.slot] = it.id; save(); }
 
 // ---------- World Events ----------
+// l'emprise et les offrandes n'existent que pour les events qui ont un `grip` ; la Longue Nuit gèle les héros, et c'est tout
 export function startEvent(type, story = false) { const ev = { type, game: 0, offer: 0, grips: [], story }; gripOne(ev); return ev; }
-function gripOne(ev) { const ok = team().filter((h) => !ev.grips.includes(h.id) && D.TRAITS[h.trait]?.immune !== true); if (ok.length > 1) ev.grips.push(pick(ok).id); }
+const gripped = (ev, h) => !!ev && !!D.EVENTS[ev.type].grip && ev.grips.includes(h.id);
+function gripOne(ev) { if (!D.EVENTS[ev.type].grip) return; const ok = team().filter((h) => !ev.grips.includes(h.id) && D.TRAITS[h.trait]?.immune !== true); if (ok.length > 1) ev.grips.push(pick(ok).id); }
 export const bossTurn = (ev) => ev && ev.game >= D.EVENTS[ev.type].games;
-export const bossHp = (ev) => 1.15 - 0.15 * ev.offer; // 0 offrande : +15 % de vie ; 3 : −30 %
+export const bossHp = (ev) => (D.EVENTS[ev.type].grip ? 1.15 - 0.15 * ev.offer : 1); // 0 offrande : +15 % de vie ; 3 : −30 %
 // après une partie gagnée pendant un event : l'offrande (le type demandé a combattu) apaise l'emprise
 function advanceEvent(ev, used) {
-  const E = D.EVENTS[ev.type]; const ok = used.some((id) => D.HEROES[hero(id)?.key]?.type === E.want); ev.game++;
+  const E = D.EVENTS[ev.type]; if (!E.grip) { ev.game++; return null; } const ok = used.some((id) => D.HEROES[hero(id)?.key]?.type === E.want); ev.game++;
   if (ok) { ev.offer++; const freed = ev.grips.shift(); return { ok, freed }; } if (ev.game < E.games) gripOne(ev); return { ok };
 }
 function eventRewards(type, log) {
@@ -174,7 +180,8 @@ function eventRewards(type, log) {
 const add = (log, k, n) => { S[k] += n; log[k] = (log[k] || 0) + n; };
 const addEss = (log, t, n) => { S.ess[t] += n; log.ess[t] = (log.ess[t] || 0) + n; };
 const addPart = (log, k, n = 1) => { S.parts[k] = part(k) + n; log.parts[k] = (log.parts[k] || 0) + n; };
-const giveSeal = (log, t) => { S.seals[t]++; log.seals.push(t); };
+// un sceau d'event : seulement dans les niveaux « villages » d'un monde, et plus souvent dans ceux des World Stages
+const maybeSeal = (log, odds) => { if (R() < odds) { const t = pick(Object.keys(D.EVENTS)); S.seals[t]++; log.seals.push(t); } };
 const blank = () => ({ xp: [], items: [], ess: {}, parts: {}, seals: [], ups: [], notes: [] });
 
 // fin forcée d'un event, pour la console dev
@@ -187,7 +194,7 @@ export function startRush(level = 1) { S.rush = { level, hearts: HEARTS, max: HE
 export const hpScale = (level) => 1.25 * 1.1 ** (level - 1) * (1 + Math.max(0, level - 4) * 0.05);
 export function rushBattle() {
   const r = S.rush, duel = rushDuel(), Q = D.DUELS[duel], ev = duel ? null : r.event, boss = Q ? Q.boss : bossTurn(ev) ? D.EVENTS[ev.type].boss : r.level % 10 === 0 && !ev ? 'roc' : null; const mods = {}; for (const b of r.boons) for (const [k, v] of Object.entries(D.BOONS[b])) if (typeof v === 'number') mods[k] = (mods[k] || 0) + v;
-  const seed = r.seed + r.level * 37; return { mode: 'rush', seed, level: r.level, hp: hpScale(r.level) * (ev ? 1.15 : 1), waves: makeWaves(r.level, seed, boss), team: team().map((h) => stats(h, { grip: ev?.grips.includes(h.id) })), hearts: r.hearts, event: ev?.type, weak: ev ? bossHp(ev) : 1, boss, mods, biome: Q?.theme === 'desert' ? 3 : D.biomeAt(r.level), duel, theme: Q?.theme };
+  const seed = r.seed + r.level * 37; return { mode: 'rush', seed, level: r.level, hp: hpScale(r.level) * (ev ? 1.15 : 1), waves: makeWaves(r.level, seed, boss), team: team().map((h) => stats(h, { grip: gripped(ev, h) })), hearts: r.hearts, event: ev?.type, cold: 1 + Math.min(2, Math.floor(r.level / 20)), weak: ev ? bossHp(ev) : 1, boss, mods, biome: Q?.theme === 'desert' ? 3 : D.biomeAt(r.level), duel, theme: Q?.theme };
 }
 export function rushResult(b) {
   tally(b);
@@ -200,7 +207,7 @@ export function rushResult(b) {
   log.result = 'win'; reward(log, r.level, used, b); add(log, 'gems', gemsOf(b.o.boss, r.level > S.best));
   if (duel === 'monture') { const h = alone(); log.duel = duel; if (b.beaten.has('monture') && h?.key === 'azimut' && h.form === 0) { grow(h); log.evolved = h.id; } else log.notes.push('Le bouquetin s\'est échappé. Il reviendra au niveau 10 de ta prochaine run.'); }
   else if (duel === 'rotation') addPart(log, 'boule');
-  else if (r.event) { const type = r.event.type; if (wasBoss) { eventRewards(type, log); log.eventWon = type; r.event = null; r.calm = 0; } else log.offer = { type, ...advanceEvent(r.event, used) }; }
+  else if (r.event) { const type = r.event.type; if (wasBoss) { eventRewards(type, log); log.eventWon = type; r.event = null; r.calm = 0; } else { const o = advanceEvent(r.event, used); if (o) log.offer = { type, ...o }; } }
   else r.calm++;
   S.best = Math.max(S.best, r.level); r.level++;
   if ((r.level - 1) % D.VILLAGE_EVERY === 0) { r.village = true; r.offerBoons = shuffle(Object.keys(D.BOONS)).slice(0, 3); }
@@ -243,36 +250,34 @@ function tally(b) {
 }
 
 // ---------- histoire ----------
-export function storyEvent(n) { // l'emprise de l'histoire dépend de la partie, elle ne s'accumule pas d'un essai à l'autre
-  const w = D.WORLDS[0]; if (n < D.STORY_EVENT_FROM) return null; const t = team(); const g = n >= 6 ? 2 : 1; return { type: w.event, story: true, grips: t.length > 2 ? t.filter((h) => !D.TRAITS[h.trait]?.immune).slice().sort((a, b) => ((a.id * 7 + n * 13) % 11) - ((b.id * 7 + n * 13) % 11)).slice(0, g).map((h) => h.id) : [] };
-}
+export const storyEvent = (n) => (n < D.STORY_EVENT_FROM ? null : { type: D.WORLDS[0].event, story: true, grips: [] });
 export function storyBattle(n) {
   const st = D.WORLDS[0].stops[n - 1], ev = storyEvent(n), lvl = Math.round(1 + (n - 1) * 1.6), seed = 500 + n * 71;
-  return { mode: 'story', node: n, seed, level: lvl, hp: hpScale(lvl) * (n === 10 ? 0.55 : 1), waves: makeWaves(lvl, seed, st.boss), team: team().map((h) => stats(h, { grip: ev?.grips.includes(h.id) })), hearts: 15, event: ev?.type, weak: 1, boss: st.boss, mods: {}, look: n - 1, biome: 0 };
+  return { mode: 'story', node: n, seed, level: lvl, hp: hpScale(lvl) * (n === 10 ? 0.55 : 1), waves: makeWaves(lvl, seed, st.boss), team: team().map((h) => stats(h)), hearts: 15, event: ev?.type, cold: n >= 7 ? 2 : 1, weak: 1, boss: st.boss, mods: {}, look: n - 1, biome: 0 };
 }
 export function storyResult(b) {
   tally(b);
   if (b.o.mode === 'world') return worldResult(b);
   const n = b.o.node, log = blank(); log.level = n; if (b.done === 'lose') { log.result = 'lose'; save(); return log; }
   log.result = 'win'; lure(n); reward(log, b.o.level, [...b.used], b); const first = n > S.story; add(log, 'gems', gemsOf(b.o.boss, first)); if (first) { S.story = n; if (n === 5) { add(log, 'dice', 2); add(log, 'crystals', 2); } } if (n === 5 && R() < SHIELD_ODDS) addPart(log, 'bouclier'); if (n === 10 && R() < STORY_ODDS) giveUnit(log);
-  if (n === 10) { giveSeal(log, 'givre'); if (first) { giveSeal(log, 'eclipse'); if (D.GEAR) log.items.push(giveExclusive('givre')); } else { if (R() < 0.25) giveSeal(log, 'eclipse'); } add(log, 'dice', 2); add(log, 'crystals', 2); addEss(log, 'givre', 5); }
-  else if (n >= 5) { if ((first && n === 5) || R() < 0.15) giveSeal(log, 'givre'); if (R() < 0.08) giveSeal(log, 'eclipse'); }
+  if (D.WORLDS[0].stops[n - 1].village) maybeSeal(log, VILLAGE_SEAL);
+  if (n === 10) { if (first && D.GEAR) log.items.push(giveExclusive('givre')); add(log, 'dice', 2); add(log, 'crystals', 2); addEss(log, 'givre', 5); }
   save(); return log;
 }
 
 // ---------- World Stages : le World Event en 5 niveaux, de plus en plus durs, puis le World Boss ----------
 export const stageOpen = (n) => n <= S.ws + 1 && S.story >= D.STAGE_FROM;
-export const WORLD_ODDS = 0.05, WORLD_PITY = 30, STORY_ODDS = 0.01, SHIELD_ODDS = 0.05, SEAL_ODDS = 0.25; // la World Unit : 5 % au World Stage 5, garantie à la 30e victoire. 1 % à la partie 10 de l'histoire, sans garantie. SHIELD : le bouclier glacé de Vieux Roc
+export const WORLD_ODDS = 0.05, WORLD_PITY = 30, STORY_ODDS = 0.01, SHIELD_ODDS = 0.05, SEAL_ODDS = 0.25, VILLAGE_SEAL = 0.1, STAGE_SEAL = 0.3; // la World Unit : 5 % au World Stage 5, garantie à la 30e victoire. 1 % à la partie 10 de l'histoire, sans garantie. SHIELD : le bouclier glacé de Vieux Roc
 const giveUnit = (log) => { const h = newHero(D.WORLDS[0].unit); S.heroes.push(h); log.hero = h; };
 const STAGE = [{ lvl: 7, hp: 1.9, cores: [3, 1] }, { lvl: 10, hp: 2.15, cores: [3, 1] }, { lvl: 13, hp: 1.5, cores: [4, 2] }, { lvl: 16, hp: 1.75, cores: [5, 2] }, { lvl: 18, hp: 0.95, cores: [10, 5] }]; // cores : [première victoire, suivantes]
 export const stageCores = (n) => STAGE[n - 1].cores[S.ws >= n ? 1 : 0];
 export function worldBattle(n) {
   const st = D.WORLDS[0].stages[n - 1], duel = stageDuel(n), lvl = STAGE[n - 1].lvl, hp = STAGE[n - 1].hp * (duel ? 0.8 : 1) /* seule, elle affronte des ennemis un peu moins solides */, seed = 900 + n * 53, ev = storyEvent(10);
-  return { mode: 'world', stage: n, node: st.node, seed, level: lvl, hard: true, harsh: n >= D.HARSH_FROM, hp: hpScale(lvl) * hp, waves: makeWaves(lvl, seed, st.boss), team: team().map((h) => stats(h, { grip: ev.grips.includes(h.id) })), hearts: 10, event: ev.type, weak: 1, boss: st.boss, mods: {}, look: st.node - 1, biome: 0, duel };
+  return { mode: 'world', stage: n, node: st.node, seed, level: lvl, hard: true, harsh: n >= D.HARSH_FROM, hp: hpScale(lvl) * hp, waves: makeWaves(lvl, seed, st.boss), team: team().map((h) => stats(h)), hearts: 10, event: ev.type, cold: n >= D.HARSH_FROM ? 3 : 2, weak: 1, boss: st.boss, mods: {}, look: st.node - 1, biome: 0, duel };
 }
 function worldResult(b) {
   const n = b.o.stage, log = blank(); log.level = n; if (b.done === 'lose') { log.result = 'lose'; save(); return log; }
-  log.result = 'win'; reward(log, b.o.level, [...b.used], b); const first = n > S.ws, boss = n === D.STAGES; add(log, 'cores', stageCores(n)); addPart(log, 'cristal', 1 + Math.floor(R() * 3)); if (b.o.duel) { log.duel = b.o.duel; if (b.got) addPart(log, b.got); else log.notes.push('La couronne est restée dans la neige. Refais le défi pour la ramasser.'); } add(log, 'gems', gemsOf(b.o.boss, first, true)); if (first) S.ws = n; for (const k of ['dice', 'crystals']) if (R() < D.STAGE_DROP.odds) add(log, k, 1 + Math.floor(R() * D.STAGE_DROP.max)); if (boss && R() < D.STAGE_DROP.odds) add(log, 'cubes', 1);
+  log.result = 'win'; reward(log, b.o.level, [...b.used], b); const first = n > S.ws, boss = n === D.STAGES; add(log, 'cores', stageCores(n)); if (D.WORLDS[0].stages[n - 1].village) maybeSeal(log, STAGE_SEAL); addPart(log, 'cristal', 1 + Math.floor(R() * 3)); if (b.o.duel) { log.duel = b.o.duel; if (b.got) addPart(log, b.got); else log.notes.push('La couronne est restée dans la neige. Refais le défi pour la ramasser.'); } add(log, 'gems', gemsOf(b.o.boss, first, true)); if (first) S.ws = n; for (const k of ['dice', 'crystals']) if (R() < D.STAGE_DROP.odds) add(log, k, 1 + Math.floor(R() * D.STAGE_DROP.max)); if (boss && R() < D.STAGE_DROP.odds) add(log, 'cubes', 1);
   for (const t of new Set([...b.used].map((id) => D.HEROES[hero(id)?.key]?.type).filter(Boolean))) addEss(log, t, boss ? 4 : 2);
   if (boss) { if (first && D.GEAR) log.items.push(dropItem(0, 'legendaire')); S.wsMiss++; if (R() < WORLD_ODDS || S.wsMiss >= WORLD_PITY) { S.wsMiss = 0; giveUnit(log); } if (first || R() < SEAL_ODDS) addPart(log, 'sceau'); }
   save(); return log;

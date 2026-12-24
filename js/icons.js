@@ -66,6 +66,7 @@ export const ICONS = {
   quests: F({ w: '#f8e8bf', d: '#cfa968', k: '#7a5630', g: '#4fa84a', b: '#8a5a2c' }, ['...bbbb...', '.bbbbbbbb.', '.bwwwwwwb.', '.bwgwkkwb.', '.bwwwwwwb.', '.bwgwkkwb.', '.bwwwwwwb.', '.bwdwkkwb.', '.bwwwwwwb.', '.bbbbbbbb.']),
   scroll: F({ w: '#f8e8bf', d: '#cfa968', k: '#7a5630', r: '#e0442e' }, ['.wwwwwwwwwd.', 'wwwwwwwwwwdd', 'ddwkkkkkwwd.', '..wwwwwwww..', '..wkkkkkww..', '..wwwwwwww..', '..wkkkwrrw..', '..wwwwwrrw..', '.wwwwwwwwwdd', 'wwwwwwwwwwd.', '.dddddddddd.']),
   bolt: F({ y: '#ffd84a', o: '#d98e1c' }, ['....yyyy', '...yyyy.', '..yyyy..', '.yyyyyy.', '...yyyo.', '...yyo..', '..yyo...', '..yo....', '.yo.....']),
+  full: F({ a: '#dfe8f5' }, ['aaaa...aaaa', 'aaaa...aaaa', 'aa.......aa', 'aa.......aa', '...........', '...........', '...........', 'aa.......aa', 'aa.......aa', 'aaaa...aaaa', 'aaaa...aaaa']),
   sound: F({ a: '#dfe8f5', y: '#ffd76a' }, ['....a...y..', '...aa.y..y.', 'aaaaa..y.y.', 'aaaaa..y.y.', 'aaaaa..y.y.', '...aa.y..y.', '....a...y..']),
   mute: F({ a: '#7c88a6', r: '#ef4444' }, ['....a......', '...aa.r..r.', 'aaaaa..rr..', 'aaaaa..rr..', 'aaaaa.r..r.', '...aa......', '....a......']),
   help: M({ y: '#ffd76a' }, ['..yyy', '.yyyy', '.yy..', '....y', '....y', '.....', '....y']),
