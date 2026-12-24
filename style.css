@@ -250,3 +250,12 @@ html { overflow: hidden; } .hc { -webkit-touch-callout: none; } .page, .page > .
 #fscode { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; color: inherit; background: var(--k); border: 3px solid var(--p2); padding: 8px; resize: none; user-select: text; -webkit-user-select: text; }
 .panel .bad { color: #ff8a7a; }
 .odds.traits small { display: block; color: var(--muted); }
+/* lancé depuis l'écran d'accueil : iOS ouvre l'app avec la hauteur de la barre d'état en moins et laisse une bande vide en bas. Une racine à 100vh, plus haute, lui fait prendre tout l'écran. */
+@media (display-mode: standalone), (display-mode: fullscreen) { html, body { height: 100vh; } }
+/* les fenêtres restent entre l'heure et la barre du bas */
+@media (max-width: 760px) and (min-height: 501px), (max-width: 760px) and (orientation: portrait) {
+  #patch { padding: calc(14px + var(--sat)) 14px calc(14px + var(--sab)); } .pn-box { max-height: calc(100dvh - 120px - var(--sat) - var(--sab)); }
+  #modal { padding: calc(14px + var(--sat)) 14px calc(14px + var(--sab)); } #modal .panel { max-height: calc(100dvh - 28px - var(--sat) - var(--sab)); }
+  #modal .panel:has(.pull) > .row:last-child { position: sticky; bottom: 0; z-index: 2; }
+  .choose .side { padding-bottom: max(7vh, calc(14px + var(--sab))); }
+}

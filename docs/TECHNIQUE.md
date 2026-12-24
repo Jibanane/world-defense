@@ -140,3 +140,4 @@ Ajouter un World Event : une entrée dans `EVENTS` et `EXCLUSIVE` (`data.js`), s
 - **Traits** : `SUMMON_TRAIT` (1 %) dans `data.js` est la chance d'en avoir un à l'invocation, puis `rollTrait()` choisit lequel. Chaque trait a une icône `t_<trait>` dans `icons.js`. Une version plus forte reprend le dessin de la première (`TWISTER`, `FIST`) avec une autre palette.
 - **Villages** : une entrée de `LOOKS` avec `village` aligne ces maisons derrière et devant la corniche (`planting()`).
 - **Écran d'accueil** : `screenFull.invite()` ouvre le guide une seule fois sur téléphone, à la fermeture de l'intro de la lanterne, ou à l'accueil pour ceux qui l'ont déjà vue. Android passe par `beforeinstallprompt` quand il existe.
+- **0.10.3, app iOS** : racine à `100vh` en `display-mode` standalone ou fullscreen (sinon iOS laisse une bande de 59 pt en bas), fenêtres calées sur `--sat` et `--sab` en portrait.
