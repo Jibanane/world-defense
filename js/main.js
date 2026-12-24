@@ -7,6 +7,7 @@ import { makeMountain } from './colossus.js';
 import { Summit } from './summit.js';
 import { ico } from './icons.js';
 import { bannerScene } from './banner.js';
+import { playEvolution } from './evolution.js';
 import { vignette } from './vignette.js';
 import { createMusic } from './music.js';
 import { storm, drawStorm } from './storm.js';
@@ -36,7 +37,7 @@ let closeCb = null; const openModal = (h, cls = '', color = '') => { modal.inner
 const closeModal = () => { modal.className = ''; modal.innerHTML = ''; const f = closeCb; closeCb = null; f?.(); };
 
 // ---------- barre du haut et navigation ----------
-const patch = createPatchnote({ S, save: () => St.save(), calm: () => screen === 'home' && !modal.className && !document.querySelector('.flash') && !document.body.classList.contains('dev') && !document.hidden });
+const patch = createPatchnote({ S, save: () => St.save(), calm: () => screen === 'home' && !modal.className && !document.querySelector('.evo') && !document.body.classList.contains('dev') && !document.hidden });
 function drawTop() {
   const s = S(), p = (i, t, n) => `<span class="pill p-${i}" title="${t}">${ico(i, 2)}${n}</span>`;
   if (screen === 'battle') { drawBattleTop(); return testPill(); }
@@ -106,7 +107,7 @@ function climb() { summit ||= new Summit(view, D.WORLDS[0]); sc.t = 0; sc.lvl = 
 const quest = (lvl) => { const h = St.alone(), r = S().rush; if (h?.key !== 'azimut' || (r?.solo != null && r.solo !== h.key)) return null; return h.form === 0 && lvl <= 10 ? 'monture' : h.form === 1 && !St.part('boule') ? 'rotation' : null; };
 function climbBox() {
   const Q = D.DUELS[quest(sc.lvl)], now = St.rushDuel(); const r = S().rush, E = r?.event && D.EVENTS[r.event.type], from = r ? [] : St.startLevels(), next = Math.floor((sc.lvl - 1) / 5) * 5 + 6;
-  ui.innerHTML = `<div class="climb panel"><h2>${r?.village ? `Village de ${villageName(sc.lvl)}` : `Niveau ${sc.lvl}`}</h2><p>${D.BIOMES[D.biomeAt(sc.lvl)].name}. Prochain village : ${villageName(next)}, au niveau ${next}.</p>
+  ui.innerHTML = `<div class="climb panel"><h2>${r?.village ? `Village de ${villageName(sc.lvl)}` : `Niveau ${sc.lvl}`}</h2><p>${D.BIOMES[D.biomeAt(sc.lvl)].name}. Prochain village\u00a0: ${villageName(next).replace(' ', '\u00a0')}, au niveau ${next}.</p>
   ${r ? `<div class="row"><span class="pill" style="--c:#ef4444">${ico('heart', 1.5)}${r.hearts}/${r.max}</span>${E ? `<span class="pill" style="--c:${E.color}">${ico(E.type, 1.5)}${E.name}</span>` : ''}</div>` : from.length > 1 ? `<div class="row">${from.map((l) => `<button class="grow ${l === sc.lvl ? 'on' : ''}" data-a="from" data-l="${l}">${l === 1 ? 'Du pied de la montagne' : `Du niveau ${l}`}</button>`).join('')}</div>` : ''}
   ${Q ? `<button class="quest" data-a="duel" data-k="${quest(sc.lvl)}" style="--c:${Q.color}">${ico('defi', 2)}<span><b>Défi : ${Q.name}</b>${now ? 'C\'est ici que ça se passe.' : Q.how}</span></button>` : ''}
   <div class="row"><button data-a="play">Retour</button><button class="grow go" data-a="${r ? 'rush' : 'newrush'}" data-l="${sc.lvl}">${r?.village ? 'Entrer au village' : r ? 'Reprendre l\'ascension' : 'Partir'}</button></div></div>`; $('.climb .go').focus({ preventScroll: true });
@@ -114,7 +115,7 @@ function climbBox() {
 function climbDraw(t, dt) {
   view.fit(330); sc.t += dt; const up = narrow.matches, { LW } = view, H = homeScene(sc.lvl), slide = still.matches ? 1 : ease(sc.t / 0.55), k = still.matches ? 1 : ease((sc.t - 0.25) / 1.7), mix = (a, b) => a + (b - a) * slide;
   if (mtn.facing) { const to = mtn.facing(H.t); if (sc.a0 === null) sc.a0 = to + ((((mtn.angle - to) % 6.2832) + 9.4248) % 6.2832) - 3.1416; mtn.angle = sc.a0 + (to - sc.a0) * k + (still.matches ? 0 : Math.sin(sc.t * 0.35) * 0.05 * k); } // elle tourne par le chemin le plus court, puis se balance à peine
-  const s = { ...H, quiet: false, hold: true, me: S().rush ? `Niveau ${sc.lvl}` : 'Tu pars d\'ici', x: up ? 0.5 : mix(0.29, 0.5), y: up ? mix(0.47, 0.6) : mix(0.74, 0.62), w: up ? 0.95 : mix(0.8, 0.72), cam: { k, zoom: up ? 2.2 : 1.9, x: 0.5, y: up ? 0.4 : 0.46 } }, p = mix(up ? 0.5 : 0.6, 1.2);
+  const s = { ...H, quiet: false, hold: true, me: S().rush ? `Niveau ${sc.lvl}` : 'Tu pars d\'ici', x: up ? 0.5 : mix(0.29, 0.5), y: up ? mix(0.47, 0.6) : mix(0.74, 0.62), w: up ? 0.95 : mix(0.8, 0.72), cam: { k, zoom: up ? 2.6 : 3.8, x: 0.5, y: up ? 0.42 : 0.44 } }, p = mix(up ? 0.5 : 0.6, 1.2);
   if (p < 1.12) halves(t, dt, p, { ...s, x: up ? 0.5 : s.x - (26 * 0.26 * (1 - slide)) / LW }, 0); else mtn.draw(t, s);
 }
 const setSide = (k) => { if (sc.side === k) return; sc.side = k; document.querySelectorAll('.side').forEach((b) => b.classList.toggle('on', b.dataset.side === k)); if (k) sfx.side(k === 'story' ? 1 : -1); };
@@ -152,7 +153,7 @@ function heroPanel(h) {
   const b = D.HEROES[h.key], tr = D.TRAITS[h.trait], x = St.stats(h), inT = S().team.includes(h.id);
   return `<div class="panel box" style="--c:${T(h).color}"><div class="stage">${hImg(h, 5)}</div>
   <div><div class="row"><h2 class="grow">${hName(h)}</h2><button data-a="lock" data-id="${h.id}" class="${h.lock ? 'au' : ''}" title="Un héros verrouillé ne peut pas être vendu">${ico(h.lock ? 'lock' : 'open', 1.5)}${h.lock ? 'Verrouillé' : 'Verrouiller'}</button></div><div class="row"><span class="r-${b.rar}" style="color:${Ra(h).color}">${Ra(h).name}</span>${ty(b.type)}<span class="m">Niveau ${h.lvl}</span></div><p class="m" style="margin-top:6px">${b.text}</p></div>
-  <div class="row"><button class="grow ${inT ? '' : 'go'}" data-a="toggle" data-id="${h.id}">${inT ? 'Retirer' : 'Mettre dans l\'équipe'}</button><button class="grow au" data-a="upgrade" data-id="${h.id}">${ico('upgrade', 1.5)}Upgrade</button>${inT ? '' : `<button data-a="release" data-id="${h.id}" ${h.lock ? 'disabled' : ''}>${ico('gold', 1.5)}Vendre</button>`}</div>
+  <div class="row"><button class="grow ${inT ? '' : 'go'}" data-a="toggle" data-id="${h.id}">${inT ? 'Retirer' : 'Ajouter'}</button><button class="grow au" data-a="upgrade" data-id="${h.id}">${ico('upgrade', 1.5)}Upgrade</button>${inT ? '' : `<button data-a="release" data-id="${h.id}" ${h.lock ? 'disabled' : ''}>${ico('gold', 1.5)}Vendre</button>`}</div>
   ${statLines(h)}${forms(h)}<h3>${kitName(b)}</h3><div class="list kit">${kit(h.key, h.form)}</div><div class="kv"><span class="m">Attaque</span><span>${D.ATTACK[x.kind]}</span></div><div class="kv"><span class="m">Zone</span>${zoneTag(x)}</div><div class="kv"><span class="m">En combat</span><span>${St.stats(h).max > 1 ? `jusqu'à ${St.stats(h).max} exemplaires` : 'une seule pose'}</span></div><div class="kv"><span class="m">Trait</span><span style="color:${tr?.color || 'inherit'}">${tr ? `${traitName(h.trait)} (${tr.text})` : 'Aucun'}</span></div>
   ${!D.GEAR ? '' : `<div class="list eq">${Object.entries(D.SLOTS).map(([k, n]) => { const it = St.item(h.eq[k]); return `<button class="it" style="--c:${it ? D.RARITY[it.rar].color : 'var(--line)'}" data-a="slot" data-id="${h.id}" data-s="${k}"><span class="t">${it ? `${it.name}${it.up ? ` +${it.up}` : ''}<small>${itText(it)}</small>` : `${n}<small>Vide</small>`}</span></button>`; }).join('')}</div>`}</div>`;
 }
@@ -253,7 +254,7 @@ function bag() {
 // ---------- la fiche d'un héros défile : elle garde sa place quand on la redessine, et une flèche dit qu'il y a une suite ----------
 { let last = '', top = 0; const fiche = () => ui.querySelector('.cols > .panel'), more = () => { const p = fiche(), m = p?.querySelector('.more-below'); m?.classList.toggle('on', p.scrollHeight - p.clientHeight - p.scrollTop > 12); };
   ui.addEventListener('scroll', (e) => { if (e.target === fiche()) { top = e.target.scrollTop; more(); } }, true); addEventListener('resize', more);
-  new MutationObserver(() => { const p = fiche(); if (!p) { last = ''; return; } p.parentElement.classList.toggle('open', !!sc.open); p.parentElement.classList.toggle('still', sc.open > 1); if (sc.open) sc.open = 2; if (!p.querySelector('.shut-sheet')) p.insertAdjacentHTML('afterbegin', '<button class="shut-sheet" data-a="unsheet" aria-label="Fermer la fiche">×</button>'); const k = `${screen} ${sc.id}`; if (p.querySelector('.more-below')) return; p.insertAdjacentHTML('beforeend', '<div class="more-below" aria-hidden="true"></div>'); if (k === last) p.scrollTop = top; else top = 0; last = k; more(); }).observe(ui, { childList: true }); }
+  new MutationObserver(() => { const p = fiche(); if (!p) { last = ''; return; } p.parentElement.classList.toggle('open', !!sc.open); p.parentElement.classList.toggle('still', sc.open > 1); if (sc.open === 1) top = 0; if (sc.open) sc.open = 2; if (!p.querySelector('.shut-sheet')) p.insertAdjacentHTML('afterbegin', '<button class="shut-sheet" data-a="unsheet" aria-label="Fermer la fiche">×</button>'); const k = `${screen} ${sc.id}`; if (p.querySelector('.more-below')) return; p.insertAdjacentHTML('beforeend', '<div class="more-below" aria-hidden="true"></div>'); if (k === last) p.scrollTop = top; else top = 0; last = k; more(); }).observe(ui, { childList: true }); }
 // ---------- d'où viennent les matériaux : une petite fenêtre au survol, au clavier ou au toucher. Chaque lieu s'ouvre d'un clic ----------
 const matTip = document.createElement('div'); matTip.id = 'mtip'; matTip.setAttribute('role', 'dialog'); document.body.append(matTip); let matOf = null, matT = 0;
 const matName = (k) => D.PARTS[k]?.many || (k === 'core' ? 'Noyaux du Monde' : k === 'gold' ? 'Or' : `Essences de ${D.TYPES[k].name}`);
@@ -269,6 +270,7 @@ function matPlace() {
 const matAt = (e) => e.target.closest?.('[data-mat]');
 document.addEventListener('pointerover', (e) => { if (e.pointerType === 'touch') return; const m = matAt(e); if (m) { if (m !== matOf) sfx.hover(); showMat(m); } else if (e.target.closest?.('#mtip')) clearTimeout(matT); else if (matOf) hideMat(); });
 ui.addEventListener('click', (e) => { if (e.target.matches('.cols.open') && narrow.matches) A.unsheet(); });
+document.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && matOf && !matAt(e) && !e.target.closest?.('#mtip')) hideMat(true); }); // sur iPhone, toucher le décor n'envoie pas toujours de clic
 document.addEventListener('click', (e) => { const m = matAt(e); if (m) { matOf = null; showMat(m); } else if (matOf && !e.target.closest?.('#mtip')) hideMat(true); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && matOf) { const m = matOf; hideMat(true); m.focus?.(); return; } if (!['Enter', ' '].includes(e.key)) return; const m = matAt(e); if (m) { e.preventDefault(); matOf = null; showMat(m); matTip.querySelector('button')?.focus(); } else if (e.target.matches?.('.step[data-a]')) { e.preventDefault(); e.target.click(); } });
 addEventListener('scroll', (e) => { if (!matOf || matTip.contains(e.target)) return; const r = matOf.getBoundingClientRect(); if (matOf.isConnected && r.bottom > 60 && r.top < innerHeight) matPlace(); else hideMat(true); }, true);
@@ -385,7 +387,7 @@ function showResult(log, mode, sum) {
   if (log.eventStart) toast(`World Event : ${D.EVENTS[log.eventStart].name} commence.`); B = null;
 }
 
-function evoFlash(h) { sfx.evolve(); const f = document.createElement('div'); f.className = 'flash'; f.style.setProperty('--c', T(h).color); f.innerHTML = `${hImg(h, 8)}<p>${hName(h)}</p>`; document.body.append(f); const end = () => f.remove(); f.onclick = end; setTimeout(end, 3600); }
+const evoFlash = (h) => playEvolution(h, { music });
 // ---------- commandes ----------
 const A = {
   home: () => { modal.className = ''; go('home'); }, story: () => { modal.className = ''; go('story'); }, team: () => go('team'), summon: () => go('summon'), upgrade: (d) => go('upgrade', d.id ? { id: +d.id, open: 1 } : {}), unsheet: () => { sc.open = 0; ui.querySelector('.cols.open')?.classList.remove('open'); sfx.back(); }, odds: oddsBox, flipall: () => sc.flip?.(), patch: () => patch.open(), unsel: () => { BV.sel = null; sfx.back(); }, twmore: () => { sc.twFull = !sc.twFull; const e = $('.tw'); e.classList.toggle('slim', !sc.twFull); e.querySelector('.more').textContent = sc.twFull ? 'Réduire' : 'Fiche'; }, target: () => { const w = BV.sel, k = Object.keys(TARGET); if (w) { w.target = k[(k.indexOf(w.target) + 1) % k.length]; sfx.click(); } },
@@ -463,7 +465,7 @@ addEventListener('keyup', (e) => { held.delete(e.code); sum(); }); addEventListe
 
 // ---------- console dev ----------
 const clear = () => { modal.className = ''; modal.innerHTML = ''; closeCb = null; paused = false; };
-const dev = createDev({ music, playMusic: () => music.start(context()), get B() { return B; }, get screen() { return screen; }, toast, refresh: () => { if (screen === 'battle') drawTop(); else refresh(); },
+const dev = createDev({ music, evo: evoFlash, playMusic: () => music.start(context()), get B() { return B; }, get screen() { return screen; }, toast, refresh: () => { if (screen === 'battle') drawTop(); else refresh(); },
   home: () => { clear(); B = null; go('home'); }, open: (k) => { clear(); B = null; go(k); }, rush: () => { clear(); B = null; startRushBattle(); }, story: (n) => { clear(); B = null; startBattle(St.storyBattle(n)); }, world: (n) => { clear(); B = null; startBattle(St.worldBattle(n)); },
   result: (log) => { clear(); B = null; go('home'); showResult(log, 'rush'); }, intro: (t, boss) => eventIntro(t, boss), patch: () => patch.open(), speed: (n) => { speed = n; drawTop(); } });
 
@@ -476,7 +478,7 @@ export function frame(t) {
 }
 const loop = (t) => { requestAnimationFrame(loop); if (!document.hidden) frame(t); };
 // pour les essais : le jeu est pilotable depuis la console
-window.WR = { patch, VERSION, music, get mtn() { return mtn; }, get summit() { return summit; }, get BV() { return BV; }, get sc() { return sc; }, get B() { return B; }, get S() { return St.S; }, St, go, startBattle, startRushBattle, get screen() { return screen; } };
+window.WR = { patch, VERSION, music, get mtn() { return mtn; }, get summit() { return summit; }, get BV() { return BV; }, get sc() { return sc; }, get B() { return B; }, get S() { return St.S; }, St, go, startBattle, startRushBattle, evo: evoFlash, get screen() { return screen; } };
 setInterval(() => { if (screen !== 'summon' || modal.className) return; const b = St.banner(); if (b.id !== sc.bid) { summonPage(); sfx.reveal('rare'); } else $('#bt').textContent = left(b); }, 1000);
 await Promise.race([document.fonts.load('16px Jersey'), new Promise((r) => setTimeout(r, 1500))]).catch(() => {});
 go('home'); if (St.testing && DEV) dev.toggle();

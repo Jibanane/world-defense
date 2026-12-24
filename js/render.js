@@ -4,7 +4,7 @@ import { HEROES_ART, ENEMY_ART, GUIDE_ART, build } from './sprites.js';
 import { TYPES, BIOMES, EVENTS, STATUS, TRAITS } from './data.js';
 import { rng, ROW0, ROW1, LANTERN, SPIN, lineTime } from './battle.js';
 import { ICONS } from './icons.js';
-import { LOOKS, PROPS, pickProp } from './decor.js';
+import { LOOKS, PROPS, pickProp, kitOf, scatter } from './decor.js';
 
 export const still = matchMedia('(prefers-reduced-motion: reduce)');
 export const narrow = matchMedia('(max-width: 760px) and (min-height: 501px), (max-width: 760px) and (orientation: portrait)'); // téléphone debout
@@ -84,34 +84,87 @@ function ground(h, v, path, biome, theme, amt = 1) {
   return [shade(top, v), shade(side, v)];
 }
 
+// ---------- les alentours du terrain : la montagne continue sur les côtés, et descend en terrasses vers une vallée ----------
+const SIDE = 15, FRONT = 21;
+function surround(map) {
+  const r = rng(Math.round(map.C[3][3] * 1e6) + 21), w = map.w + SIDE * 2, d = map.d + FRONT, H = [], C = [], kind = [], n = r() * 40, left = r() < 0.5; for (let i = 0; i < 4; i++) r();
+  const bed = (y) => (left ? SIDE - 4 : SIDE + map.w + 2) + Math.round(Math.sin(y * 0.55 + n) * 1.1); let low = 9;
+  const step = Array.from({ length: d }, (_, y) => (y < map.d ? 0 : y < map.d + 6 ? 1 - Math.floor((y - map.d + 2) / 2) * 3 : -9)); // des marches de deux rangs, puis la vallée
+  for (let x = 0; x < w; x++) { H[x] = []; C[x] = []; kind[x] = []; const a = x - SIDE, q = Math.max(0, Math.min(map.w - 1, a)), far = a < 0 ? -a : a >= map.w ? a - map.w + 1 : 0; for (let y = 0; y < d; y++) {
+    const inside = !far && y < map.d; C[x][y] = inside ? map.C[a][y] : r(); kind[x][y] = inside ? map.kind[a][y] : 0; const lump = Math.sin(x * 0.7 + n) * Math.sin(y * 0.8 + n) * 1.2 + r() * 1.1;
+    if (inside) H[x][y] = Math.max(1, map.H[a][y]);
+    else if (y < map.d) H[x][y] = Math.round(Math.max(1, map.H[q][y]) + (y < 4 ? lump : Math.min(6, 0.8 + far * 0.7) * (y > 9 ? 0.6 : 1) + lump)); // les bords se relèvent autour du terrain
+    else H[x][y] = Math.round(step[y] + (y < map.d + 6 ? lump * 0.8 + Math.min(3, far * 0.3) : Math.sin(x * 0.5 + y * 0.6) > 0.5 ? 1 : 0));
+    const river = y >= map.d + 6 && Math.abs(y - (map.d + 9.5 + Math.sin(x * 0.33 + n) * 2)) < 2.2, b = bed(y); if (river) { kind[x][y] = 3; H[x][y] = -10; } else if (y < map.d + 8 && (x === b || x === b + 1)) kind[x][y] = 3;
+  } }
+  // le torrent : même hauteur sur toute sa largeur, un cran sous ses rives, et toujours en descente
+  let last = 99; for (let y = 0; y < map.d + 8; y++) { const b = bed(y); if (kind[b]?.[y] !== 3 || H[b][y] === -10) continue; const h = Math.min(last, Math.min(H[b][y], H[b + 1]?.[y] ?? 99) - 1); last = Math.max(-10, h); H[b][y] = last; if (H[b + 1]) H[b + 1][y] = last; }
+  for (const c of H) low = Math.min(low, ...c); return { w, d, o: SIDE, H, C, kind, low };
+}
+// l'eau de chaque lieu : [dessus, cascade, reflet]
+const WATER = { herbe: [[70, 150, 200], [104, 184, 224], '#e8fbff'], foret: [[44, 108, 140], [84, 150, 176], '#cdeef5'], champi: [[56, 128, 140], [90, 178, 176], '#b8ffe9'], sable: [[74, 160, 168], [122, 200, 200], '#f0fff4'], lave: [[232, 92, 30], [255, 140, 46], '#ffe58a'], pierre: [[84, 118, 158], [128, 160, 194], '#eef6ff'], neige: [[112, 172, 214], [168, 212, 240], '#ffffff'], glace: [[66, 128, 190], [130, 190, 232], '#ffffff'], cristal: [[128, 110, 226], [176, 156, 250], '#fff0ff'] };
+const waterOf = (L) => { const w = WATER[kitOf(L.own ? null : LOOKS.indexOf(L.lk), L.biome)], T = THEMES[L.theme]; return L.own && T?.ice && L.theme !== 'desert' ? [mix(w[0], T.iceSide, 0.75), mix(w[1], T.ice, 0.75), w[2]] : w; };
+
 // ---------- une corniche : décor fixe dessiné une fois, puis recopié à chaque image ----------
 export class Ledge {
   constructor(view, map, { biome = 0, theme = null, themeAt = null, done = -1, look = null } = {}) {
     Object.assign(this, { v: view, map, biome, theme, themeAt, done, lk: LOOKS[look] || BIOMES[biome], own: look == null }); this.A = 0.12; this.CX = 22.4; this.CY = 13.6; this.U = 5.6; this.cam = [0, 0];
-    this.pathSet = new Map(map.cells.map(([a, b], i) => [a * 99 + b, i])); const [x0] = this.world(0, map.d - 1, 0), [x1] = this.world(map.w - 1, 0, 0); this.ox = -x0 + 26; this.W = Math.ceil(x1 - x0 + 52); this.top = 260; this.Hh = Math.ceil(this.top + map.d * this.CY + 60); this.paint();
+    this.pathSet = new Map(map.cells.map(([a, b], i) => [a * 99 + b, i])); this.ext = surround(map); const [x0] = this.world(0, map.d - 1, 0), [x1] = this.world(map.w - 1, 0, 0), e = this.ext, [e0] = this.world(-e.o, e.d, 0), [e1] = this.world(e.w - e.o, 0, 0); this.lim = [-x0 + 26, x1 + 26]; this.ox = Math.ceil(-e0 + 30); this.W = Math.ceil(e1 - e0 + 60); this.top = 300; this.Hh = Math.ceil(this.world(0, e.d, e.low)[1] + this.top + 20); this.paint();
   }
   world(x, y, h) { return [x * this.CX - y * this.CX * this.A * 1.6, y * this.CY + x * this.CY * this.A * 0.35 - h * this.U]; } // le léger biais donne la 2,5D
   h(x, y) { return this.map.H[Math.max(0, Math.min(this.map.w - 1, Math.round(x)))][Math.max(0, Math.min(this.map.d - 1, Math.round(y)))]; }
   at(x, y, lift = 0) { const p = this.world(x, y, 4 + lift); return [p[0] + this.cam[0], p[1] + this.cam[1]]; }
   cellAt(px, py) { const Y = py - this.cam[1] + 4 * this.U, X = px - this.cam[0]; let y = Y / this.CY, x = 0; for (let n = 0; n < 4; n++) { x = (X + y * this.CX * this.A * 1.6) / this.CX; y = (Y - x * this.CY * this.A * 0.35) / this.CY; } return [x, y]; }
-  look(x, lim = true) { const { LW, LH } = this.v; const w = this.world(x, 6.5, 4)[0]; let cx = LW / 2 - w; if (lim) { const min = LW - (this.W - this.ox), max = this.ox; cx = min > max ? (min + max) / 2 : Math.max(min, Math.min(max, cx)); } this.cam = [cx, LH * 0.49 - 6.5 * this.CY + 4 * this.U]; }
+  look(x, lim = true) { const { LW, LH } = this.v; const w = this.world(x, 6.5, 4)[0]; let cx = LW / 2 - w; if (lim) { const min = LW - this.lim[1], max = this.lim[0]; cx = min > max ? (min + max) / 2 : Math.max(min, Math.min(max, cx)); } this.cam = [cx, LH * 0.49 - 6.5 * this.CY + 4 * this.U]; }
   themeOf(x) { return this.themeAt ? this.themeAt(x) : [this.theme, 1]; }
   paint() {
-    const c = document.createElement('canvas'); c.width = this.W; c.height = this.Hh; const g = c.getContext('2d'), m = this.map; const P = (x, y, h) => { const p = this.world(x, y, h); return [Math.round(p[0] + this.ox), Math.round(p[1] + this.top)]; };
+    const c = document.createElement('canvas'); c.width = this.W; c.height = this.Hh; const g = c.getContext('2d'), m = this.ext, o = m.o, wet = waterOf(this); this.tops = []; this.sides = []; this.glints = []; this.falls = []; const P = (x, y, h) => { const p = this.world(x - o, y, h); return [Math.round(p[0] + this.ox), Math.round(p[1] + this.top)]; };
     for (let y = 0; y < m.d; y++) for (let x = 0; x < m.w; x++) {
-      const h = m.H[x][y]; if (h <= 0) continue; const path = m.kind[x][y] === 2, [th, amt] = this.themeOf(x); let [top, side] = ground(h, m.C[x][y], path, this.biome, th, amt); if (path && this.pathSet.get(x * 99 + y) <= this.done) top = shade(GOLD, m.C[x][y]);
+      const h = m.H[x][y], path = m.kind[x][y] === 2, water = m.kind[x][y] === 3, [th, amt] = this.themeOf(Math.max(0, Math.min(this.map.w - 1, x - o))); let [top, side] = ground(h, m.C[x][y], path, this.biome, th, amt); if (path && this.pathSet.get((x - o) * 99 + y) <= this.done) top = shade(GOLD, m.C[x][y]);
       const lk = this.lk; if (lk) { const deep = y > ROW1 || y < ROW0; top = path ? shade(lk.planks && (x + y) % 2 ? lk.path.map((n) => n * 0.86) : lk.path, m.C[x][y]) : shade(h > 12 ? mix(lk.top, [250, 253, 255], 0.55) : deep ? mix(lk.top, lk.side, 0.12) : lk.top, m.C[x][y] * 0.7); side = shade(lk.side, m.C[x][y]); if (this.own) { if (h > 12 && !path) top = shade(lk.high, m.C[x][y]); const T = THEMES[th]; if (T) { const ice = h > 9; top = mix(top, ice ? T.ice : T.top, T.amt * amt * (path ? T.path : 0.85)); side = mix(side, ice ? T.iceSide : T.side, T.amt * amt); if (path && T.trail) top = shade(T.trail, m.C[x][y]); } } }
+      if (water) { top = shade(wet[0], m.C[x][y] * 0.7); side = shade(wet[1], m.C[x][y] * 0.5); }
       const p = [P(x - 0.5, y - 0.5, h), P(x + 0.5, y - 0.5, h), P(x + 0.5, y + 0.5, h), P(x - 0.5, y + 0.5, h)]; const face = (a, b, nh, lit) => { if (nh >= h) return; const drop = Math.round((h - nh) * this.U); g.fillStyle = css(side, lit); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(b[0], b[1] + drop); g.lineTo(a[0], a[1] + drop); g.fill(); g.fillStyle = 'rgba(0,0,0,.13)'; for (let q = this.U; q < drop; q += this.U) g.fillRect(a[0], Math.round(a[1] + q), b[0] - a[0], 1); if (th === 'givre' && amt > 0.6 && m.C[x][y] > 0.45) { g.fillStyle = 'rgba(240,249,255,.5)'; g.fillRect(Math.round(a[0] + (b[0] - a[0]) * m.C[x][y] * 0.8), a[1], 1, Math.round(drop * 0.8)); } };
       face(p[3], p[2], y === m.d - 1 ? h - 5 - Math.round(m.C[x][y] * 3) : m.H[x][y + 1], 0.72); if (x === m.w - 1 || m.H[x + 1][y] < h) face(p[2], p[1], x === m.w - 1 ? h - 5 : m.H[x + 1][y], 0.55);
-      const flat = m.kind[x][y] === 1; if (flat) top = top.map((n, i) => n * 0.45 + shade(this.own && THEMES[th] ? mix(lk.top, THEMES[th].top, THEMES[th].amt * amt * 0.85) : lk.top, 0.35)[i] * 0.55); g.fillStyle = css(top); if (flat) { g.strokeStyle = g.fillStyle; g.lineWidth = 1; } g.beginPath(); g.moveTo(...p[0]); for (let n = 1; n < 4; n++) g.lineTo(...p[n]); g.fill(); if (flat) { g.closePath(); g.stroke(); const q = m.C[x][y] * 977; for (let i = 0; i < 4; i++) { const a = (q * (i + 1.37)) % 1, b = (q * (i + 2.71)) % 1; if (a > 0.7) continue; g.fillStyle = i % 2 ? 'rgba(0,0,0,.09)' : 'rgba(255,255,255,.2)'; g.fillRect(Math.round(p[0][0] - 2 + a * 28), Math.round(p[0][1] + 1 + b * 11), 2 + (i % 2), 1); } } else { g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(p[0][0], p[0][1], p[1][0] - p[0][0], 1); g.fillStyle = 'rgba(0,0,0,.07)'; g.fillRect(p[3][0], p[3][1] - 1, p[2][0] - p[3][0], 1); }
+      if (water) { const X = p[0][0], Y = p[0][1]; if (m.C[x][y] > 0.45) this.glints.push([X - this.ox + 2, Y - this.top + 3 + Math.round(m.C[x][y] * 6), m.C[x][y]]); const nh = m.H[x][y + 1], drop = Math.round((h - nh) * this.U); if (drop > 5) this.falls.push([p[3][0] - this.ox, p[3][1] - this.top, p[2][0] - p[3][0], drop, m.C[x][y]]); }
+      const flat = m.kind[x][y] === 1; if (flat) top = top.map((n, i) => n * 0.45 + shade(this.own && THEMES[th] ? mix(lk.top, THEMES[th].top, THEMES[th].amt * amt * 0.85) : lk.top, 0.35)[i] * 0.55); this.tops[x * 99 + y] = top; this.sides[x * 99 + y] = side; g.fillStyle = css(top); if (flat) { g.strokeStyle = g.fillStyle; g.lineWidth = 1; } g.beginPath(); g.moveTo(...p[0]); for (let n = 1; n < 4; n++) g.lineTo(...p[n]); g.fill(); if (flat) { g.closePath(); g.stroke(); const q = m.C[x][y] * 977; for (let i = 0; i < 4; i++) { const a = (q * (i + 1.37)) % 1, b = (q * (i + 2.71)) % 1; if (a > 0.7) continue; g.fillStyle = i % 2 ? 'rgba(0,0,0,.09)' : 'rgba(255,255,255,.2)'; g.fillRect(Math.round(p[0][0] - 2 + a * 28), Math.round(p[0][1] + 1 + b * 11), 2 + (i % 2), 1); } } else { g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(p[0][0], p[0][1], p[1][0] - p[0][0], 1); g.fillStyle = 'rgba(0,0,0,.07)'; g.fillRect(p[3][0], p[3][1] - 1, p[2][0] - p[3][0], 1); }
       const r = m.C[x][y]; if (lk?.cracks && !path && r > 0.8) { g.fillStyle = 'rgba(255,255,255,.5)'; let X = p[0][0] + 3, Y = p[0][1] + 3 + ((r * 97) % 1) * 6; for (let i = 0; i < 4; i++) { const w = 2 + Math.round(((r * 53 * (i + 1)) % 1) * 4), d = (r * 31 * (i + 2)) % 1 > 0.5 ? 1 : -1; g.fillRect(Math.round(X), Math.round(Y), w, 1); X += w; Y += d; } } if (lk?.planks && path) { g.fillStyle = 'rgba(50,28,16,.4)'; g.fillRect(p[0][0] + 7, p[0][1], 1, 13); g.fillRect(p[0][0] + 15, p[0][1], 1, 13); } if (path && r > 0.6) { g.fillStyle = 'rgba(90,60,30,.35)'; g.fillRect(p[0][0] + 5 + Math.round(r * 9), p[0][1] + 4, 2, 1); } else if (m.kind[x][y] === 1 && !th && lk.flowers && r > 0.72) { const X = p[0][0] + 3 + Math.round(((r * 97) % 1) * 14), Y = p[0][1] + 4 + Math.round(((r * 31) % 1) * 4); g.fillStyle = '#3f7d3a'; g.fillRect(X, Y, 1, 2); g.fillStyle = ['#f472b6', '#facc15', '#f8fafc', '#a78bfa', '#fb923c'][Math.floor(r * 50) % 5]; g.fillRect(X - 1, Y - 1, 2, 1); }
     }
-    this.img = c;
+    this.details(g, P); this.around(g, P); this.img = c;
+  }
+  // herbes, pierres et fleurs, bords de sentier rongés, touffes qui débordent des parois : peints une fois, donc sans coût en combat
+  details(g, P) {
+    const m = this.ext, kit = kitOf(this.own ? null : LOOKS.indexOf(this.lk), this.biome), r = rng(Math.round(m.C[1][1] * 1e6) + 5), px = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); }; for (let i = 0; i < 4; i++) r();
+    const leafy = ['herbe', 'foret', 'champi', 'neige', 'glace'].includes(kit), is = (x, y) => m.kind[x]?.[y] === 2;
+    for (let y = 0; y < m.d; y++) for (let x = 0; x < m.w; x++) {
+      const h = m.H[x][y]; if (m.kind[x][y] === 3) continue; const c = this.tops[x * 99 + y], sd = this.sides[x * 99 + y], [X0, Y0] = P(x - 0.5, y - 0.5, h), [X1, Y1] = P(x + 0.5, y + 0.5, h), [XL] = P(x - 0.5, y + 0.5, h), path = is(x, y), W = this.CX, at = (a, b) => [X0 + (XL - X0) * b + a * W, Y0 + (Y1 - Y0) * b];
+      // la paroi devant : l'herbe ou la neige qui déborde, et des pierres prises dans la terre
+      const nh = y === m.d - 1 ? h - 5 : m.H[x][y + 1], drop = Math.round((h - nh) * this.U); if (drop > 3) { for (let q = 0; q < W; q += 2) { const k = r(); if (leafy && !path && k < 0.75) px(XL + q, Y1, 2, 1 + Math.floor(k * 5), css(c, 0.86)); else if (!leafy && k < 0.3) px(XL + q, Y1, 2, 1, css(c, 0.9)); } for (let n = Math.min(5, Math.floor(drop / 9)); n--;) { const w = 3 + Math.floor(r() * 4), X = XL + 2 + r() * (W - w - 4), Y = Y1 + 5 + r() * Math.max(0, drop - 9); px(X, Y, w, 2, css(sd, 0.92)); px(X, Y, w - 1, 1, css(sd, 1.02)); } }
+      if (path) { // le sentier : gravier, ornières, et l'herbe des bords qui mord dessus
+        for (let n = 0; n < 5; n++) { const [X, Y] = at(0.06 + r() * 0.86, 0.12 + r() * 0.78), k = r(); px(X, Y, 1 + Math.floor(k * 3), 1, css(c, k < 0.5 ? 0.86 : 1.12)); }
+        for (const [a, b, far] of [[0, -1, 0], [0, 1, 1]]) if (!is(x + a, y + b)) { const e = this.tops[(x + a) * 99 + y + b]; if (e) for (let q = 0; q < W; q += 2) { const k = r(); if (k < 0.7) { const [X, Y] = at(q / W, far); px(X, far ? Y - 1 - Math.floor(k * 3) : Y, 2, 1 + Math.floor(k * 3), css(e, far ? 1 : 0.92)); } } }
+        for (const [a, far] of [[-1, 0], [1, 1]]) if (!is(x + a, y)) { const e = this.tops[(x + a) * 99 + y]; if (e) for (let q = 0.05; q < 1; q += 0.14) { const k = r(); if (k < 0.7) { const [X, Y] = at(far, q), w = 1 + Math.floor(k * 4); px(far ? X - w : X, Y, w, 2, css(e, 0.95)); } } }
+        continue;
+      }
+      const low = m.kind[x][y] === 1; for (let n = low ? 2 : 4; n--;) if (r() < (low ? 0.42 : 0.62)) { const [X, Y] = at(0.05 + r() * 0.72, 0.3 + r() * 0.6); scatter(px, kit, X, Y, c, r(), r(), r(), low); } else if (r() < 0.6) { const [X, Y] = at(r() * 0.8, 0.15 + r() * 0.75); px(X, Y, 2 + Math.floor(r() * 4), 1, css(c, r() < 0.5 ? 0.93 : 1.06)); }
+    }
+  }
+  // les alentours : arbres et rochers de chaque lieu, peints avec le sol, puis une ombre qui s'épaissit loin du terrain de jeu
+  around(g, P) {
+    const m = this.ext, r = rng(Math.round(m.C[2][2] * 1e6) + 9), v = Object.create(this.v), lk = this.lk; v.g = g; for (let i = 0; i < 4; i++) r();
+    for (let y = 0; y < m.d; y++) for (let x = 0; x < m.w; x++) { const a = r(), b = r(), c = r(), out = x < m.o || x >= m.o + this.map.w; if (m.kind[x][y] || (!out && y < this.map.d) || a > lk.n * (out ? 0.95 : 0.7)) continue; const [X, Y] = P(x + (b - 0.5) * 0.5, y, m.H[x][y]), [th, amt] = this.themeOf(Math.max(0, Math.min(this.map.w - 1, x - m.o))), k = pickProp(lk, c); if (k === 'arbre') v.tree(X, Y + 1, b > 0.5 ? 2 : 1.5, c, amt > 0.5 ? th : null, 0); else PROPS[k](v, X, Y + 2, b); }
+    g.globalCompositeOperation = 'source-atop'; const dim = (x, y, dx, dy, n, a) => { const l = g.createLinearGradient(x, y, x + dx * n, y + dy * n); l.addColorStop(0, 'rgba(9,10,32,0)'); l.addColorStop(0.03, 'rgba(9,10,32,.13)'); l.addColorStop(1, `rgba(9,10,32,${a})`); g.fillStyle = l; g.fillRect(0, 0, this.W, this.Hh); }, nx = this.CY, ny = this.CX * this.A * 1.6, q = Math.hypot(nx, ny), [lx, ly] = P(m.o - 1, 7, 4), [rx, ry] = P(m.o + this.map.w, 7, 4), [bx, by] = P(m.o, this.map.d, 0);
+    dim(lx, ly, -nx / q, -ny / q, 250, 0.62); dim(rx, ry, nx / q, ny / q, 250, 0.62); dim(bx, by, 0, 1, 330, 0.6); g.globalCompositeOperation = 'source-over';
+  }
+  // l'eau bouge : reflets qui clignotent, cascades qui coulent
+  flow(t) {
+    const g = this.v.g, { LW, LH } = this.v, [cx, cy] = this.cam, T = still.matches ? 0 : t, wet = waterOf(this); g.fillStyle = wet[2];
+    for (const [x, y, r] of this.glints) { const X = x + cx, Y = y + cy; if (X < -20 || X > LW || Y < 0 || Y > LH) continue; const k = Math.sin(T / 520 + r * 60); if (k > 0.1) { g.globalAlpha = 0.5 * k; g.fillRect(Math.round(X + k * 3), Math.round(Y), 4 + Math.round(r * 5), 1); } }
+    for (const [x, y, w, h, r] of this.falls) { const X = x + cx, Y = y + cy; if (X < -30 || X > LW || Y < -h || Y > LH) continue; g.globalAlpha = 0.45; for (let i = 0; i < 5; i++) { const n = Math.max(2, Math.round(h * 0.4)), q = Math.floor((T / 45 + i * 17 + r * 40) % (h + n)), a = Math.max(0, q - n), b = Math.min(h, q); if (b > a) g.fillRect(Math.round(X + 2 + (i * (w - 4)) / 5), Math.round(Y + a), 2, b - a); } g.globalAlpha = 0.7; g.fillRect(Math.round(X), Math.round(Y + h - 1), w, 1 + (Math.floor(T / 160 + r * 9) % 2)); } g.globalAlpha = 1;
   }
   draw(list, t) {
-    const { v } = this, m = this.map; v.g.drawImage(this.img, Math.round(this.cam[0] - this.ox), Math.round(this.cam[1] - this.top));
+    const { v } = this, m = this.map; v.g.drawImage(this.img, Math.round(this.cam[0] - this.ox), Math.round(this.cam[1] - this.top)); this.flow(t);
     if (!this.props) this.props = m.props.map(([x, y, r]) => { const [th, amt] = this.themeOf(x); return { y: y - 0.01, x, r, th: amt > 0.5 ? th : null, h: m.H[x][y], big: false }; });
-    for (const p of this.props) list.push({ y: p.y, draw: () => { const w = this.world(p.x + (p.r - 0.5) * 0.4, p.y, p.h), X = w[0] + this.cam[0], Y = w[1] + this.cam[1]; if (X < -30 || X > v.LW + 30) return; if (this.lk) { const q = (p.r * 7.31) % 1; if (q < this.lk.n * 1.6) { const k = pickProp(this.lk, (p.r * 13.7) % 1); if (k === 'arbre') v.tree(X, Y + 1, (p.r * 91) % 1 > 0.6 ? 2 : 1.5, (p.r * 31.3) % 1, p.th, 0); else PROPS[k](v, X, Y + 2, (p.r * 31.3) % 1); } return; } if (p.big) v.tree(X, Y, p.r * 100 % 1 > 0.6 ? 2 : 1.5, p.r * 7 % 1, p.th, this.biome); else if (p.r > 0.8) { v.R(X - 3, Y - 3, 6, 3, p.th ? THEMES[p.th].tree[1] : this.biome > 1 ? '#7d8296' : '#2f7a39'); v.R(X - 2, Y - 5, 3, 2, p.th ? THEMES[p.th].tree[0] : this.biome > 1 ? '#a5aabc' : '#3f9a4a'); } } });
+    for (const p of this.props) list.push({ y: p.y, draw: () => { const w = this.world(p.x + (p.r - 0.5) * 0.4, p.y, p.h), X = w[0] + this.cam[0], Y = w[1] + this.cam[1]; if (X < -30 || X > v.LW + 30) return; if (this.lk) { const q = (p.r * 7.31) % 1; if (q < this.lk.n * 2.2) { const k = pickProp(this.lk, (p.r * 13.7) % 1); if (k === 'arbre') v.tree(X, Y + 1, (p.r * 91) % 1 > 0.6 ? 2 : 1.5, (p.r * 31.3) % 1, p.th, 0); else PROPS[k](v, X, Y + 2, (p.r * 31.3) % 1); } return; } if (p.big) v.tree(X, Y, p.r * 100 % 1 > 0.6 ? 2 : 1.5, p.r * 7 % 1, p.th, this.biome); else if (p.r > 0.8) { v.R(X - 3, Y - 3, 6, 3, p.th ? THEMES[p.th].tree[1] : this.biome > 1 ? '#7d8296' : '#2f7a39'); v.R(X - 2, Y - 5, 3, 2, p.th ? THEMES[p.th].tree[0] : this.biome > 1 ? '#a5aabc' : '#3f9a4a'); } } });
     list.sort((a, b) => a.y - b.y); for (const e of list) e.draw();
   }
 }

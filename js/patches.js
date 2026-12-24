@@ -6,6 +6,26 @@
 //   Retouche trop petite : réécrire la phrase concernée, sans nouvelle ligne.
 // stars : les vedettes debout sur la crête. { hero, form }, { foe } ou { ico }, puis name et text.
 export const PATCHES = [
+  { version: '0.10.0', date: '24 décembre 2026', name: 'Le Vaste Monde', theme: { sky: ['#1b2a5c', '#6a7fd0'], land: '#9fd07a', shade: '#4d6b4a', color: '#8fdcff' },
+    stars: [
+      { hero: 'isarn', form: 2, color: '#8fdcff', name: 'Le moment venu', text: 'Quand un héros évolue, une petite scène lui est consacrée, avec sa musique.' },
+      { hero: 'tison', form: 1, color: '#ff9a4a', name: 'Chacun chez soi', text: 'Le décor de la scène dépend de l\'histoire du héros : la neige, le désert, ou la prairie.' },
+      { hero: 'pecule', form: 2, color: '#7ee06a', name: 'Un monde sans bord', text: 'Autour des niveaux, la montagne continue. Regarde en bas : il y a même une rivière.' },
+    ],
+    news: [
+      'Une cinématique d\'évolution, avec sa musique, ses sons et un décor selon le héros. Touche l\'écran pour la passer.',
+      'Un vrai décor autour des niveaux : des terrasses, des forêts, une cascade et une rivière, à la place du vide.',
+      'World Rush : la caméra se rapproche de toi, et ton personnage est à l\'échelle des maisons. Le sentier a ses lanternes et ses fleurs, et les villages sont habités.',
+    ],
+    better: [
+      'Les terrains de combat sont plus détaillés : herbes, pierres, champignons, braises ou congères selon le lieu.',
+      'En combat sur téléphone, la fiche d\'un héros est toute petite et laisse voir sa portée. Le bouton « Fiche » montre le reste.',
+      'Les niveaux ont 10 vagues courtes, et les gemmes, les dés et les cristaux de trait ont chacun leur rôle.',
+      'Une quête finie donne 100 gemmes, et le coffre des trois quêtes en donne 500, avec de quoi relancer stats et traits.',
+      'Sur téléphone, les pages défilent seulement de haut en bas, et un appui long prend un héros de la réserve.',
+    ], fixes: [
+      { in: '0.10.0', text: 'Sur téléphone, la fiche d\'un héros s\'ouvrait parfois trop bas, avec le portrait coupé.' },
+    ], small: [] },
   { version: '0.9.6', date: '24 décembre 2026', name: 'Les Quêtes', theme: { sky: ['#123044', '#3f8f7a'], land: '#a9e08a', shade: '#2f6b4a', color: '#7ee06a' },
     stars: [
       { hero: 'coffrin', form: 1, color: '#ffcf40', name: 'Le coffre du jour', text: 'Finis tes trois quêtes, et Coffrin ouvre son couvercle. Il recommence chaque nuit, à minuit.' },

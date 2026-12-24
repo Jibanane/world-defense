@@ -62,3 +62,28 @@ export const LOOKS = [
   { top: [104, 146, 220], side: [50, 72, 154], path: [228, 242, 255], n: 0.24, cracks: true, props: [['colonne', 4], ['statue', 3], ['grandCristal', 3], ['pic', 2]] },
 ];
 export const pickProp = (look, r) => { let q = r * look.props.reduce((a, p) => a + p[1], 0); for (const [k, w] of look.props) if ((q -= w) <= 0) return k; return look.props[0][0]; };
+
+// ---------- les petits détails du terrain, peints une seule fois avec lui ----------
+// sol de chaque décor : herbe, forêt, champignons, sable, lave, pierre, neige, glace, cristal
+const LOOK_KIT = ['herbe', 'herbe', 'neige', 'neige', 'pierre', 'neige', 'glace', 'neige', 'glace', 'glace'], BIOME_KIT = ['herbe', 'foret', 'champi', 'sable', 'lave', 'pierre', 'neige', 'cristal'];
+export const kitOf = (look, biome) => (look == null ? BIOME_KIT[biome] : LOOK_KIT[look]);
+// px(x, y, w, h, couleur) pose un pixel. c : la couleur du sol à cet endroit, a : quel objet, s : sa taille, q : un autre hasard. low : sur le terrain de jeu, tout reste discret
+export function scatter(px, kit, X, Y, c, a, s, q, low) {
+  const tone = (k, m = null, p = 0) => `rgb(${c.map((n, i) => Math.max(0, Math.min(255, Math.round((m ? n + (m[i] - n) * p : n) * k)))).join(',')})`, dark = tone(0.74), mid = tone(0.88), pale = tone(1.16);
+  const tuft = (h) => { px(X, Y - h, 1, h, mid); px(X + 2, Y - h - 1, 1, h + 1, pale); px(X + 4, Y - h + 1, 1, h - 1, dark); px(X, Y, 5, 1, dark); }, stone = (m) => { const w = 3 + Math.floor(s * (low ? 2 : 5)), h = low ? 2 : 2 + Math.floor(s * 3); px(X, Y - h, w, h, tone(0.82, m, 0.55)); px(X, Y - h, w - 1, 1, tone(1.12, m, 0.55)); px(X, Y, w + 1, 1, 'rgba(0,0,0,.2)'); }, blob = (col, top) => { px(X, Y - 2, 5, 2, col); px(X + 1, Y - 3, 3, 1, top); };
+  if (kit === 'herbe' || kit === 'foret') {
+    if (a < 0.62) tuft(low ? 2 : 3 + Math.floor(s * 2)); else if (a < 0.78) stone([150, 154, 168]); else if (a < 0.9) { if (kit === 'foret') { px(X + 1, Y - 2, 1, 2, '#efe0d0'); px(X, Y - 4, 4, 2, q < 0.5 ? '#c8483c' : '#d9a05a'); px(X + 1, Y - 4, 1, 1, '#fff3e0'); } else { px(X + 1, Y - 3, 1, 3, dark); px(X, Y - 4, 3, 2, ['#f3a6c4', '#f6d774', '#f4f6ff', '#c3adf5'][Math.floor(q * 4)]); px(X + 1, Y - 4, 1, 1, '#fff6c9'); } } else if (kit === 'foret') { px(X, Y - 2, 9, 2, '#6d4c33'); px(X, Y - 3, 9, 1, '#8d6642'); px(X + 8, Y - 3, 2, 3, '#c79a68'); } else { px(X, Y - 1, 6, 1, mid); px(X + 2, Y - 2, 4, 1, pale); }
+  } else if (kit === 'champi') {
+    if (a < 0.4) tuft(2 + Math.floor(s * 2)); else if (a < 0.72) { const col = q < 0.4 ? '#c65478' : q < 0.7 ? '#5d92d8' : '#9a70cc'; px(X + 1, Y - 2, 2, 2, '#e6d8d8'); px(X - 1, Y - 4, 6, 2, col); px(X, Y - 5, 4, 1, col); px(X + 1, Y - 4, 1, 1, '#fff3e0'); } else if (a < 0.86) { px(X, Y - 1, 8, 2, tone(0.7, [70, 120, 160], 0.4)); px(X + 2, Y - 1, 3, 1, tone(1.2, [130, 200, 230], 0.5)); } else stone([120, 116, 150]);
+  } else if (kit === 'sable') {
+    if (a < 0.4) { const w = 6 + Math.floor(s * 8); px(X, Y, w, 1, mid); px(X + 2, Y - 1, w - 5, 1, pale); } else if (a < 0.72) stone([206, 120, 78]); else if (a < 0.9) { px(X, Y - 3, 1, 3, '#c9a24e'); px(X + 2, Y - 4, 1, 4, '#e0bd68'); px(X + 4, Y - 2, 1, 2, '#a97f3a'); } else { px(X, Y - 2, 3, 2, '#efe6cf'); px(X + 1, Y - 1, 1, 1, '#5a3a2e'); px(X + 4, Y - 1, 4, 1, '#efe6cf'); }
+  } else if (kit === 'lave') {
+    if (a < 0.45) stone([96, 82, 100]); else if (a < 0.8) { px(X, Y - 1, 4, 1, '#ff8a2e'); px(X + 3, Y, 4, 1, '#d9541e'); px(X + 1, Y - 1, 2, 1, '#ffc65a'); if (!low) px(X + 6, Y - 1, 3, 1, '#ff8a2e'); } else { px(X, Y, 7, 1, dark); px(X + 2, Y - 1, 3, 1, dark); px(X + 3, Y - 2, 1, 1, '#ffb04a'); }
+  } else if (kit === 'pierre') {
+    if (a < 0.55) stone([168, 174, 194]); else if (a < 0.8) { px(X, Y - 2, 3, 1, dark); px(X + 2, Y - 1, 3, 1, dark); px(X + 4, Y, 4, 1, dark); } else tuft(2);
+  } else if (kit === 'neige') {
+    if (a < 0.5) { const w = 5 + Math.floor(s * 6); px(X, Y - 1, w, 2, tone(1.1, [255, 255, 255], 0.6)); px(X + 1, Y - 2, w - 3, 1, '#ffffff'); px(X, Y + 1, w, 1, tone(0.88, [140, 170, 215], 0.3)); } else if (a < 0.68) { for (let i = 0; i < 3; i++) { px(X + i * 4, Y - i, 2, 1, tone(0.82, [130, 160, 210], 0.35)); } } else if (a < 0.84) stone([150, 164, 192]); else { px(X, Y - 3, 1, 3, '#8b7a62'); px(X + 2, Y - 4, 1, 4, '#a08d70'); px(X + 2, Y - 5, 1, 1, '#ffffff'); }
+  } else if (kit === 'glace') {
+    if (a < 0.45) { px(X, Y, 5, 1, 'rgba(255,255,255,.55)'); px(X + 4, Y - 1, 4, 1, 'rgba(255,255,255,.4)'); px(X + 7, Y - 2, 2, 1, 'rgba(255,255,255,.3)'); } else if (a < 0.72) { px(X, Y - 3, 2, 3, '#cdeeff'); px(X + 2, Y - 5, 2, 5, '#a5dcff'); px(X + 2, Y - 5, 1, 4, '#ffffff'); px(X + 4, Y - 2, 1, 2, '#74b4e8'); } else if (a < 0.88) blob(tone(1.1, [255, 255, 255], 0.6), '#ffffff'); else px(X, Y - 1, 9, 2, 'rgba(255,255,255,.22)');
+  } else if (a < 0.5) { px(X, Y - 4, 2, 4, '#e9b8ff'); px(X + 2, Y - 6 + (low ? 2 : 0), 2, 6 - (low ? 2 : 0), '#c98cf2'); px(X + 2, Y - 5, 1, 2, '#ffffff'); px(X + 4, Y - 2, 1, 2, '#9b63d6'); } else if (a < 0.8) stone([206, 190, 246]); else { px(X + 1, Y - 2, 1, 3, '#fff6c9'); px(X, Y - 1, 3, 1, '#fff6c9'); }
+}

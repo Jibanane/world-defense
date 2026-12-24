@@ -105,6 +105,13 @@ Ajouter un World Event : une entrée dans `EVENTS` et `EXCLUSIVE` (`data.js`), s
 - Pêche : `lure()` dans `js/state.js` fait venir le poisson quand Narwenn du Lac Pris finit la partie 1 seule, `fish()` le prend. `pond()`, `drawPond()` et `drawHut()` (le vieux pêcheur, textes dans `FISHER`) dans `js/summit.js`.
 - World Unit : `WORLD_ODDS`, `WORLD_PITY` et `STORY_ODDS`.
 
+## Ajouts de la 0.10.0
+
+- **Alentours des niveaux** (`js/render.js`, `surround`) : la carte de `makeMap` est prolongée pour l'affichage seulement, de 15 cases sur les côtés et de 21 rangs vers le bas (terrasses, puis vallée et rivière), avec un torrent d'un côté. Les règles du combat ne voient que la carte d'origine. Tout est peint une fois dans l'image du terrain ; seuls les reflets et les cascades bougent (`flow`).
+- **Détails du sol** (`js/decor.js`, `scatter` et `kitOf`) : un jeu d'objets par sol (herbe, forêt, champignons, sable, lave, pierre, neige, glace, cristal). Sur le terrain de jeu, ils restent petits et peu contrastés.
+- **World Rush de près** (`js/colossus.js`, `detail`) : les petits objets de la montagne sont construits à la première ouverture de l'écran, et dessinés seulement quand la caméra est proche.
+- **Cinématique d'évolution** (`js/evolution.js`) : `HOME` dit où évolue chaque héros. Sa musique est `music.cue(air)` et ses sons sont `sfx.evoCharge`, `evoSwap` et `evoBurst`. Dans la console F2, « Voir sa cinématique d'évolution » la joue sans rien changer au héros.
+
 ## Mises à jour en direct
 
 - `js/live.js` relit `version.json` au démarrage puis toutes les minutes. Si le build a changé, il retélécharge les fichiers et recharge la page, sauf pendant un combat.

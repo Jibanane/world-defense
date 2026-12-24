@@ -132,10 +132,24 @@ export function createMusic() {
   const pick = (m, ev) => { mood = m; event = LAYER[ev] ? ev : null; T = TRACKS[m]; S16 = 60 / T.bpm / 4; dark = !!T.dark; if (echo) echo.delayTime.value = S16 * 6; };
   // d'un morceau à l'autre : la musique s'éteint vite, puis l'autre commence au début du thème
   function turn(m, ev) { const k = `${m}/${LAYER[ev] ? ev : ''}`; if (k === playing) return; playing = k; if (!ac) return pick(m, ev); clearTimeout(swap); const t = ac.currentTime; out.gain.cancelScheduledValues(t); out.gain.setTargetAtTime(0, t, 0.12); swap = setTimeout(() => { swap = 0; step = 0; pick(m, ev); next = ac.currentTime + 0.1; fade(); }, TRACKS[m].gap); }
-  const pump = () => { if (!on || swap || ac.state !== 'running') return; if (next < ac.currentTime) next = ac.currentTime + 0.08; while (next < ac.currentTime + 0.45) { tick(step++, next); next += S16; } };
+  // la musique d'une évolution : une montée, puis le thème en fanfare. Elle a ses propres sorties, pour pouvoir s'arrêter net si on passe la scène
+  let cueing = null; const HEROIC = [[48, [60, 64, 67, 72]], [41, [57, 60, 65, 69]], [43, [59, 62, 67, 71]], [48, [60, 64, 67, 72]]], SAND = [[48, [60, 64, 67, 72]], [49, [61, 65, 68, 73]], [46, [58, 61, 65, 70]], [48, [60, 64, 67, 72]]];
+  const LINE = { sun: [[0, 67, 2], [2, 72, 2], [4, 76, 2], [6, 79, 5], [11, 77, 2], [13, 76, 2], [15, 72, 2], [17, 74, 5], [22, 71, 1], [23, 74, 1], [24, 79, 2], [26, 84, 8]], sand: [[0, 67, 2], [2, 72, 1], [3, 73, 1], [4, 76, 4], [8, 77, 2], [10, 76, 1], [11, 73, 1], [12, 72, 3], [16, 70, 2], [18, 73, 2], [20, 77, 2], [22, 76, 1], [23, 73, 1], [24, 72, 2], [26, 79, 2], [28, 84, 6]] };
+  function fanfare(t0, air, skip) {
+    const S = 0.15, sand = air === 'desert', at = (n) => t0 + n * S, R = 22 - skip / S, G = sand ? SAND : HEROIC;
+    if (!skip) { [[45, 57, 60, 64], [41, 57, 60, 65], [43, 55, 60, 62]].forEach(([r, ...ns], i) => { const d = i === 2 ? 6 : 8; bass(r, at(i * 8), d * S, 0.16); ns.forEach((n) => { pad(n, at(i * 8), d * S, 0.05); if (i) choir(n + 12, at(i * 8), d * S, 0.05 + i * 0.02); }); }); for (const n of [0, 2, 8, 10, 14, 16, 18, 19, 20, 21]) kick(at(n), 0.22 + n * 0.012, 80, 0.3); for (let n = 0; n < 22; n++) mallet((sand ? [57, 58, 61, 64, 65, 69] : [57, 60, 64, 67, 69, 72])[n % 6] + (n > 11 ? 12 : 0), at(n), 0.025 + n * 0.002); for (let n = 18; n < 22; n += 0.5) timpani(43, at(n), 0.05 + (n - 18) * 0.05); }
+    G.forEach(([r, ns], i) => { const b = R + i * 8, last = i === 3, d = last ? 13 : 8; bass(r - (r > 46 ? 12 : 0), at(b), d * S, 0.2); ns.forEach((n) => { choir(n, at(b), d * S, 0.09); key(n, at(b), d * S, 0.07); }); [r, ns[1], ns[2]].forEach((n) => horn(n, at(b), (last ? 9 : 5) * S, 0.05)); timpani(r - 12 < 33 ? r : r - 12, at(b), i ? 0.26 : 0.42); if (!last) for (const n of [3, 4, 6]) kick(at(b + n), 0.24, sand ? 140 : 96, 0.2); if (!i || last) hiss(at(b), 1.6, 0.13, 'highpass', 3200); for (let n = 0; n < (last ? 4 : 8); n++) if (air === 'givre') { const f = hz(ns[[0, 2, 1, 3][n % 4]] + 24), g = env(at(b + n), 0.03, 0.003, 0.9); g.connect(wet); osc('sine', f, at(b + n), 1, g); osc('sine', f * 2.76, at(b + n), 0.4, g); } else mallet(ns[[0, 2, 1, 3][n % 4]] + 12, at(b + n), 0.045); if (sand && !last) for (const n of [1, 2, 5, 7]) hiss(at(b + n), 0.06, 0.12, 'bandpass', 2400); });
+    for (const [p, n, d] of LINE[sand ? 'sand' : 'sun']) { horn(n, at(R + p), d * S * 1.1, 0.06); hum(n, at(R + p), d * S * 1.3, 0.06); if (sand) bow(n, at(R + p), d * S, 0.03, 2400); }
+  }
+  function cue(air, skip = 0) {
+    if (!ac || !on || ac.state !== 'running') return null; cueing?.(true); const keep = [wet, tone, drums], mine = keep.map((to) => { const g = ac.createGain(); g.gain.value = 0.55; g.connect(to); return g; }), t = ac.currentTime; clearTimeout(swap); swap = 0; let over = false;
+    out.gain.cancelScheduledValues(t); out.gain.setTargetAtTime(0, t, 0.05); out.gain.setTargetAtTime(level() * 1.15, t + 0.22, 0.05); [wet, tone, drums] = mine; try { fanfare(t + (skip ? 0.05 : 0.02), air, skip); } finally { [wet, tone, drums] = keep; }
+    const stop = (again) => { if (over) return; over = true; cueing = null; const n = ac.currentTime; for (const g of mine) g.gain.setTargetAtTime(0, n, 0.12); setTimeout(() => mine.forEach((g) => g.disconnect()), 900); if (!again) { step = 0; next = n + 0.9; fade(); } }; return (cueing = stop);
+  }
+  const pump = () => { if (!on || swap || cueing || ac.state !== 'running') return; if (next < ac.currentTime) next = ac.currentTime + 0.08; while (next < ac.currentTime + 0.45) { tick(step++, next); next += S16; } };
   return {
     start(ctx) { if (ac || !ctx) return; setup(ctx); fade(); timer = setInterval(pump, 120); document.addEventListener('visibilitychange', () => { if (document.hidden) { out.gain.setTargetAtTime(0, ac.currentTime, 0.1); clearInterval(timer); timer = null; } else { fade(); timer ||= setInterval(pump, 120); } }); },
-    set on(v) { on = v; fade(); }, set volume(v) { volume = v; fade(); },
+    cue, set on(v) { on = v; fade(); }, set volume(v) { volume = v; fade(); },
     // le jeu demande une version et, s'il y en a un, l'instrument du World Event
     mood(m, ev = null) { asked = [m, ev]; if (!forced) turn(m, ev); },
     // la bibliothèque du F2 : joue un morceau sans suivre le jeu ; force() rend la main au jeu
