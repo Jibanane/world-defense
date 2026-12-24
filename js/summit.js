@@ -1,7 +1,7 @@
 // La montagne de l'histoire : une montagne par monde, peinte une seule fois, avec un camp et son décor pour chaque partie.
 import { rng } from './battle.js';
 import { LOOKS, PROPS, pickProp } from './decor.js';
-import { foeSprite, guideSprite, still } from './render.js';
+import { foeSprite, guideSprite, still, narrow } from './render.js';
 import { STAGE_FROM } from './data.js';
 import { drawStorm } from './storm.js';
 
@@ -65,7 +65,7 @@ export class Summit {
   pond(no = 0) { const a = [[-24, 1.1], [30, 1.1], [-8, 1.13], [14, 1.09], [-40, 1.11]][no % 5], t = Math.PI / 4 - (a[0] * Math.PI) / 180; return [C + Math.cos(t) * a[1] * RAD, C + Math.sin(t) * a[1] * RAD]; }
   pondAt(no) { const [i, j] = this.pond(no), p = [(i - j) * TX + this.ox, (i + j - 2 * C) * TY + this.oy]; return [p[0] * this.z + this.off[0], p[1] * this.z + this.off[1]]; }
   // la caméra va vers la cabane, assez bas pour que la bulle passe sous les onglets
-  toHut() { const [i, j] = this.hut(), p = this.pt(i, j, this.camps[0].h); this.anchor = null; this.free = [p[0] + 8, p[1] - (innerWidth > 760 ? 0.08 : 0.15) * this.v.LH / this.z]; }
+  toHut() { const [i, j] = this.hut(), p = this.pt(i, j, this.camps[0].h); this.anchor = null; this.free = [p[0] + 8, p[1] - (!narrow.matches ? 0.08 : 0.15) * this.v.LH / this.z]; }
   onPond(px, py, no) { const [X, Y] = this.pondAt(no); return Math.hypot(X - px, (Y - 5 - py) * 1.3) < 20; }
   catchFish(no) { this.leap = { no, t: 0 }; }
   drawPond(t, dt, o, k) {
@@ -78,8 +78,10 @@ export class Summit {
   }
   fishy(x, y, k, tilt) { const R = (a, b, w, h, c) => this.v.R(x + a * k, y + (b + a * tilt * 0.35) * k, w * k, h * k, c); R(-4, -2, 7, 4, '#4f9ede'); R(-3, 0, 6, 2, '#e2f5ff'); R(-7, -3, 3, 6, '#2d6cab'); R(3, -1, 2, 3, '#7ff0ff'); R(2, -1, 1, 1, '#12182c'); }
   // o : { n (niveau choisi), hover, hard (World Stages), story, ws (derniers réussis), x, y (place du niveau choisi à l'écran) }
+  // box : [haut, bas] d'une bande de l'écran où la montagne tient entière, du sommet au pied, sans toucher à la caméra
   draw(t, dt, o) {
-    const v = this.v; v.fit(v.wideTarget()); const foc = this.camps[this.node(o.n, o.hard) - 1], p = this.pt(foc.i, foc.j, foc.h), goal = this.free || [this.ox + (p[0] - this.ox) * (this.want > 1.05 ? 1 : 0.45), p[1] - 14], ease = still.matches ? 1 : Math.min(1, dt * 6), fx = v.LW * (o.x ?? 0.5), fy = v.LH * (o.y ?? 0.44);
+    const v = this.v; if (o.box) { const [a, b] = o.box, { z, off, cam } = this, top = this.oy - TOP * U - 46; this.z = Math.min((b - a) / (TOP * U + 110), (v.LW * 1.25) / (RAD * 2 * 1.42 * TX)); this.cam = [this.ox, 0]; this.off = [Math.round(v.LW / 2 - this.ox * this.z), Math.round(a + 8 - top * this.z)]; this.chips = []; this.scene(t, dt, o, false); Object.assign(this, { z, off, cam }); return; }
+    v.fit(v.wideTarget()); const foc = this.camps[this.node(o.n, o.hard) - 1], p = this.pt(foc.i, foc.j, foc.h), goal = this.free || [this.ox + (p[0] - this.ox) * (this.want > 1.05 ? 1 : 0.45), p[1] - 14], ease = still.matches ? 1 : Math.min(1, dt * 6), fx = v.LW * (o.x ?? 0.5), fy = v.LH * (o.y ?? 0.44);
     if (!this.cam) this.cam = [...goal]; this.z += (this.want - this.z) * Math.min(1, ease * 1.6); if (Math.abs(this.want - this.z) < 0.004) this.z = this.want; const z = this.z;
     if (this.anchor) { const [ax, ay, ix, iy] = this.anchor; this.cam = [ix - (ax - fx) / z, iy - (ay - fy) / z]; this.free = [...this.cam]; if (z === this.want) this.anchor = null; } else { this.cam[0] += (goal[0] - this.cam[0]) * ease; this.cam[1] += (goal[1] - this.cam[1]) * ease; }
     const hw = Math.max(0, (this.w - v.LW / z) / 2 + 60); this.cam[0] = Math.max(this.ox - hw, Math.min(this.ox + hw, this.cam[0])); const lo = Math.min(fy / z - 30 / z, this.hh / 2), hi = Math.max(this.hh / 2, this.hh - 40); this.cam[1] = Math.max(lo, Math.min(hi, this.cam[1])); this.off = [Math.round(fx - this.cam[0] * z), Math.round(fy - this.cam[1] * z)];

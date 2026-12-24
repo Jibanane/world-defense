@@ -229,7 +229,7 @@ export const questDone = (i) => daily().list[i].have >= questOf(i).n;
 function track(k, n = 1) { daily().list.forEach((q, i) => { if (q.k !== k || q.have >= questOf(i).n) return; q.have = Math.min(questOf(i).n, q.have + n); if (questDone(i)) DONE.push(questOf(i).name); }); }
 export const claimable = () => daily().list.some((q, i) => !q.got && questDone(i)) || (!S.daily.bonus && S.daily.list.every((q) => q.got));
 export function claim(i) { const q = daily().list[i]; if (!q || q.got || !questDone(i)) return 0; q.got = 1; S.gems += questOf(i).gems; save(); return questOf(i).gems; }
-export function claimBonus() { const d = daily(); if (d.bonus || !d.list.every((q) => q.got)) return false; d.bonus = 1; S.gems += D.DAILY_BONUS.gems; S.dice += D.DAILY_BONUS.dice; save(); return true; }
+export function claimBonus() { const d = daily(); if (d.bonus || !d.list.every((q) => q.got)) return false; d.bonus = 1; for (const [k, n] of Object.entries(D.DAILY_BONUS)) S[k] += n; save(); return true; }
 // ce qu'un combat fini fait avancer
 function tally(b) {
   track('kill', b.kills); track('orb', b.picked || 0); track('rank', b.ranked || 0); if (b.done !== 'win') return;

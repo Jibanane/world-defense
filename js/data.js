@@ -78,11 +78,11 @@ export const PARTS = {
 };
 // Les quêtes du jour : une de chaque groupe, tirée avec la date. La même pour tout le monde. `go` : la page où elle se fait
 export const DAILY = [
-  { win: { n: 3, gems: 25, ico: 'rush', name: 'Gagne 3 parties', go: 'play' }, story: { n: 2, gems: 25, ico: 'story', name: 'Gagne 2 parties de l\'histoire', go: 'story' }, rush: { n: 3, gems: 30, ico: 'rush', name: 'Gagne 3 niveaux du World Rush', go: 'climb' } },
-  { kill: { n: 80, gems: 25, ico: 'skull', name: 'Abats 80 ennemis', go: 'play' }, clean: { n: 1, gems: 30, ico: 'heart', name: 'Gagne une partie sans perdre un cœur', go: 'play' }, mix: { n: 2, gems: 25, ico: 'team', name: 'Gagne 2 parties avec 3 types de héros', go: 'team' }, orb: { n: 40, gems: 25, ico: 'shard', name: 'Ramasse 40 Éclats au sol', go: 'play' } },
-  { summon: { n: 1, gems: 20, ico: 'summon', name: 'Invoque un héros', go: 'summon' }, train: { n: 3, gems: 20, ico: 'upgrade', name: 'Gagne 3 niveaux dans Upgrade', go: 'upgrade' }, rank: { n: 8, gems: 25, ico: 'star', name: 'Améliore tes héros 8 fois en combat', go: 'play' } },
+  { win: { n: 3, gems: 40, ico: 'rush', name: 'Gagne 3 parties', go: 'play' }, story: { n: 2, gems: 40, ico: 'story', name: 'Gagne 2 parties de l\'histoire', go: 'story' }, rush: { n: 3, gems: 45, ico: 'rush', name: 'Gagne 3 niveaux du World Rush', go: 'climb' } },
+  { kill: { n: 80, gems: 40, ico: 'skull', name: 'Abats 80 ennemis', go: 'play' }, clean: { n: 1, gems: 45, ico: 'heart', name: 'Gagne une partie sans perdre un cœur', go: 'play' }, mix: { n: 2, gems: 40, ico: 'team', name: 'Gagne 2 parties avec 3 types de héros', go: 'team' }, orb: { n: 40, gems: 40, ico: 'shard', name: 'Ramasse 40 Éclats au sol', go: 'play' } },
+  { summon: { n: 1, gems: 35, ico: 'summon', name: 'Invoque un héros', go: 'summon' }, train: { n: 3, gems: 35, ico: 'upgrade', name: 'Gagne 3 niveaux dans Upgrade', go: 'upgrade' }, rank: { n: 8, gems: 40, ico: 'star', name: 'Améliore tes héros 8 fois en combat', go: 'play' } },
 ];
-export const DAILY_BONUS = { gems: 40, dice: 1 };
+export const DAILY_BONUS = { gems: 100, gold: 500, dice: 2, cubes: 1 };
 // Le vieux pêcheur du ponton, qui sort si Narwenn du Lac Pris est dans l'équipe. pond : le poisson est là, have : on l'a déjà
 export const FISHER = {
   hint: ['Un poisson gelé ? Celui-là a horreur de la foule.', 'Que la petite Narwenn refasse le premier sentier sans ses amis. Les porteurs d\'or, eux, ne lui font pas peur.', 'Et en rentrant, regardez bien l\'eau autour de la montagne.'],
@@ -205,4 +205,4 @@ export const WORLDS = [{
 export const STORY_EVENT_FROM = 3; // l'event commence à cette partie
 export const STAGES = 5; // World Stages : le World Event en entier, en 5 niveaux de plus en plus durs. Le World Boss attend au dernier
 export const HARSH_FROM = 3; // à partir de ce World Stage, le World Event frappe plus fort et la musique prend son instrument
-export const STAGE_FROM = 3; // ils s'ouvrent quand l'histoire atteint l'event
+export const STAGE_FROM = 10; // ils s'ouvrent quand toute l'histoire du monde est finie

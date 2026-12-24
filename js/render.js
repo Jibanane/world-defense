@@ -7,6 +7,7 @@ import { ICONS } from './icons.js';
 import { LOOKS, PROPS, pickProp } from './decor.js';
 
 export const still = matchMedia('(prefers-reduced-motion: reduce)');
+export const narrow = matchMedia('(max-width: 760px) and (min-height: 501px), (max-width: 760px) and (orientation: portrait)'); // téléphone debout
 const css = (c, k = 1) => `rgb(${Math.round(c[0] * k)},${Math.round(c[1] * k)},${Math.round(c[2] * k)})`;
 const shade = (c, v) => c.map((x) => Math.max(0, Math.min(255, Math.round(x * (0.92 + v * 0.16)))));
 const mix = (a, b, q) => a.map((x, i) => x + (b[i] - x) * q);
@@ -63,7 +64,7 @@ export class View {
   // une bulle de dialogue au-dessus du point (x, y) : le texte s'écrit lettre par lettre, puis la bulle s'en va. m : { text, t, max, n (voix), seen }
   say(x, y, m, sfx) {
     const o = this.o; o.font = '17px Jersey, system-ui, sans-serif'; const wide = Math.min(210, this.cv.clientWidth - 40), lines = ['']; for (const word of m.text.split(' ')) { const l = lines.at(-1) ? `${lines.at(-1)} ${word}` : word; if (o.measureText(l).width > wide && lines.at(-1)) lines.push(word); else lines[lines.length - 1] = l; }
-    const bw = Math.round(Math.max(...lines.map((l) => o.measureText(l).width)) + 20), bh = lines.length * 19 + 13, px = Math.round(x * this.s), py = Math.round(y * this.s), top = innerWidth > 760 ? 62 : 104, X = Math.max(8, Math.min(this.cv.clientWidth - bw - 8, px - Math.round(bw / 2))), Y = Math.max(top, py - bh - 10), pop = still.matches ? 0 : Math.max(0, 1 - m.t * 9) * 7;
+    const bw = Math.round(Math.max(...lines.map((l) => o.measureText(l).width)) + 20), bh = lines.length * 19 + 13, px = Math.round(x * this.s), py = Math.round(y * this.s), top = !narrow.matches ? 62 : 104, X = Math.max(8, Math.min(this.cv.clientWidth - bw - 8, px - Math.round(bw / 2))), Y = Math.max(top, py - bh - 10), pop = still.matches ? 0 : Math.max(0, 1 - m.t * 9) * 7;
     o.globalAlpha = Math.max(0, Math.min(1, m.t * 9, (m.max - m.t) * 5)); o.save(); o.translate(0, pop); const box = (d, c) => { o.fillStyle = c; o.fillRect(X - d, Y + 3 - d, bw + 2 * d, bh - 6 + 2 * d); o.fillRect(X + 3 - d, Y - d, bw - 6 + 2 * d, bh + 2 * d); }; const tx = Math.max(X + 14, Math.min(X + bw - 14, px)); box(3, '#0d0b1e'); o.fillRect(tx - 8, Y + bh, 16, 6); o.fillRect(tx - 5, Y + bh + 5, 10, 5); box(0, '#fff6dc'); o.fillRect(tx - 5, Y + bh - 1, 10, 5); o.fillRect(tx - 2, Y + bh + 4, 4, 3);
     o.fillStyle = '#241a3a'; o.textBaseline = 'middle'; let left = still.matches ? 999 : Math.floor(m.t * 42); if (left < m.text.length && left - m.seen >= 2) { m.seen = left; sfx?.talk(m.n); } lines.forEach((l, i) => { o.fillText(l.slice(0, Math.max(0, left)), X + 10, Y + 16 + i * 19); left -= l.length + 1; }); o.restore(); o.globalAlpha = 1;
   }
