@@ -142,3 +142,4 @@ Ajouter un World Event : une entrée dans `EVENTS` et `EXCLUSIVE` (`data.js`), s
 - **Écran d'accueil** : `screenFull.invite()` ouvre le guide une seule fois sur téléphone, à la fermeture de l'intro de la lanterne, ou à l'accueil pour ceux qui l'ont déjà vue. Android passe par `beforeinstallprompt` quand il existe.
 - **0.10.3, app iOS** : racine à `100vh` en `display-mode` standalone ou fullscreen (sinon iOS laisse une bande de 59 pt en bas), fenêtres calées sur `--sat` et `--sab` en portrait.
 - **Icône** : `images/pic-192.png`, `pic-512.png` et `pic-masque-480.png` (marge pour les ronds d'Android), dessin de 32 pixels de côté. Changer le nom du fichier à chaque nouvelle icône, sinon les téléphones gardent l'ancienne.
+- **Mini boss** : `MINIS` (`data.js`), ajouté par `makeWaves` à la fin de la dernière vague quand le niveau n'a pas de boss. Vie : 340 x `miniHp(niveau)`. Il prend 3 vies s'il passe et n'est pas un `boss` : récompenses et mécaniques inchangées.

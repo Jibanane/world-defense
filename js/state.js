@@ -252,7 +252,7 @@ function tally(b) {
 export const storyEvent = (n) => (n < D.STORY_EVENT_FROM ? null : { type: D.WORLDS[0].event, story: true, grips: [] });
 export function storyBattle(n) {
   const st = D.WORLDS[0].stops[n - 1], ev = storyEvent(n), lvl = Math.round(1 + (n - 1) * 1.6), seed = 500 + n * 71;
-  return { mode: 'story', node: n, seed, level: lvl, hp: hpScale(lvl) * (n === 10 ? 0.55 : 1), waves: makeWaves(lvl, seed, st.boss), team: team().map((h) => stats(h)), hearts: HEARTS, event: ev?.type, cold: n >= 7 ? 2 : 1, weak: 1, boss: st.boss, mods: {}, look: n - 1, biome: 0 };
+  return { mode: 'story', node: n, seed, level: lvl, hp: hpScale(lvl) * (n === 10 ? 0.55 : 1), waves: makeWaves(lvl, seed, st.boss, n), team: team().map((h) => stats(h)), hearts: HEARTS, event: ev?.type, cold: n >= 7 ? 2 : 1, weak: 1, boss: st.boss, mods: {}, look: n - 1, biome: 0 };
 }
 export function storyResult(b) {
   tally(b);
@@ -272,7 +272,7 @@ const STAGE = [{ lvl: 7, hp: 1.9, cores: [3, 1] }, { lvl: 10, hp: 2.15, cores: [
 export const stageCores = (n) => STAGE[n - 1].cores[S.ws >= n ? 1 : 0];
 export function worldBattle(n) {
   const st = D.WORLDS[0].stages[n - 1], duel = stageDuel(n), lvl = STAGE[n - 1].lvl, hp = STAGE[n - 1].hp * (duel ? 0.8 : 1) /* seule, elle affronte des ennemis un peu moins solides */, seed = 900 + n * 53, ev = storyEvent(10);
-  return { mode: 'world', stage: n, node: st.node, seed, level: lvl, hard: true, harsh: n >= D.HARSH_FROM, hp: hpScale(lvl) * hp, waves: makeWaves(lvl, seed, st.boss), team: team().map((h) => stats(h)), hearts: HEARTS, event: ev.type, cold: n >= D.HARSH_FROM ? 3 : 2, weak: 1, boss: st.boss, mods: {}, look: st.node - 1, biome: 0, duel };
+  return { mode: 'world', stage: n, node: st.node, seed, level: lvl, hard: true, harsh: n >= D.HARSH_FROM, hp: hpScale(lvl) * hp, waves: makeWaves(lvl, seed, st.boss, n), team: team().map((h) => stats(h)), hearts: HEARTS, event: ev.type, cold: n >= D.HARSH_FROM ? 3 : 2, weak: 1, boss: st.boss, mods: {}, look: st.node - 1, biome: 0, duel };
 }
 function worldResult(b) {
   const n = b.o.stage, log = blank(); log.level = n; if (b.done === 'lose') { log.result = 'lose'; lostTo(log, b); save(); return log; }

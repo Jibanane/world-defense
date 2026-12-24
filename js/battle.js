@@ -1,6 +1,6 @@
 // Le combat, sans aucun affichage : la même logique tourne dans le jeu et dans les tests.
 import { TALKS } from './dialogues.js';
-import { ENEMIES, effect, EVENTS } from './data.js';
+import { ENEMIES, MINIS, effect, EVENTS } from './data.js';
 
 export const W = 26, D = 13, ROW0 = 4, ROW1 = 9; // la zone de jeu va de la ligne 4 à la ligne 9
 export const COLD = { first: 10, every: 12, lasts: 14 }; // le froid du monde 1, en secondes
@@ -31,7 +31,8 @@ export function makeMap(seed, { w = W, straight = false } = {}) {
 export const WAVES = 10;
 export const waveHp = (n) => 0.85 + n * 0.2;
 export const BOSS_HP = 2;
-export function makeWaves(level, seed, boss, count = WAVES) {
+export const miniHp = (level) => 1.5 + Math.min(level, 20) * 0.06; // de quoi finir le niveau en beauté, moitié moins solide qu'un vrai boss
+export function makeWaves(level, seed, boss, turn = level, count = WAVES) {
   const r = rng(seed + 99); const pool = [['galet', 1, 1]];
   if (level >= 2) pool.push(['cabri', 1, 0.8]); if (level >= 4) pool.push(['chauve', 1.1, 0.7]); if (level >= 6) pool.push(['golem', 4, 0.5]); if (level >= 8) pool.push(['chaman', 2.4, 0.4]);
   const waves = [];
@@ -44,6 +45,7 @@ export function makeWaves(level, seed, boss, count = WAVES) {
     }
     waves.push(wave);
   }
+  if (!boss) { const last = waves.at(-1), can = MINIS.filter((m) => level >= m.from), m = can[(turn - 1) % can.length]; last.push({ t: last.at(-1).t + 2.5, key: m.key, k: miniHp(level), mini: m }); }
   if (boss) waves.push([{ t: 0.5, key: boss, k: BOSS_HP }, ...[4, 6, 8, 16, 18, 20, 30, 32, 34].map((t) => ({ t, key: 'galet', k: waveHp(count - 1) }))]);
   return waves;
 }
@@ -112,13 +114,13 @@ export class Battle {
   linksOf(tw, rank = tw.rank) { return 3 + rank; } // alliés touchés par une auréole
   spaOf(tw) { return 1 / (tw.s.rate * (1 + this.mods.rate) * (1 + tw.buff)) * (tw.light > 0 ? 0.8 : 1) * (tw.numb > 0 ? 1.4 : 1); }
   spawn(key, d = -0.5, extra = {}, k = this.k) {
-    const b = ENEMIES[key], ev = EVENTS[this.o.event]; let hp = b.hp * this.o.hp * k; if (b.boss && this.o.weak) hp *= this.o.weak;
+    const b = extra.mini || ENEMIES[key], ev = EVENTS[this.o.event]; let hp = b.hp * this.o.hp * k; if (b.boss && this.o.weak) hp *= this.o.weak;
     const f = { n: this.n++, key, b, d, hp, max: hp, type: ev && !b.boss ? ev.type : b.type, slow: 0, slowT: 0, burn: 0, burnT: 0, root: 0, hit: 0, x: 0, y: 0, phase: 0, shield: false, cd: 5, ...extra };
-    [f.x, f.y] = this.pos(f.d); this.foes.push(f); if (b.boss) this.emit('boss', { key }); return f;
+    [f.x, f.y] = this.pos(f.d); this.foes.push(f); if (b.boss) this.emit('boss', { key }); if (f.mini) this.emit('roar', { x: f.x, y: f.y, text: `${b.name} arrive !` }); return f;
   }
   hurt(f, dmg, type, tw, crit) {
     if (f.hp <= 0) return; if (f.shield) { this.emit('block', { x: f.x, y: f.y, n: f.n }); return; }
-    const e = effect(type, f.type); let v = dmg * e; if (f.b.boss && tw?.s.boss) v *= 1 + tw.s.boss; if (f.stun > 0) v *= 1.5; if (f.brandT > 0) v *= 1 + f.brand;
+    const e = effect(type, f.type); let v = dmg * e; if ((f.b.boss || f.mini) && tw?.s.boss) v *= 1 + tw.s.boss; if (f.stun > 0) v *= 1.5; if (f.brandT > 0) v *= 1 + f.brand;
     f.hp -= v; f.hit = 0.12; if (tw) { tw.dealt += v; this.tally[tw.s.id].dmg += v; } else if (type === 'guide') this.tally.me.dmg += v; this.emit('hit', { x: f.x, y: f.y, v, e, crit, type, big: f.b.boss });
     if (f.hp <= 0) this.kill(f, tw);
   }
@@ -249,7 +251,7 @@ export class Battle {
     this.halt = Math.max(0, this.halt - dt); const still = this.halt > 0; // temps arrêté : ennemis, vagues et World Event attendent, les héros continuent
     if (this.master && !still) { const m = this.master; m.cd -= dt; if (this.wave >= 0 && m.cd <= 0) { m.cd = 13; this.throwSpin(m); } if (this.foes.some((f) => f.b.mech === 'spin')) this.master = null; } for (const s of this.spins) s.air -= dt;
     if (!still && this.wave < this.waves.length - 1 && !this.q.length) { if (!this.foes.length && this.wave >= 0) this.rest = Math.min(this.rest, 5); this.rest -= dt; if (this.rest <= 0) { this.wave++; this.q = this.waves[this.wave].map((e) => ({ ...e })); this.rest = 13; this.k = waveHp(this.wave); this.emit('wave', { n: this.wave + 1 }); for (const t of this.towers) if (t.s.tip && !t.frozen && !t.stolen) this.gain(t); } }
-    if (!still) for (const e of this.q) e.t -= dt; while (this.q.length && this.q[0].t <= 0) { const e = this.q.shift(); this.spawn(e.key, -0.5, {}, e.k); }
+    if (!still) for (const e of this.q) e.t -= dt; while (this.q.length && this.q[0].t <= 0) { const e = this.q.shift(); this.spawn(e.key, -0.5, e.mini ? { mini: e.mini } : {}, e.k); }
     // le joueur : marche, ramasse, délivre, allume
     const me = this.me; let vx = me.ix || 0, vy = me.iy || 0; if (vx || vy) me.tx = null; else if (me.tx != null) { vx = me.tx - me.x; vy = me.ty - me.y; if (Math.hypot(vx, vy) < 0.12) { me.tx = null; vx = vy = 0; } }
     const l = Math.hypot(vx, vy); me.move = l > 0; if (l) { const st = Math.min(5 * dt, me.tx != null ? l : 9); me.x = Math.max(0, Math.min(this.map.w - 1, me.x + vx / l * st)); me.y = Math.max(ROW0 - 0.3, Math.min(ROW1 + 0.3, me.y + vy / l * st)); if (Math.abs(vx) > 0.05) me.dx = Math.sign(vx); }

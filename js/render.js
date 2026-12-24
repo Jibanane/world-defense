@@ -329,12 +329,12 @@ export class BattleView {
   ball(X, Y, r, t) { const v = this.v, a = still.matches ? 0 : t / 90; v.disc(X, Y, r + 1, '#1a1020'); v.disc(X, Y, r, '#9aa9c4'); v.R(X - r * 0.5, Y - r * 0.7, r * 0.8, 2, '#ffffff'); for (let i = 0; i < 5; i++) { const q = i / 5, w = a + q * 5; v.R(X + Math.cos(w) * r * q, Y + Math.sin(w) * r * q, 1, 1, '#3a4260'); } }
   foe(f, t) {
     const v = this.v, g = v.g, L = this.ledge, [X, Y0] = L.at(f.x, f.y), ev = this.b.o.event; const tint = f.hit > 0.05 ? HK.hit : f.iced > 0 ? HK.ice : f.slow || f.stun > 0 ? HK.givre : ev && !f.b.boss ? (ev === 'givre' ? HK.frost : HK.night) : null;
-    const sp = f.owner ? heroSprite(f.owner.s.key, f.owner.s.form, HK.stolen) : foeSprite(f.key, tint); const run = still.matches || this.b.halt > 0 ? 0 : Math.abs(Math.sin(t / (f.b.speed > 1.7 ? 70 : 140) + f.n)); const Y = Y0 - (f.b.fly ? 13 + run * 4 : f.root > 0 || f.stun > 0 || f.iced > 0 || f.jolt > 0 ? 0 : run * (f.b.boss ? 1.5 : 2.5)); const k = f.b.boss ? 1.6 : 1;
-    v.R(X - sp.width * k * 0.4, Y0 - 1, sp.width * k * 0.8, 3, 'rgba(0,0,0,.32)'); if (f.b.boss) v.halo(X, Y - 20, 52, ev === 'eclipse' ? '252,211,77' : ev ? '125,211,252' : '251,146,60', 0.35); v.sprite(sp, X, Y + 2, k, { flip: ['cabri', 'monture'].includes(f.key) && f.dx < -0.001 });
+    const sp = f.owner ? heroSprite(f.owner.s.key, f.owner.s.form, HK.stolen) : foeSprite(f.key, tint); const run = still.matches || this.b.halt > 0 ? 0 : Math.abs(Math.sin(t / (f.b.speed > 1.7 ? 70 : 140) + f.n)); const Y = Y0 - (f.b.fly ? 13 + run * 4 : f.root > 0 || f.stun > 0 || f.iced > 0 || f.jolt > 0 ? 0 : run * (f.b.boss || f.mini ? 1.5 : 2.5)); const k = f.b.boss ? 1.6 : f.mini ? 2.4 : 1;
+    v.R(X - sp.width * k * 0.4, Y0 - 1, sp.width * k * 0.8, 3, 'rgba(0,0,0,.32)'); if (f.mini) v.halo(X, Y - 18, 44, '255,207,64', 0.3); if (f.b.boss) v.halo(X, Y - 20, 52, ev === 'eclipse' ? '252,211,77' : ev ? '125,211,252' : '251,146,60', 0.35); v.sprite(sp, X, Y + 2, k, { flip: ['cabri', 'monture'].includes(f.key) && f.dx < -0.001 });
     if (f.shield) { const w = sp.width * k; g.fillStyle = 'rgba(186,230,253,.45)'; v.R(X - w / 2 - 4, Y - sp.height * k - 3, w + 8, sp.height * k + 6); g.fillStyle = 'rgba(255,255,255,.9)'; v.R(X - w / 2 - 4, Y - sp.height * k - 3, 2, sp.height * k); v.R(X - w / 2 + 2, Y - sp.height * k - 3, w * 0.7, 2); v.R(X + 6, Y - sp.height, 2, 14); }
     if (f.burnT > 0 && !still.matches) { v.R(X - 2 + Math.sin(t / 70 + f.n) * 4, Y - sp.height * 0.6 - (t / 40) % 6, 2, 3, '#fb923c'); } if (f.root > 0) { v.R(X - 6, Y0 - 3, 2, 5, '#5da04f'); v.R(X + 4, Y0 - 4, 2, 6, '#5da04f'); }
     if (f.brandT > 0 && !still.matches) v.R(X + 6, Y - sp.height * 0.7 + Math.sin(t / 90) * 2, 2, 3, '#ff8fb3');
-    if (f.hp < f.max && !f.b.boss) { const w = 14; v.R(X - w / 2 - 1, Y - sp.height - 4, w + 2, 4, '#0b1020'); v.R(X - w / 2, Y - sp.height - 3, Math.max(1, (w * f.hp) / f.max), 2, f.owner ? '#fcd34d' : '#ef4444'); }
+    if (f.hp < f.max && !f.b.boss && !f.mini) { const w = 14; v.R(X - w / 2 - 1, Y - sp.height - 4, w + 2, 4, '#0b1020'); v.R(X - w / 2, Y - sp.height - 3, Math.max(1, (w * f.hp) / f.max), 2, f.owner ? '#fcd34d' : '#ef4444'); }
   }
 }
 

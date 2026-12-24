@@ -154,6 +154,10 @@ export const ENEMIES = {
   astreval: { name: 'Astreval', type: 'ombre', hp: 2700, speed: 0.4, orb: 0, hurt: 99, boss: true, mech: 'eclipse' },
 };
 
+// le mini boss qui ferme les niveaux sans boss : un ennemi du coin, en plus gros, avec beaucoup de vie et aucune mécanique. from : le premier niveau où il peut venir
+const mini = (key, from, name) => ({ ...ENEMIES[key], key, from, name, hp: 340, speed: 0.62, orb: 0, hurt: 3 });
+export const MINIS = [mini('galet', 1, 'Gros Galet'), mini('cabri', 2, 'Grand Cabri'), mini('chauve', 4, 'Chauve-brume géante'), mini('golem', 6, 'Golem ancien')];
+
 // World Events. Un event = une gêne pendant le combat et un World Boss. S'il a un `grip`, il a aussi une emprise sur les héros et un type demandé en offrande.
 // how, more, bossHow : sa fenêtre courte, une image et une phrase par ligne
 // Pour en ajouter un : une entrée ici, sa gêne dans battle.js (hazard) et son décor dans render.js (THEMES).
