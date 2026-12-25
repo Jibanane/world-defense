@@ -411,3 +411,5 @@ body.cine #top, body.cine #nav { visibility: hidden; } .frost { position: fixed;
 /* pendant l'arrivée et le départ d'un World Event, le texte garde un fond sombre : il se lit même sur la neige et la brume */
 .frost p { left: 50%; right: auto; translate: -50% 0; width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 7px 16px 10px; line-height: 1.12; text-wrap: balance; background: #0b1020e0; box-shadow: 0 0 0 3px #7dd3fc, 0 0 0 6px var(--k); text-shadow: none; } .frost i { opacity: 1; text-shadow: 0 2px 0 #0b1020, 0 0 8px #0b1020, 0 0 8px #0b1020; }
 @media (orientation: portrait) { .frost p { bottom: calc(66px + var(--sab, 0px)); font-size: 25px; } .frost i { bottom: calc(24px + var(--sab, 0px)); } .frost .title { top: calc(24px + var(--sat, 0px)); padding: 10px 0 16px; left: 0; right: 0; background: linear-gradient(transparent, #0b1020d0 22% 78%, transparent); } }
+/* la case des Éclats garde la place de 4 chiffres : rien ne bouge autour quand le nombre change */
+.hud.fight .lefts .mana { flex: none; grid-template-columns: auto auto; justify-content: start; } #mn { min-width: 1.8em; }
