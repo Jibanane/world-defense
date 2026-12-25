@@ -174,7 +174,7 @@ function advanceEvent(ev, used) {
 }
 function eventRewards(type, log) {
   if (D.GEAR) log.items.push(!S.items.some((i) => i.name === D.EXCLUSIVE[type].name) || R() < 0.35 ? giveExclusive(type) : dropItem(0.3));
-  add(log, 'gems', 120); add(log, 'dice', 3); add(log, 'crystals', 2); add(log, 'cubes', 1); addEss(log, D.EVENTS[type].type, 8); addPart(log, 'sceau');
+  add(log, 'dice', 3); add(log, 'crystals', 2); add(log, 'cubes', 1); addEss(log, D.EVENTS[type].type, 8); addPart(log, 'sceau');
   if (type === 'eclipse') { S.eclipseWins++; const have = S.dex.nox; if ((!have && S.eclipseWins >= 3) || R() < 0.34) { const h = newHero('nox'); S.heroes.push(h); log.hero = h; } }
 }
 const add = (log, k, n) => { S[k] += n; log[k] = (log[k] || 0) + n; };
@@ -185,7 +185,7 @@ const maybeSeal = (log, odds) => { if (R() < odds) { const t = pick(Object.keys(
 const blank = () => ({ xp: [], items: [], ess: {}, parts: {}, seals: [], ups: [], notes: [] });
 
 // fin forcée d'un event, pour la console dev
-export function devEndEvent(won) { const r = S.rush, type = r.event.type, log = blank(); log.level = r.level; if (won) { log.result = 'win'; log.eventWon = type; eventRewards(type, log); } else { log.result = 'over'; log.notes.push(`${D.ENEMIES[D.EVENTS[type].boss].name} a franchi la porte et pris toutes tes vies.`); S.best = Math.max(S.best, r.level - 1); S.rush = null; } r.event = null; r.calm = 0; save(); return log; }
+export function devEndEvent(won) { const r = S.rush, type = r.event.type, log = blank(); log.level = r.level; if (won) { log.result = 'win'; log.eventWon = type; add(log, 'gems', gemsOf(D.EVENTS[type].boss)); eventRewards(type, log); } else { log.result = 'over'; log.notes.push(`${D.ENEMIES[D.EVENTS[type].boss].name} a franchi la porte et pris toutes tes vies.`); S.best = Math.max(S.best, r.level - 1); S.rush = null; } r.event = null; r.calm = 0; save(); return log; }
 
 // ---------- World Rush ----------
 export const HEARTS = 5; // les vies de chaque niveau, partout. Dans le World Rush, elles reviennent au niveau suivant, et chaque grand bol de soupe en ajoute

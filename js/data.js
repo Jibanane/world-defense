@@ -84,7 +84,7 @@ export const DAILY = [
 ];
 export const DAILY_BONUS = { gems: 500, gold: 500, dice: 5, crystals: 5, cubes: 2 };
 // Gemmes d'une victoire, doublées la première fois. mini : Vieux Roc et les boss de défi. boss : Hivernale, Astreval. Les World Stages en donnent `stage` de plus
-export const GEMS = { level: 40, mini: 80, boss: 150, stage: 20 };
+export const GEMS = { level: 40, mini: 80, boss: 80, stage: 20 };
 // World Stages : une chance pour les dés, une autre pour les cristaux de trait, une dernière pour un verrou au World Boss
 export const STAGE_DROP = { odds: 0.2, max: 3 };
 // Le vieux pêcheur du ponton, qui sort si Narwenn du Lac Pris est dans l'équipe. pond : le poisson est là, have : on l'a déjà
