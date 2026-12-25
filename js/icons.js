@@ -1,10 +1,26 @@
 // Icônes en pixel art. Les types ont chacun une petite tête, avec son caractère.
 import { build } from './sprites.js';
+import { CANDLES } from './data.js';
 const F = (pal, rows) => ({ pal, forms: [{ h: ['.'], add: [[0, 0, rows]] }] }); // dessin complet
 const M = (pal, h) => ({ pal, forms: [{ h, add: [] }] }); // moitié gauche, recopiée en miroir
 const TWISTER = (pal) => F(pal, ['.aaaaaaaaaaa.', 'abbbbbbbbbbbc', '.ccccccccccc.', '..aaaaaaaa...', '..abbbbbbbc..', '...cccccccc..', '.....aaaaaa..', '....abbbbc...', '.....cccc....', '....aabc.....', '.....bbc.....', '......bc.....', '.....cc......']);
 const FIST = (pal) => F(pal, ['...aa.aa.aa..', '..abbabbabba.', '..abbabbabbba', '.aabbabbabbbc', 'abbccbccbccbc', 'abbbbbbbbbbbc', 'abbaaaaabbbbc', '.cbbbbbbabbc.', '..cbbbbbcbbc.', '...cbbbbbbc..', '...rrrrrrrr..', '...rcrrrrcr..', '...rrrrrrrr..']);
+// l'équipement : une forme par emplacement et par série, une couleur par rareté
+const WEAR = {
+  sentier: { tete: M, torse: M, bottes: F, art: { tete: ['...aaaa', '..abbbb', '.abbbbb', '.abbbbb', 'abbbbbb', 'ggggggg', 'accccgc', 'ackkkcc', 'ac...cc', '.c....c'], torse: ['.aaa...', 'aabbaa.', 'abbbbba', 'cbbbbbg', 'cbcbbbb', 'cc.cbbg', '...cbbb', '...gggg', '...cbbb', '..ccbbb', '..ccccc'], bottes: ['.aaa..aaa..', '.abb..abb..', '.abb..abb..', '.ggg..ggg..', '.abb..abb..', '.abbb.abbb.', '.abbbbabbbb', '.cbbbbcbbbb', '.cccccccccc'] } },
+  berger: { tete: M, torse: M, bottes: F, art: { tete: ['....aaa', '...aabb', '...abbb', '...ccbb', '..ggggg', '.aabbbb', 'aabbabb', 'abbabbb', '.cccccc'], torse: ['.wwww..', 'wwwwww.', 'awwwwww', 'cbbawww', 'cbcbbaw', 'cb.cbbg', 'cc.cbbb', '...cbbg', '...gggg', '...cbbb', '..wwwww', '...w.w.'], bottes: ['.ww...ww...', '.wwg..wwg..', '.gww..gww..', '.ggg..ggg..', '.aab..aab..', '.abbb.abbb.', 'aabbbabbbba', 'abbbbbabbbb', '.cccc.cccc.'] } },
+  orage: { tete: M, torse: M, bottes: F, art: { tete: ['g.....g', 'gg...aa', '.gg.abb', '.ggaabb', '..abbbg', '.abbbgg', 'abbbbbg', 'ggggggg', 'ackkkcg', 'ac..kcc', 'ac...cc', '.c....c'], torse: ['.gg....', 'gabb...', 'abbbaa.', 'abbbbba', 'cbbbbgg', 'cbcbggg', 'cc.cbgg', '...cbbg', '...gggg', '...cbbb', '..ccbcb', '..c..c.'], bottes: ['g..g.g..g..', 'gaag.gaag..', '.abb..abb..', '.ggg..ggg..', '.abg..abg..', '.agbb.agbb.', '.abgbbabgbb', '.cbbbbcbbbb', '.cccccccccc'] } },
+  cristal: { tete: M, torse: M, bottes: F, art: { tete: ['......w', '.w...wa', '.a...ab', 'wab.aab', 'abb.abb', 'abbaabg', 'cbbbbgg', 'ggggggg', 'cbkkkbc', 'cb.kkcc', '.c...cc'], torse: ['.w.....', 'wa..aa.', 'abbabba', 'abbbwbb', 'cbbabwg', '.ccbagg', '...cbag', '...cbba', '...gggg', '...cbab', '..cbabb', '.cb.cb.', '.c...c.'], bottes: ['.w....w....', '.wa...wa...', '.abb..abb..', '.ggg..ggg..', '.abw..abw..', '.abbb.abbb.', '.awbbbawbbb', 'wcbbbbcbbbb', '.c.c.cc.c.c'] } },
+  givre: { tete: M, torse: M, bottes: F, art: { tete: ['w.....w', 'wa..w.a', '.aaaaaa', '.abbbbb', 'aabbbbb', 'wwwwwww', 'gwcwggw', 'ackkkcc', 'ac...cc', 'w.....c'], torse: ['wwwww..', 'wwwwwww', 'aawwwww', 'cbbaawg', 'cbcbbbb', 'ww.cbbg', '...cbbb', '...gggg', '...cbbb', '..wwwww', '...w.w.'], bottes: ['wwww.wwww..', 'wwww.wwww..', '.abb..abb..', '.ggg..ggg..', '.abb..abb..', '.abbb.abbb.', '.abbbbabbbb', 'wcbbbwcbbbb', '.w.w.w.w.w.'] } },
+};
+const CLOTH = { sentier: { commun: ['#b7a58a', '#8d7a60', '#5f4f3d', '#c9b48e'], rare: ['#9fc4ea', '#5f8fc4', '#38598a', '#dfe8f5'], epique: ['#d9a0ee', '#a45cc8', '#6b3590', '#ffd84a'], legendaire: ['#ffe58a', '#f0b429', '#a86a16', '#ff5d6e'] }, berger: { commun: ['#e6cf94', '#c2a05e', '#86693a', '#8a5a34'], rare: ['#cfe29a', '#86a84a', '#4c6a2c', '#b5573a'], epique: ['#f2cda2', '#c8804e', '#7c4326', '#7fd06a'], legendaire: ['#fff0b0', '#e8b53c', '#93661c', '#4fbf6a'] },
+  orage: { commun: ['#c3c8d6', '#858da6', '#4f566e', '#e6c65a'], rare: ['#a9c6f2', '#5b7fd0', '#31487f', '#ffe04a'], epique: ['#b9b0f5', '#6c5bd0', '#3b2f85', '#ffe04a'], legendaire: ['#fff3a0', '#f0b92a', '#8c5f12', '#7fe6ff'] },
+  cristal: { commun: ['#d8cdf2', '#9d8bc8', '#5f5088', '#f2ecff'], rare: ['#d4b8ff', '#9a6ae0', '#5a3597', '#8ff0ff'], epique: ['#ffc4f2', '#d865c8', '#85307c', '#9af2ff'], legendaire: ['#f6ecff', '#c08cff', '#6c36c4', '#ffd84a'] },
+  givre: { commun: ['#dbe7f2', '#a5b9cd', '#6d8299', '#c9d6e4'], rare: ['#bfe6ff', '#6fb8ea', '#33719f', '#ffffff'], epique: ['#c9c4ff', '#7f86ea', '#4447a3', '#8ff0ff'], legendaire: ['#d9fbff', '#4fd2f0', '#1b7fae', '#ffd84a'] } };
+const WORN = Object.fromEntries(Object.entries(WEAR).flatMap(([s, W]) => Object.entries(W.art).flatMap(([slot, rows]) => Object.entries(CLOTH[s]).map(([rar, [a, b, c, g]]) => [`eq_${s}_${slot}_${rar}`, W[slot]({ a, b, c, g, k: '#0d1426', w: '#ffffff' }, rows)]))));
 export const ICONS = {
+  ...WORN,
+  eq_couronne: M({ w: '#ffffff', c: '#bfeaff', i: '#6fbdf0', b: '#2f6fb5', y: '#ffd84a', r: '#ff5d8f' }, ['......w', '.w....c', '.c...wc', 'wc..wci', 'ic..cic', 'icw.cic', 'iccwcir', 'biiicrr', 'byyyyyr', 'bbyybyy', '.bbbbbb']),
   // types : la flamme qui rigole, le glaçon qui boude, la pousse qui dort, l'éclair en colère, le fantôme à un œil
   braise: M({ o: '#f2642a', y: '#ffb52e', w: '#fff2b0', k: '#3a0d0d', r: '#c23a1c' }, ['......y', '.o...yy', '.oo..yo', '.ooo.oo', 'rooo.oo', 'roooooo', 'rookooy', 'rookoyy', 'rooyyyy', '.roykkk', '.rooykw', '..rrooo']),
   givre: M({ w: '#f4fdff', c: '#8fdcff', b: '#3d8fd1', k: '#0c2b52' }, ['......w', '.....wc', '....wcc', '...wccc', '..wcccc', '.wkkccc', 'wccckcc', 'bcckkcc', '.bccccc', '..bcckk', '...bkcc', '....bcc', '.....bb']),
@@ -91,5 +107,7 @@ export const ICONS = {
   tool: F({ a: '#b9c6dc', b: '#a86a36' }, ['.aaa.....', 'aaaaa....', 'aa.aab...', '....bbb..', '.....bbb.', '......bbb', '.......b.']),
 };
 const urls = {};
+// les bougies magiques : la même bougie, la flamme de sa couleur
+for (const [k, c] of Object.entries(CANDLES)) ICONS[`b_${k}`] = F({ f: c.color, W: '#ffffff', k: '#3a2a3a', w: '#f3ead2', e: '#cdbf9e', g: '#c9a25a', d: '#8a6a34' }, ['.....f.....', '....ff.....', '....fff....', '...ffWff...', '...fWWff...', '....fff....', '.....k.....', '...wwwww...', '...wwwee...', '...wwwee...', '...wwwee...', '...wwwee...', '.ggggggggg.', '..ddddddd..']);
 export const icoUrl = (n) => (urls[n] ||= build(ICONS[n]).toDataURL());
 export const ico = (n, k = 2, cls = '') => { const s = build(ICONS[n]); return `<img class="px ic ${cls}" alt="" src="${icoUrl(n)}" width="${s.width * k}" height="${s.height * k}">`; };

@@ -29,6 +29,7 @@ export function createTuto({ S, save, screen, go, modal, battle, view, touch, sf
     { at: 'team', el: '.up2 [data-a=train], .up2 [data-a=evolve]', title: 'Monter de niveau', text: 'Avec de l\'or, ton héros gagne des niveaux et ses stats montent.' },
     { at: 'team', el: '.up2 .forms', title: 'Les évolutions', text: 'Chaque héros a trois formes. Au niveau maximum, il peut évoluer : il change d\'apparence et gagne des pouvoirs. Certains évoluent à leur façon, lis bien leur fiche.' },
     { at: 'team', el: '.up2 [data-a=rstat]', title: 'Les rerolls', text: 'Un dé relance les stats, notées de D à S. Juste en dessous, un cristal de trait donne un bonus spécial à ton héros.' },
+    { at: 'team', el: '.up2 .gear', title: 'L\'équipement', text: 'Une tête, un torse et des bottes par héros. Les mini-boss du World Rush en lâchent.' },
     { at: 'team', el: '#nav [data-a=defis]', title: 'Quêtes', text: `${tap} «\u00a0Quêtes\u00a0» pour gagner des gemmes.`, done: on('defis'), next: () => go('defis') },
     { at: 'defis', el: '.dq', title: 'Les quêtes du jour', text: 'Trois quêtes par jour, avec des gemmes. Quand les trois sont finies, tu ouvres le Coffre du jour.' },
     { at: 'defis', el: '.qtabs [data-a=dduel]', title: 'Les défis', text: 'Des combats spéciaux, pour faire évoluer certains héros. Garde-les pour plus tard.' },

@@ -1,6 +1,6 @@
 {
- "version": "0.11.11",
- "build": "49dbadee115f",
+ "version": "1.0.0",
+ "build": "2d2866197ab0",
  "files": [
   "index.html",
   "style.css",
@@ -13,6 +13,7 @@
   "images/pic-masque-480.png",
   "js/banner.js",
   "js/battle.js",
+  "js/climate.js",
   "js/cloud.js",
   "js/colossus.js",
   "js/data.js",

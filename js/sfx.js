@@ -1,8 +1,8 @@
 // Sons de console 8 bits, synthétisés sans fichier. Le même son ne se répète pas trop vite.
 let ac = null, on = true, buf = null, air = null; const last = {};
-export const setSound = (v) => { on = v; soak(); };
+export const setSound = (v) => { on = v; soak(); howl(); };
 export const context = () => ac;
-export const wake = () => { try { ac ||= new AudioContext(); if (ac.state === 'suspended') ac.resume(); soak(); } catch { /* pas d'audio */ } };
+export const wake = () => { try { ac ||= new AudioContext(); if (ac.state === 'suspended') ac.resume(); soak(); howl(); } catch { /* pas d'audio */ } };
 // tout passe par ce volume, réglé par le joueur
 let master = null, volume = 1; const bus = () => { if (!master) { master = ac.createGain(); master.gain.value = volume; master.connect(ac.destination); } return master; };
 export const setVolume = (v) => { volume = v; if (master) master.gain.setTargetAtTime(v, ac.currentTime, 0.02); };
@@ -22,6 +22,17 @@ function soak() {
   shower.gain.cancelScheduledValues(ac.currentTime); shower.gain.setTargetAtTime(on && !document.hidden ? want * 0.05 : 0, ac.currentTime, 0.45);
 }
 document.addEventListener('visibilitychange', soak);
+// le vent de la Longue Nuit : un souffle creux qui enfle et retombe, avec un sifflement très lointain. blow : son volume, de 0 à 1
+let gale = null, blow = 0;
+function howl() {
+  if (!ac) return; if (!gale) {
+    if (!blow || !on) return; const sr = ac.sampleRate, n = sr * 7, b = ac.createBuffer(1, n + sr, sr), a = b.getChannelData(0); let p = 0; for (let i = 0; i < a.length; i++) { p += (Math.random() * 2 - 1 - p) * 0.2; a[i] = p * 2; } for (let i = 0; i < sr; i++) { const k = i / sr; a[i] = a[i] * Math.sqrt(k) + a[n + i] * Math.sqrt(1 - k); }
+    gale = ac.createGain(); gale.gain.value = 0; gale.connect(bus());
+    for (const [f, q, v, slow, wide] of [[330, 1.1, 1, 0.09, 190], [720, 5, 0.1, 0.13, 260]]) { const s = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain(), lfo = ac.createOscillator(), amp = ac.createGain(), sw = ac.createGain(); s.buffer = b; s.loop = true; s.loopEnd = 7; bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q; g.gain.value = v; lfo.frequency.value = slow; amp.gain.value = wide; sw.gain.value = v * 0.45; lfo.connect(amp).connect(bp.frequency); lfo.connect(sw).connect(g.gain); s.connect(bp).connect(g).connect(gale); s.start(); lfo.start(); }
+  }
+  gale.gain.cancelScheduledValues(ac.currentTime); gale.gain.setTargetAtTime(on && !document.hidden ? blow * 0.3 : 0, ac.currentTime, 0.9);
+}
+document.addEventListener('visibilitychange', howl);
 // un cuivre grave et menaçant : des dents de scie désaccordées derrière un filtre qui s'ouvre
 function brass(fs, d, v, at = 0, open = 900) { if (!ready()) return; const t = ac.currentTime + at, g = ac.createGain(), f = ac.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 1.6; f.frequency.setValueAtTime(90, t); f.frequency.exponentialRampToValueAtTime(open, t + d * 0.3); f.frequency.exponentialRampToValueAtTime(80, t + d); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + d * 0.22); g.gain.exponentialRampToValueAtTime(0.0001, t + d); f.connect(g).connect(bus()); for (const x of fs) for (const c of [-11, 9]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(x * 1.03, t); o.frequency.exponentialRampToValueAtTime(x, t + d * 0.25); o.detune.value = c; o.connect(f); o.start(t); o.stop(t + d + 0.05); } }
 // near : 0 loin (sourd, en retard), 1 tout près (claquement sec puis grondement)
@@ -46,7 +57,13 @@ export const sfx = {
   side: gate('side', 160, (dir) => { woosh({ d: 0.7, v: 0.045, lo: 240, hi: 620, from: -dir * 0.35, to: dir * 0.35, peak: 0.5 }); const f = dir > 0 ? [392, 494] : [330, 392]; note(f[0], 0.32, 'sine', 0.035, 0.02); note(f[1], 0.45, 'sine', 0.03, 0.11); }), // World Rush ou Histoire : deux notes rondes dans un souffle léger
   nav: (dir = 1) => { woosh({ d: 0.24, v: 0.13, lo: 420, hi: 2400, from: -dir * 0.5, to: dir * 0.5 }); note(523, 0.05, 'triangle', 0.03, 0.02, 1.25); }, step: (dir = 1) => { woosh({ d: 0.2, v: 0.12, lo: 600, hi: 3000, from: -dir * 0.6, to: dir * 0.6 }); note(dir > 0 ? 587 : 494, 0.07, 'triangle', 0.04, 0.04); },
   open: () => { woosh({ d: 0.2, v: 0.08, lo: 500, hi: 2200 }); note(440, 0.08, 'triangle', 0.03, 0.02, 1.5); }, enter: () => { woosh({ d: 0.75, v: 0.1, lo: 160, hi: 720, from: -0.4, to: 0.4, peak: 0.5 }); note(98, 0.4, 'sine', 0.12, 0.05, 0.6); },
-  storm: () => { woosh({ d: 1.5, v: 0.26, lo: 90, hi: 700, from: -0.6, to: 0.5, peak: 0.6 }); brass([55, 58.27, 82.41, 110], 2.6, 0.055, 0.1); note(82, 2.2, 'sine', 0.2, 0.1, 0.42); note(311, 1.6, 'triangle', 0.03, 0.55, 0.94); note(293.7, 1.6, 'triangle', 0.03, 0.55, 0.94); thunder(1, 0.38); }, thunder: (near) => thunder(near), rain: (v) => { want = v; soak(); }, calm: () => { woosh({ d: 0.9, v: 0.16, lo: 300, hi: 2600, from: 0.5, to: -0.5, peak: 0.3 }); note(784, 0.4, 'triangle', 0.025, 0.25); note(1175, 0.5, 'triangle', 0.02, 0.36); },
+  storm: () => { woosh({ d: 1.5, v: 0.26, lo: 90, hi: 700, from: -0.6, to: 0.5, peak: 0.6 }); brass([55, 58.27, 82.41, 110], 2.6, 0.055, 0.1); note(82, 2.2, 'sine', 0.2, 0.1, 0.42); note(311, 1.6, 'triangle', 0.03, 0.55, 0.94); note(293.7, 1.6, 'triangle', 0.03, 0.55, 0.94); thunder(1, 0.38); }, thunder: (near) => thunder(near), rain: (v) => { want = v; soak(); }, wind: (v) => { if (v === blow) return; blow = v; howl(); },
+  gust: () => { woosh({ d: 2.2, v: 0.12, lo: 180, hi: 1300, from: -0.8, to: 0.8, peak: 0.5 }); [1568, 1865, 2093].forEach((f, i) => note(f, 1.2, 'sine', 0.018, 0.9 + i * 0.12)); },
+  ray: () => { woosh({ d: 1.1, v: 0.3, lo: 900, hi: 5200, from: 0.5, to: 0, peak: 0.35 }); [1175, 1760, 2349].forEach((f, i) => note(f, 0.9, 'triangle', 0.03, i * 0.05, 0.7)); note(110, 0.9, 'sawtooth', 0.03, 0, 1.8); noise(0.7, 0.07, 5200, 0.05, 0.6, 'highpass'); },
+  queen: () => { woosh({ d: 2, v: 0.24, lo: 140, hi: 900, from: -0.5, to: 0.5, peak: 0.6 }); brass([65.4, 77.8, 98], 2.6, 0.05, 0.2); [1047, 1245, 1568, 1865].forEach((f, i) => note(f, 1.8, 'sine', 0.022, 0.35 + i * 0.16)); },
+  // la montagne prise par la glace : ça craque de plus en plus haut, puis tout se tait et la note tombe
+  crack: (q = 0.5) => { noise(0.12, 0.1, 1500 + q * 2600, 0, 0.4); noise(0.22, 0.06, 4200, 0.03, 0.5, 'highpass'); note(500 + q * 900, 0.12, 'triangle', 0.03, 0, 0.5); }, whiteout: () => { woosh({ d: 2.4, v: 0.5, lo: 160, hi: 3400, from: -0.7, to: 0.7, peak: 0.55 }); noise(1.6, 0.09, 6000, 0.4, 0.5, 'highpass'); },
+  rising: () => { noise(3, 0.09, 130, 0, 1.5, 'lowpass'); note(41, 3, 'triangle', 0.09, 0, 1.6); for (let i = 0; i < 9; i++) { noise(0.07, 0.05, 1800 + i * 260, 0.25 + i * 0.3, 0.6); note(1200 + i * 140, 0.12, 'triangle', 0.012, 0.3 + i * 0.3); } }, longnight: () => { brass([55, 82.4, 110, 130.8], 3.6, 0.075, 0); note(55, 3, 'sine', 0.24, 0, 0.6); [784, 932, 1175, 1568].forEach((f, i) => note(f, 2.4, 'sine', 0.028, 0.5 + i * 0.22)); }, calm: () => { woosh({ d: 0.9, v: 0.16, lo: 300, hi: 2600, from: 0.5, to: -0.5, peak: 0.3 }); note(784, 0.4, 'triangle', 0.025, 0.25); note(1175, 0.5, 'triangle', 0.02, 0.36); },
   lock: () => { note(220, 0.04, 'square', 0.035); note(165, 0.07, 'square', 0.035, 0.06); noise(0.04, 0.06, 2600, 0.05); }, pickup: gate('pickup', 25, (up) => note(up ? 784 : 494, 0.045, 'triangle', 0.045, 0, up ? 1.2 : 0.8)), cash: (n) => { for (let i = 0; i < Math.min(9, n + 1); i++) note(1175 + (i % 4) * 146, 0.07, 'square', 0.02, i * 0.045); noise(0.12, 0.05, 3000, 0.05); },
   hover: gate('hover', 35, () => note(740, 0.035, 'triangle', 0.028, 0, 1.12)), voice: gate('voice', 70, (t) => VOICE[t]?.()), click: () => { note(494, 0.05, 'triangle', 0.06, 0, 1.35); noise(0.02, 0.03, 2600); }, back: () => { note(494, 0.07, 'triangle', 0.055, 0, 0.66); woosh({ d: 0.16, v: 0.06, lo: 1800, hi: 700 }); }, no: () => { note(147, 0.09, 'square', 0.035); note(110, 0.14, 'square', 0.035, 0.08); },
   // un bouton qui devient une fenêtre : une bulle qui gonfle et éclate, et l'inverse
@@ -57,6 +74,7 @@ export const sfx = {
   zap: gate('zap', 90, () => note(1200, 0.08, 'sawtooth', 0.014, 0, 0.25)), beam: gate('beam', 120, () => note(700, 0.2, 'triangle', 0.035, 0, 1.8)), gallop: gate('gallop', 200, () => { for (let i = 0; i < 6; i++) noise(0.045, 0.08, i % 2 ? 300 : 420, i * 0.075); note(392, 0.2, 'square', 0.018, 0, 1.5); }),
   dash: () => { woosh({ d: 0.5, v: 0.16, lo: 200, hi: 1100 }); for (let i = 0; i < 5; i++) noise(0.05, 0.1, i % 2 ? 260 : 380, i * 0.06); note(262, 0.3, 'square', 0.03, 0, 2); }, crash: () => { noise(0.5, 0.2, 420, 0, 0.3, 'lowpass'); note(110, 0.35, 'square', 0.06, 0, 0.4); }, ready: () => tune([659, 988], 0.07, 'triangle', 0.045),
   hook: gate('hook', 90, () => { noise(0.14, 0.035, 2600, 0, 0.6); note(620, 0.12, 'triangle', 0.03, 0, 1.7); }), lance: gate('lance', 140, () => { noise(0.34, 0.08, 900, 0, 2.2); note(196, 0.3, 'triangle', 0.05, 0, 2.4); }),
+  claw: gate('claw', 70, () => { noise(0.05, 0.035, 5200, 0, 0.6); note(1500, 0.04, 'triangle', 0.012, 0, 0.6); }),
   gun: gate('gun', 60, () => { noise(0.07, 0.11, 1500); noise(0.12, 0.06, 420, 0.01); note(210, 0.07, 'square', 0.03, 0, 0.35); }), numb: gate('numb', 200, () => note(300, 0.34, 'triangle', 0.045, 0, 0.45)),
   coin: gate('coin', 80, () => { note(1319, 0.05, 'square', 0.022); note(1760, 0.14, 'square', 0.022, 0.05); }), wisp: gate('wisp', 60, () => note(740, 0.09, 'triangle', 0.035, 0, 1.6)), bless: gate('bless', 60, () => { note(1047, 0.1, 'triangle', 0.035); note(1568, 0.16, 'triangle', 0.028, 0.05); }), sweep: gate('sweep', 90, () => noise(0.18, 0.045, 700, 0, 2.6)), ice: gate('ice', 110, () => { note(2093, 0.07, 'triangle', 0.03); noise(0.06, 0.03, 4200); }), roar: gate('roar', 500, () => { note(98, 0.5, 'square', 0.035, 0, 0.7); noise(0.5, 0.05, 240, 0, 1.8, 'lowpass'); }),
   freeze: () => { tune([1568, 2093, 2637], 0.04, 'triangle', 0.04); noise(0.2, 0.03, 4200); }, hurt: gate('hurt', 150, () => { note(196, 0.2, 'square', 0.05, 0, 0.4); noise(0.12, 0.05, 300); }), big: () => { noise(0.7, 0.16, 260, 0, 0.3, 'lowpass'); note(90, 0.6, 'square', 0.06, 0, 0.4); }, boss: () => { note(73, 0.8, 'square', 0.06, 0, 1.2); note(110, 0.8, 'sawtooth', 0.04, 0.1, 0.8); noise(0.8, 0.07, 180, 0, 2, 'lowpass'); },

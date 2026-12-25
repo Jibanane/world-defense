@@ -4,7 +4,14 @@ import { rng, ROW0, ROW1 } from './battle.js';
 // v : la toile (View) ; X, Y : le pied de l'objet ; r : un hasard fixe entre 0 et 1.
 const shadow = (v, X, Y, w) => v.R(X - w / 2, Y - 1, w, 3, 'rgba(10,14,40,.28)');
 const crystal = (v, X, Y, w, h, a = '#8fdcff', b = '#3d8fd1', c = '#f4fdff') => { for (let i = 0; i < h; i++) { const q = Math.max(1, Math.round(w * Math.min(1, (i + 1) / (h * 0.45)))); v.R(X - q / 2, Y - h + i, q, 1, a); v.R(X, Y - h + i, q / 2, 1, b); } v.R(X - w / 2 + 1, Y - h * 0.55, 1, h * 0.4, c); };
-const pine = (v, X, Y, s, a, b, snow) => { shadow(v, X, Y, 9 * s); v.R(X - 1, Y - 4 * s, 2, 4 * s, '#5a3d24'); for (let i = 0; i < 3; i++) { const w = (9 - i * 2.4) * s, y = Y - (4 + i * 4.4) * s; v.R(X - w / 2, y - 3 * s, w, 3 * s, i % 2 ? a : b); v.R(X - w / 2 + s, y - 5 * s, w - 2 * s, 2 * s, a); if (snow) v.R(X - w / 2 + s, y - 5 * s, w - 3 * s, 1, snow); } v.R(X - 1, Y - 19 * s, 2, 3 * s, snow || a); };
+// sous la neige : le dessous des branches reste sombre, la neige s'y pose en plaques, et il en tombe un tas au pied
+const whitePine = (v, X, Y, s, a, b, snow) => {
+  shadow(v, X, Y, 10 * s); v.R(X - 5 * s, Y - s, 10 * s, 1.6 * s, '#eef6ff'); v.R(X - 3.5 * s, Y + 0.4 * s, 7 * s, 0.8 * s, '#c3d8ee'); v.R(X - 1, Y - 4 * s, 2, 3.4 * s, '#5a3d24');
+  for (let i = 0; i < 3; i++) { const w = (9.6 - i * 2.5) * s, y = Y - (4 + i * 4.4) * s, x = X - w / 2; v.R(x, y - 2.4 * s, w, 2.4 * s, b); v.R(x + w * 0.6, y - 2.4 * s, w * 0.4, 2.4 * s, 'rgba(16,30,70,.24)'); v.R(x + 0.6 * s, y - 4.8 * s, w - 1.2 * s, 2.6 * s, a); v.R(x + w * 0.64, y - 4.8 * s, w * 0.3, 2.6 * s, 'rgba(16,30,70,.14)');
+    v.R(x + 0.4 * s, y - 5 * s, w - 1.6 * s, 1.1 * s, snow); v.R(x, y - 2.8 * s, w * 0.42, 1 * s, snow); v.R(x + w * 0.52, y - 2.5 * s, w * 0.26, 0.8 * s, snow); v.R(x + w * 0.16, y - 1.8 * s, 0.9 * s, 0.9 * s, snow); v.R(x + w * 0.7, y - 1.7 * s, 0.7 * s, 0.7 * s, snow); }
+  v.R(X - 1, Y - 19 * s, 2, 3 * s, snow); v.R(X - 1.4 * s, Y - 17 * s, 2.8 * s, s, snow);
+};
+const pine = (v, X, Y, s, a, b, snow) => { if (snow) return whitePine(v, X, Y, s, a, b, snow); shadow(v, X, Y, 9 * s); v.R(X - 1, Y - 4 * s, 2, 4 * s, '#5a3d24'); for (let i = 0; i < 3; i++) { const w = (9 - i * 2.4) * s, y = Y - (4 + i * 4.4) * s; v.R(X - w / 2, y - 3 * s, w, 3 * s, i % 2 ? a : b); v.R(X - w / 2 + s, y - 5 * s, w - 2 * s, 2 * s, a); if (snow) v.R(X - w / 2 + s, y - 5 * s, w - 3 * s, 1, snow); } v.R(X - 1, Y - 19 * s, 2, 3 * s, snow || a); };
 export const PROPS = {
   sapin: (v, X, Y, r) => pine(v, X, Y, 1 + r * 0.5, '#3f7d5c', '#2f6350', r > 0.5 ? '#eaf6ff' : null),
   sapinBlanc: (v, X, Y, r) => pine(v, X, Y, 1.1 + r * 0.8, '#dcecf8', '#a9c8e2', '#ffffff'),
@@ -89,7 +96,7 @@ export const LOOKS = [
   { top: [104, 146, 220], side: [50, 72, 154], path: [228, 242, 255], n: 0.3, cracks: true, props: [['sapinGlace', 4], ['colonne', 2], ['statue', 1], ['grandCristal', 2], ['pic', 2], ['cristal', 2], ['congere', 1], ['arbreGele', 1]], solo: ['fontaine', 'archeGlace', 'statue', 'arbreGele', 'etendard'], low: ['cristal', 'congere'], trail: ['fissure', 'neige', 'flaque'] },
 ];
 export const pickProp = (look, r) => { let q = r * look.props.reduce((a, p) => a + p[1], 0); for (const [k, w] of look.props) if ((q -= w) <= 0) return k; return look.props[0][0]; };
-const TALL = new Set(['sapin', 'sapinBlanc', 'grandSapin', 'sapinGlace', 'geant', 'hibou', 'bouleau', 'arbreNu', 'arbreGele', 'grandCristal', 'colonne', 'pic', 'champi', 'arbre', 'etendard', 'menhir']); // juste devant la corniche, ils cacheraient le bas du sentier
+const TALL = new Set(['sapin', 'sapinBlanc', 'grandSapin', 'sapinGlace', 'geant', 'hibou', 'bouleau', 'arbreNu', 'arbreGele', 'grandCristal', 'colonne', 'pic', 'champi', 'arbre', 'etendard', 'menhir', 'palmier', 'ruine', 'obelisque', 'arbreMort']); // juste devant la corniche, ils cacheraient le bas du sentier
 // La plantation d'un niveau. Le terrain est découpé en coins : un bosquet, une clairière, un tas de rochers… Chaque coin a ses deux objets préférés et sa densité.
 // Le hasard vient de la graine du niveau : deux niveaux d'un même lieu ne se ressemblent pas. Rend plant(x, y) : l'objet de cette case, ou null
 export function planting(lk, { seed, w, d, cells }) {
@@ -135,7 +142,7 @@ export function trail(px, lk, seed, cells, at) {
 
 // ---------- les petits détails du terrain, peints une seule fois avec lui ----------
 // sol de chaque décor : herbe, forêt, champignons, sable, lave, pierre, neige, glace, cristal
-const LOOK_KIT = ['herbe', 'herbe', 'neige', 'neige', 'pierre', 'neige', 'glace', 'neige', 'glace', 'glace'], BIOME_KIT = ['herbe', 'foret', 'champi', 'sable', 'lave', 'pierre', 'neige', 'cristal'];
+const LOOK_KIT = ['herbe', 'herbe', 'neige', 'neige', 'pierre', 'neige', 'glace', 'neige', 'glace', 'glace', 'sable', 'sable', 'sable', 'sable', 'sable', 'sable', 'herbe', 'sable', 'lave', 'lave'], BIOME_KIT = ['herbe', 'foret', 'champi', 'sable', 'lave', 'pierre', 'neige', 'cristal'];
 export const kitOf = (look, biome) => (look == null ? BIOME_KIT[biome] : LOOK_KIT[look]);
 // px(x, y, w, h, couleur) pose un pixel. c : la couleur du sol à cet endroit, a : quel objet, s : sa taille, q : un autre hasard. low : sur le terrain de jeu, tout reste discret
 export function scatter(px, kit, X, Y, c, a, s, q, low) {

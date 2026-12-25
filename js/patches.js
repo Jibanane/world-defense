@@ -6,6 +6,38 @@
 //   Retouche trop petite : réécrire la phrase concernée, sans nouvelle ligne.
 // stars : les vedettes debout sur la crête. { hero, form }, { foe } ou { ico }, puis name et text.
 export const PATCHES = [
+  { version: '1.0.0', date: '25 décembre 2026', name: 'La montagne au complet', theme: { sky: ['#1b2f6a', '#8fc4f0'], land: '#9fd07a', shade: '#4d6b4a', color: '#8fdcff' },
+    stars: [
+      { foe: 'hivernale', color: '#8fdcff', name: 'La Longue Nuit', text: 'Le World Event est refait, de la brume qui l\'annonce jusqu\'au départ de la Reine.' },
+      { ico: 'team', color: '#ffcf40', name: 'Les équipements', text: 'Tête, torse et bottes, du Commun au Légendaire.' },
+      { ico: 'rush', color: '#7ee06a', name: '50 niveaux', text: 'La montagne du World Rush est plus haute, avec deux nouveaux villages.' },
+    ],
+    news: [
+      'Les équipements arrivent. Les mini-boss du World Rush en laissent tomber, et certains ne se trouvent que dans certaines régions de la montagne.',
+      'Cinq séries d\'équipement, chacune avec son style. Les pièces légendaires ont un passif.',
+      'La Longue Nuit : une brume l\'annonce un niveau avant, puis la montagne gèle sous tes yeux. Un Garde des Glaces t\'attend au 3e niveau, et la Reine descend au 5e.',
+      'Quand la Reine tombe, la glace fond autour d\'elle. Puis tu retrouves la montagne, et tu regardes la Longue Nuit s\'en aller. Les pentes qu\'elle a touchées gardent des traces de glace.',
+      'Au niveau 45, une dernière Longue Nuit t\'attend toujours. C\'est la plus dure, et la seule où la Reine laisse la Couronne des Glaces, pour Hivernelle.',
+      'Le World Rush compte 50 niveaux. Gué-Perdu et Vieille-Braise sont les deux nouveaux villages.',
+      'Si tu perds au World Rush, tu peux revenir au dernier village au lieu de tout recommencer. Les niveaux déjà battus ne donnent plus rien tant que tu n\'es pas remonté au niveau perdu.',
+      'Le jour, la nuit, la pluie et la neige se suivent sur la montagne. Après la pluie, cherche l\'arc-en-ciel.',
+      'En combat, tes actifs sont réunis dans un panneau. Passe la souris dessus pour lire leur effet.',
+    ],
+    better: [
+      'La brûlure se cumule jusqu\'à 5 marques. À 5, le feu saute sur l\'ennemi le plus proche.',
+      'Plus tu montes dans le World Rush, plus les World Events sont durs.',
+      'La Reine et ton personnage sont nets sur le menu et sur la montagne.',
+      'Au World Rush, la fenêtre du niveau prend beaucoup moins de place, et la caméra te suit quand tu choisis d\'où partir.',
+      'Une flèche montre la Soupe du soir au village.',
+      'Les arbres enneigés sont plus détaillés.',
+      'Les descriptions des héros, des niveaux et des artéfacts sont réécrites.',
+      'Les Légendaires gagnent un peu moins de DMG en évoluant.',
+      'Des bouquetins se promènent parfois sur les pentes du World Rush.',
+    ],
+    fixes: [
+      { in: '0.11.0', text: 'La lanterne gelée est du bon côté de ton personnage.' },
+      { in: '0.11.0', text: 'La fenêtre de fin de run se ferme quand tu lances une nouvelle run.' },
+    ], small: [] },
   { version: '0.11.11', date: '25 décembre 2026', name: 'Tout sur une page', theme: { sky: ['#241a4a', '#b06a8c'], land: '#8fbf6a', shade: '#4a5a4a', color: '#ffcf40' },
     stars: [
       { ico: 'team', color: '#8fdcff', name: 'La page Équipe', text: 'Niveaux, évolutions, stats et traits sont maintenant sur la fiche du héros.' },

@@ -18,7 +18,7 @@ const bits = Array.from({ length: 64 }, (_, i) => [(i * 0.618034) % 1, (i * 0.41
 let live = null;
 // drop : personne n'évolue, un héros très rare descend du ciel. Avant l'éclat, on ne voit que son ombre dans la lumière
 export function playEvolution(h, { music, done, drop } = {}) {
-  live?.(); const home = homeOf(h.key), b = HEROES[h.key], C = TYPES[b.type], from = drop ? h.form : Math.max(0, h.form - 1), old = heroSprite(h.key, from), now = dress(heroSprite(h.key, h.form), h.trait);
+  live?.(); const last = END, home = homeOf(h.key), b = HEROES[h.key], C = TYPES[b.type], from = drop ? h.form : Math.max(0, h.form - 1), old = heroSprite(h.key, from), now = dress(heroSprite(h.key, h.form), h.trait);
   const box = document.createElement('div'); box.className = 'evo'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', drop ? `${b.names[h.form]} te rejoint` : `${b.names[from]} évolue`); box.tabIndex = -1; box.style.setProperty('--c', RARITY[b.rar].color);
   box.innerHTML = `<canvas></canvas><canvas class="top"></canvas><p class="was">${drop ? 'Quelqu\'un descend vers toi' : `${b.names[from]} évolue`}</p><div class="now" hidden><b>${b.names[h.form]}</b><span>${RARITY[b.rar].name}</span></div><small>Touche pour passer</small>`; document.body.append(box); box.focus({ preventScroll: true });
   const put = (sp, y, o) => v.sprite(sp, Math.round(v.LW / 2 + (sp.ax - sp.width / 2) * 2 * (o?.sx || 1)), y, 2, o); // centré sur son dessin, pas sur ses pieds
@@ -28,7 +28,7 @@ export function playEvolution(h, { music, done, drop } = {}) {
   const key = (e) => { if (e.key === 'Tab') return e.preventDefault(); e.stopPropagation(); if (['Escape', 'Enter', ' '].includes(e.key) && !e.repeat) { e.preventDefault(); end(); } }; addEventListener('keydown', key, true);
   box.addEventListener('click', (e) => { e.stopPropagation(); if (performance.now() - t0 > 300) end(); }); live = end;
   const draw = () => {
-    if (over1) return; if (!box.isConnected) return end(); raf = requestAnimationFrame(draw); const t = (performance.now() - t0) / 1000, ms = still.matches ? 0 : t * 1000; if (t > END) return end();
+    if (over1) return; if (!box.isConnected) return end(); raf = requestAnimationFrame(draw); const t = (performance.now() - t0) / 1000, ms = still.matches ? 0 : t * 1000; if (t > last) return end();
     const up = innerHeight > innerWidth, flat = innerHeight <= 500 && !up, q = t - BURST, g = v.g; v.fit(up ? 270 : 165); if (!v.s) return; const { LW, LH } = v, k = 2, charge = Math.min(1, Math.max(0, t / BURST));
     if (q >= 0 && !burst) { burst = true; sfx.evoBurst(home.air, b.type); if (drop) sfx.fanfare(); box.querySelector('.was').hidden = true; box.querySelector('.now').hidden = false; }
     const shake = still.matches ? 0 : q < 0 ? Math.max(0, charge - 0.45) * 3 : Math.max(0, 0.5 - q) * 9; L.look(13 + (still.matches ? 0 : (1 - Math.min(1, t / 4)) * -1.1), false); L.cam[0] = Math.round(L.cam[0] + Math.sin(t * 61) * shake); L.cam[1] = Math.round(L.cam[1] + LH * (up ? 0.06 : flat ? 0.05 : 0.14) + Math.sin(t * 47) * shake * 0.7);

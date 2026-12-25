@@ -1,6 +1,6 @@
 // La montagne de l'histoire : une montagne par monde, peinte une seule fois, avec un camp et son décor pour chaque partie.
 import { rng } from './battle.js';
-import { LOOKS, PROPS, pickProp } from './decor.js';
+import { LOOKS as ALL, PROPS, pickProp } from './decor.js';
 import { foeSprite, guideSprite, still, narrow } from './render.js';
 import { STAGE_FROM } from './data.js';
 import { drawStorm } from './storm.js';
@@ -11,8 +11,8 @@ const css = (c, k = 1) => `rgb(${c.map((x) => Math.max(0, Math.min(255, Math.rou
 const base = (q) => Math.max(0, 1 - q) ** 1.28 * TOP;
 
 export class Summit {
-  constructor(view, world, seed = 5) {
-    this.v = view; this.world = world; const r = rng(seed); for (let i = 0; i < 9; i++) r(); this.cam = null; this.z = this.want = 1;
+  constructor(view, world, seed = 5 + world.look) {
+    this.v = view; this.world = world; this.snow = world.sky === 'givre'; /* la neige du monde 1, ou le sable du monde 2 */ const r = rng(seed); for (let i = 0; i < 9; i++) r(); this.cam = null; this.z = this.want = 1;
     this.camps = SPOTS.map(([q, a]) => { const t = Math.PI / 4 - (a * Math.PI) / 180; return { q, i: Math.round(C + Math.cos(t) * q * RAD), j: Math.round(C + Math.sin(t) * q * RAD), a: t, h: Math.round(base(q)) + (q < 0.05 ? -3 : 1) }; });
     const H = (this.H = []), K = [], kind = []; // kind : 1 sentier, 2 plateau de camp, 3 cascade gelée, 4 eau
     for (let i = 0; i < N; i++) { H[i] = []; K[i] = []; kind[i] = []; for (let j = 0; j < N; j++) {
@@ -27,20 +27,20 @@ export class Summit {
   pt(i, j, h = this.H[i]?.[j] ?? 0) { return [(i - j) * TX + this.ox, (i + j - 2 * C) * TY - h * U + this.oy]; }
   paint(H, K, kind, r) {
     const c = document.createElement('canvas'); c.width = Math.ceil(N * 1.02 * TX * 1.42); c.height = 60 + TOP * U + Math.ceil(RAD * 1.3 * 1.42 * TY) + 30; this.ox = c.width / 2; this.oy = 60 + TOP * U; const g = c.getContext('2d'), v = this.v, old = v.g; v.g = g;
-    const zone = (h) => { const q = (h / TOP) ** 0.8 * 9; const a = Math.min(9, Math.floor(q)), b = Math.min(9, a + 1); return [mix(LOOKS[a].top, LOOKS[b].top, q - a), mix(LOOKS[a].side, LOOKS[b].side, q - a)]; };
+    const LOOKS = ALL.slice(this.world.look, this.world.look + 10), snow = this.snow, zone = (h) => { const q = (h / TOP) ** 0.8 * 9; const a = Math.min(9, Math.floor(q)), b = Math.min(9, a + 1); return [mix(LOOKS[a].top, LOOKS[b].top, q - a), mix(LOOKS[a].side, LOOKS[b].side, q - a)]; };
     const cells = []; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (kind[i][j] >= 0) cells.push([i, j]); cells.sort((a, b) => a[0] + a[1] - b[0] - b[1]); const props = [];
     const hut = this.hut(); const near = (i, j) => { let b = 0, d = 99; this.camps.forEach((p, n) => { const q = Math.hypot(p.i - i, p.j - j); if (q < d) { d = q; b = n; } }); return [b, d]; };
     for (const [i, j] of cells) {
       const h = H[i][j], n = K[i][j], k = kind[i][j], [X, Y] = this.pt(i, j, h), hl = H[i]?.[j + 1] ?? 0, hr = H[i + 1]?.[j] ?? 0, steep = Math.max(h - hl, h - hr); let [top, side] = zone(h);
-      if (k === 4) { const f = Math.sin(i * 0.5) * Math.cos(j * 0.46) + n * 0.5; top = f > 0.95 ? [226, 242, 252] : f > 0.6 ? [120, 186, 222] : [40, 84, 138]; side = [22, 44, 86]; }
-      else if (k === 3) { top = [190, 236, 255]; side = [120, 196, 240]; } else if (k === 1) { const L = LOOKS[near(i, j)[0]]; top = L.planks && (i + j) % 2 ? L.path.map((x) => x * 0.84) : L.path; } else if (k === 2) top = mix(LOOKS[near(i, j)[0]].top, [255, 255, 255], 0.08);
-      else if (steep > 4) top = mix(top, side, 0.45); else if (steep < 3 && n > 0.35) top = mix(top, [250, 253, 255], 0.4);
-      const lum = 0.94 + n * 0.11; const face = (dir, nh, lit) => { if (nh >= h) return; const d = (h - nh) * U; g.fillStyle = css(side, lit * lum); g.beginPath(); g.moveTo(X + dir * TX, Y); g.lineTo(X, Y + TY); g.lineTo(X, Y + TY + d); g.lineTo(X + dir * TX, Y + d); g.fill(); const x0 = dir < 0 ? X - TX : X; g.fillStyle = 'rgba(10,20,60,.16)'; for (let q = U * 2; q < d; q += U * 3) g.fillRect(x0, Math.round(Y + TY / 2 + q), TX, 1); if (d > 5 && n > 0.3) { g.fillStyle = k === 3 ? 'rgba(255,255,255,.75)' : 'rgba(236,248,255,.55)'; g.fillRect(Math.round(x0 + n * 4), Math.round(Y + TY / 2), 1, Math.round(d * (0.3 + n * 0.6))); g.fillRect(x0, Math.round(Y + TY / 2), TX, 1); } };
+      if (k === 4) { const f = Math.sin(i * 0.5) * Math.cos(j * 0.46) + n * 0.5; top = snow ? (f > 0.95 ? [226, 242, 252] : f > 0.6 ? [120, 186, 222] : [40, 84, 138]) : f > 0.95 ? [250, 224, 164] : f > 0.45 ? [232, 192, 124] : [212, 162, 98]; side = snow ? [22, 44, 86] : [140, 88, 56]; }
+      else if (k === 3) { top = snow ? [190, 236, 255] : h > 40 ? [255, 150, 50] : [96, 62, 58]; side = snow ? [120, 196, 240] : h > 40 ? [236, 92, 34] : [64, 40, 44]; } else if (k === 1) { const L = LOOKS[near(i, j)[0]]; top = L.planks && (i + j) % 2 ? L.path.map((x) => x * 0.84) : L.path; } else if (k === 2) top = mix(LOOKS[near(i, j)[0]].top, [255, 255, 255], 0.08);
+      else if (steep > 4) top = mix(top, side, 0.45); else if (steep < 3 && n > 0.35) top = mix(top, snow ? [250, 253, 255] : [255, 236, 190], snow ? 0.4 : 0.16);
+      const lum = 0.94 + n * 0.11; const face = (dir, nh, lit) => { if (nh >= h) return; const d = (h - nh) * U; g.fillStyle = css(side, lit * lum); g.beginPath(); g.moveTo(X + dir * TX, Y); g.lineTo(X, Y + TY); g.lineTo(X, Y + TY + d); g.lineTo(X + dir * TX, Y + d); g.fill(); const x0 = dir < 0 ? X - TX : X; g.fillStyle = 'rgba(10,20,60,.16)'; for (let q = U * 2; q < d; q += U * 3) g.fillRect(x0, Math.round(Y + TY / 2 + q), TX, 1); if (d > 5 && n > 0.3) { g.fillStyle = !snow ? 'rgba(255,214,140,.22)' : k === 3 ? 'rgba(255,255,255,.75)' : 'rgba(236,248,255,.55)'; g.fillRect(Math.round(x0 + n * 4), Math.round(Y + TY / 2), 1, Math.round(d * (0.3 + n * 0.6))); g.fillRect(x0, Math.round(Y + TY / 2), TX, 1); } };
       face(-1, k === 4 ? (kind[i]?.[j + 1] === 4 ? h : -3) : hl, 0.86); face(1, k === 4 ? (kind[i + 1]?.[j] === 4 ? h : -3) : hr, 0.62);
       g.fillStyle = css(top, lum); g.beginPath(); g.moveTo(X, Y - TY - 0.4); g.lineTo(X + TX + 0.4, Y); g.lineTo(X, Y + TY + 0.4); g.lineTo(X - TX - 0.4, Y); g.fill();
-      const [b, d] = near(i, j); if (i + j > 2 * C - 12) { if (Math.abs(i - hut[0]) + Math.abs(j - hut[1]) < 7 && i + j > hut[0] + hut[1] - 6) continue; if (k === 2 && n < 0.13 && d > 2.6) PROPS[pickProp(LOOKS[b], r())](v, X, Y + 1, r()); else if (k === 0 && steep < 6 && n > 0.93 && h > 1) PROPS[h < 24 ? 'sapin' : h < 62 ? 'sapinBlanc' : 'pic'](v, X, Y + 1, r() * 0.5); }
+      const [b, d] = near(i, j); if (i + j > 2 * C - 12) { if (snow && Math.abs(i - hut[0]) + Math.abs(j - hut[1]) < 7 && i + j > hut[0] + hut[1] - 6) continue; if (k === 2 && n < 0.13 && d > 2.6) PROPS[pickProp(LOOKS[b], r())](v, X, Y + 1, r()); else if (k === 0 && steep < 6 && n > 0.93 && h > 1) PROPS[(snow ? ['sapin', 'sapinBlanc', 'pic'] : ['cactus', 'ruine', 'obsidienne'])[h < 24 ? 0 : h < 62 ? 1 : 2]](v, X, Y + 1, r() * 0.5); }
     }
-    { const [X, Y] = this.pt(this.camps[9].i - 2, this.camps[9].j - 2, this.camps[9].h); PROPS.trone(v, X, Y); } v.g = old; this.img = c; this.w = c.width; this.hh = c.height;
+    { const [X, Y] = this.pt(this.camps[9].i - 2, this.camps[9].j - 2, this.camps[9].h); PROPS[snow ? 'trone' : 'troneFeu'](v, X, Y); } v.g = old; this.img = c; this.w = c.width; this.hh = c.height;
   }
   node(n, hard) { return hard ? this.world.stages[n - 1].node : n; }
   at(n, hard) { const c = this.camps[this.node(n, hard) - 1], p = this.pt(c.i, c.j, c.h); return [p[0] * this.z + this.off[0], p[1] * this.z + this.off[1]]; }
@@ -56,7 +56,7 @@ export class Summit {
   // la cabane du vieux pêcheur, à côté du ponton. S'il a quelque chose à dire, elle s'éclaire et il en sort quand on clique
   hut() { const c = this.camps[0]; return [c.i - 4, c.j + 4]; }
   hutAt() { const [i, j] = this.hut(), p = this.pt(i, j, this.camps[0].h); return [p[0] * this.z + this.off[0], p[1] * this.z + this.off[1]]; }
-  onHut(px, py) { const [X, Y] = this.hutAt(), k = Math.max(0.85, Math.min(1.7, this.z)); return Math.abs(X - px) < 16 * k && py > Y - 28 * k && py < Y + 5; }
+  onHut(px, py) { if (!this.snow) return false; const [X, Y] = this.hutAt(), k = Math.max(0.85, Math.min(1.7, this.z)); return Math.abs(X - px) < 16 * k && py > Y - 28 * k && py < Y + 5; }
   speak(lines, sfx) { this.old = { t: 0, sfx, lines: lines.map((text, i) => ({ text, t: 0, max: 1.8 + text.length * 0.062, n: 0, seen: 0 })), at: 0 }; }
   drawHut(t, dt, o, k) {
     const v = this.v, g = v.g, [X, Y] = this.hutAt(), live = !still.matches, m = this.old; g.save(); g.translate(Math.round(X), Math.round(Y)); g.scale(k, k); PROPS.cabane(v, 0, 0); if (o.fisher || m) { const f = live ? 0.75 + 0.25 * Math.sin(t / 340) : 1; v.R(-11, -10, 5, 4, '#ffd76a'); v.R(-9, -10, 1, 4, '#6b4a31'); v.halo(-8, -8, 16, '255,215,106', 0.55 * f); } g.restore();
@@ -71,7 +71,7 @@ export class Summit {
   pondAt(no) { const [i, j] = this.pond(no), p = [(i - j) * TX + this.ox, (i + j - 2 * C) * TY + this.oy]; return [p[0] * this.z + this.off[0], p[1] * this.z + this.off[1]]; }
   // la caméra va vers la cabane, assez bas pour que la bulle passe sous les onglets
   toHut() { const [i, j] = this.hut(), p = this.pt(i, j, this.camps[0].h); this.anchor = null; this.free = [p[0] + 8, p[1] - (!narrow.matches ? 0.08 : 0.15) * this.v.LH / this.z]; }
-  onPond(px, py, no) { const [X, Y] = this.pondAt(no); return Math.hypot(X - px, (Y - 5 - py) * 1.3) < 20; }
+  onPond(px, py, no) { if (!this.snow) return false; const [X, Y] = this.pondAt(no); return Math.hypot(X - px, (Y - 5 - py) * 1.3) < 20; }
   catchFish(no) { this.leap = { no, t: 0 }; }
   drawPond(t, dt, o, k) {
     const v = this.v, live = !still.matches; if (o.fish) {
@@ -103,7 +103,7 @@ export class Summit {
   bolt(x, y1, t) { const v = this.v; if (Math.floor(t / 70) % 3) return; let y = 0, X = x; while (y < y1) { const n = X + ((y * 7 + Math.floor(t / 70) * 5) % 13) - 6; v.R(Math.min(X, n), y, Math.abs(n - X) + 2, 2, '#e9dcff'); v.R(n, y, 2, 9, '#ffffff'); X = n; y += 9; } }
   scene(t, dt, o, hard) {
     const v = this.v, g = v.g, z = this.z, done = hard ? o.ws : o.story, sel = !!o.hard === hard ? o.n : 0, count = hard ? this.world.stages.length : 10, live = !still.matches;
-    v.sky(t, 'givre', 1, this.cam[0] * 0.6); g.imageSmoothingEnabled = z < 1; g.drawImage(this.img, this.off[0], this.off[1], Math.round(this.w * z), Math.round(this.hh * z)); g.imageSmoothingEnabled = false;
+    v.sky(t, this.world.sky, 1, this.cam[0] * 0.6); g.imageSmoothingEnabled = z < 1; g.drawImage(this.img, this.off[0], this.off[1], Math.round(this.w * z), Math.round(this.hh * z)); g.imageSmoothingEnabled = false;
     if (hard) { g.fillStyle = 'rgba(30,8,72,.6)'; g.fillRect(0, 0, v.LW, v.LH); for (let i = 0; i < 6; i++) v.puff('eclipse', i, ((i * 171 - t / 24) % (v.LW + 260) + v.LW + 260) % (v.LW + 260) - 130, v.LH * (0.06 + i * 0.17), 210, 0.5); }
     const k = Math.max(0.85, Math.min(1.7, z)), order = Array.from({ length: count }, (_, i) => i + 1).sort((a, b) => this.at(a, hard)[1] - this.at(b, hard)[1]);
     for (const n of order) {
@@ -117,8 +117,8 @@ export class Summit {
       if (open && live && n !== sel) { const b = Math.round(Math.sin(t / 160) * 2); v.R(X - 1, Y - 40 * k + b, 3, 6, '#ffe07a'); v.R(X - 3, Y - 40 * k + 5 + b, 7, 2, '#ffe07a'); v.R(X - 1, Y - 40 * k + 7 + b, 3, 2, '#ffe07a'); }
       const cy = Y + 17; if ((this.k > 0 && this.k < 1) || (n === 1 && this.old)) continue; this.chips.push([X, cy, big ? st.name : `${n}`, on ? '#ffcf40' : open ? '#ff6b52' : '#4f5478', { size: big ? 19 : 16, bold: big, dim: !on && !open && !big }]);
     }
-    if (!hard) this.drawHut(t, dt, o, k); if (!hard && (o.fish || this.leap) && !(this.k > 0 && this.k < 1)) this.drawPond(t, dt, o, k);
+    if (!hard && this.snow) this.drawHut(t, dt, o, k); if (!hard && this.snow && (o.fish || this.leap) && !(this.k > 0 && this.k < 1)) this.drawPond(t, dt, o, k);
     const s = Math.min(9, o.story), me = this.camps[s], q = this.path.find((a) => a[2] >= s - 0.22) || this.path[0], m = hard ? [this.camps[this.node(Math.min(count, done + 1), true) - 1].i + 4, this.camps[this.node(Math.min(count, done + 1), true) - 1].j + 1] : o.story ? q : [me.i + 4, me.j + 1], [mx, my] = this.pt(m[0], m[1]); v.sprite(guideSprite(), mx * z + this.off[0], my * z + this.off[1] + 1 - (live ? Math.round(Math.abs(Math.sin(t / 230)) * 2) : 0), k);
-    const d = live ? t / 60 : 0; for (let i = 0; i < 7; i++) v.puff('givre', i, (((i * 137 + d * (0.5 + i * 0.12)) % (this.w + 200)) - 100) * z + this.off[0], this.off[1] + (90 + i * 56) * z, (90 + i * 11) * z, 0.3); v.fogBank(t, 'givre', this.off[1] + (this.hh - 40) * z, 1); if (hard) drawStorm(v, t, 0.42); else v.weather(t, 'givre');
+    const d = live ? t / 60 : 0; for (let i = 0; i < 7; i++) v.puff(this.world.sky, i, (((i * 137 + d * (0.5 + i * 0.12)) % (this.w + 200)) - 100) * z + this.off[0], this.off[1] + (90 + i * 56) * z, (90 + i * 11) * z, 0.3); v.fogBank(t, this.world.sky, this.off[1] + (this.hh - 40) * z, 1); if (hard) drawStorm(v, t, 0.42); else v.weather(t, this.world.sky);
   }
 }
