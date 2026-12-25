@@ -22,13 +22,24 @@ function adopt(j) { fresh(); if (!j) return; S = { ...S, ...j }; if (j.crystals 
 const mode = (v) => { try { if (v == null) return localStorage.getItem(MODE); localStorage.setItem(MODE, v); } catch { return null; } };
 export const hasAdmin = () => testing || !!read(TEST);
 export function load() { const t = read(TEST), m = mode(); testing = !!t && m !== 'normal'; adopt(testing ? t : read(KEY)); return S; }
+// sur Claude, chaque partie a sa version du jeu : la normale joue la version publique, l'admin la version en développement. Changer de partie recharge donc la page
+const TWO = globalThis.WDBUILD != null; let leaving = false;
+function leave(admin, copy, j) { save(); leaving = true; mode(admin ? 'admin' : 'normal'); try { if (j) localStorage.setItem(KEY, JSON.stringify(j)); if (admin && (copy || !read(TEST))) localStorage.setItem(TEST, localStorage.getItem(KEY) || JSON.stringify(S)); } catch { /* stockage indisponible */ } location.reload(); return true; }
 // passe d'une partie à l'autre. La première partie admin est une copie de la partie normale ; `copy` recommence depuis cette copie
-export function swap(admin = !testing, copy = false) { save(); const real = structuredClone(S); testing = admin; mode(admin ? 'admin' : 'normal'); adopt(admin ? (!copy && read(TEST)) || read(KEY) || real : read(KEY)); save(); }
-export function save() { try { localStorage.setItem(testing ? TEST : KEY, JSON.stringify(S)); } catch { S.nosave = true; } for (const f of listeners) f(); }
-// une partie qui voyage d'un navigateur à l'app de l'écran d'accueil, par le presse-papiers
-export function exportSave() { save(); const j = (testing && read(KEY)) || S; return `WD1.${btoa(unescape(encodeURIComponent(JSON.stringify(j))))}`; }
-export function readSave(code) { try { if (!code.startsWith('WD1.')) return null; const t = decodeURIComponent(escape(atob(code.slice(4).replace(/\s/g, '')))), j = JSON.parse(t); return j?.v === 1 && Array.isArray(j.heroes) && j.heroes.length && j.heroes.every((h) => D.HEROES[h.key]) && Array.isArray(j.team) && Number.isInteger(j.story) && !/[<>]/.test(t) ? j : null; } catch { return null; } }
-export function importSave(j) { testing = false; mode('normal'); adopt(j); save(); }
+export function swap(admin = !testing, copy = false) { if (TWO) return leave(admin, copy); save(); const real = structuredClone(S); testing = admin; mode(admin ? 'admin' : 'normal'); adopt(admin ? (!copy && read(TEST)) || read(KEY) || real : read(KEY)); save(); }
+export function save() { if (leaving) return; try { localStorage.setItem(testing ? TEST : KEY, JSON.stringify(S)); } catch { S.nosave = true; } for (const f of listeners) f(); }
+// une partie qui voyage d'un appareil à l'autre, par le presse-papiers. WD2 : compressée, et les stats arrondies au millième (vers le haut, pour garder leur lettre), sinon le code est trop long pour un message
+const squeeze = async (bytes, S2) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(S2)).arrayBuffer());
+export async function exportSave() {
+  save(); const j = structuredClone((testing && read(KEY)) || S); for (const h of j.heroes) h.pot = h.pot.map((x) => Math.ceil(x * 1000 - 1e-9) / 1000); const t = new TextEncoder().encode(JSON.stringify(j)), b64 = (u) => { let s = ''; for (const c of u) s += String.fromCharCode(c); return btoa(s); };
+  try { return `WD2.${b64(await squeeze(t, new CompressionStream('deflate-raw')))}`; } catch { return `WD1.${b64(t)}`; } // navigateur trop ancien : le code long marche encore
+}
+export async function readSave(code) { try { const v = code.slice(0, 4), b = Uint8Array.from(atob(code.slice(4).replace(/\s/g, '')), (c) => c.charCodeAt(0)); if (v !== 'WD1.' && v !== 'WD2.') return null; return unpack(new TextDecoder().decode(v === 'WD2.' ? await squeeze(b, new DecompressionStream('deflate-raw')) : b)); } catch { return null; } }
+// la même partie sur plusieurs appareils (cloud.js) : une place pour la partie normale, une pour la partie admin
+export const slot = () => (testing ? 'admin' : 'partie'), pack = () => JSON.stringify(S);
+export function replaceSave(j) { adopt(j); save(); }
+export function unpack(t) { try { const j = JSON.parse(t); return j?.v === 1 && Array.isArray(j.heroes) && j.heroes.length && j.heroes.every((h) => D.HEROES[h.key]) && Array.isArray(j.team) && Number.isInteger(j.story) && !/[<>]/.test(t) ? j : null; } catch { return null; } }
+export function importSave(j) { if (TWO && testing) return leave(false, false, j); testing = false; mode('normal'); adopt(j); save(); }
 export function wipe() { fresh(); save(); }
 
 // ---------- héros ----------
@@ -270,7 +281,7 @@ export function storyResult(b) {
 
 // ---------- World Stages : le World Event en 5 niveaux, de plus en plus durs, puis le World Boss ----------
 export const stageOpen = (n) => n <= S.ws + 1 && S.story >= D.STAGE_FROM;
-export const WORLD_ODDS = 0.05, WORLD_PITY = 30, STORY_ODDS = 0.01, SHIELD_ODDS = 0.05, SEAL_ODDS = 0.25, VILLAGE_SEAL = 0.1, STAGE_SEAL = 0.3; // la World Unit : 5 % au World Stage 5, garantie à la 30e victoire. 1 % à la partie 10 de l'histoire, sans garantie. SHIELD : le bouclier glacé de Vieux Roc
+export const WORLD_ODDS = 0.05, WORLD_PITY = 30, STORY_ODDS = 0.01, SHIELD_ODDS = 0.05, SEAL_ODDS = 0.15, VILLAGE_SEAL = 0.1, STAGE_SEAL = 0.3; // la World Unit : 5 % au World Stage 5, garantie à la 30e victoire. 1 % à la partie 10 de l'histoire, sans garantie. SHIELD : le bouclier glacé de Vieux Roc
 const giveUnit = (log) => { const h = newHero(D.WORLDS[0].unit); S.heroes.push(h); log.hero = h; };
 const STAGE = [{ lvl: 7, hp: 1.9, cores: [3, 1] }, { lvl: 10, hp: 2.15, cores: [3, 1] }, { lvl: 13, hp: 1.5, cores: [4, 2] }, { lvl: 16, hp: 1.75, cores: [5, 2] }, { lvl: 18, hp: 0.95, cores: [10, 5] }]; // cores : [première victoire, suivantes]
 export const stageCores = (n) => STAGE[n - 1].cores[S.ws >= n ? 1 : 0];
