@@ -6,7 +6,7 @@
 //   Retouche trop petite : réécrire la phrase concernée, sans nouvelle ligne.
 // stars : les vedettes debout sur la crête. { hero, form }, { foe } ou { ico }, puis name et text.
 export const PATCHES = [
-  { version: '1.2.1', date: '25 décembre 2026', name: 'La vie au village', theme: { sky: ['#2a1a4a', '#e8925a'], land: '#a9c46a', shade: '#5a4a4a', color: '#ffb35a' },
+  { version: '1.2.2', date: '25 décembre 2026', name: 'La vie au village', theme: { sky: ['#2a1a4a', '#e8925a'], land: '#a9c46a', shade: '#5a4a4a', color: '#ffb35a' },
     stars: [
       { ico: 'team', color: '#ffb35a', name: 'Ton équipe au village', text: 'Tes héros se promènent, se saluent et se courent après.' },
       { ico: 'rush', color: '#7ee06a', name: 'Les habitants', text: 'Va les voir devant leur maison. Ils ont des choses à raconter.' },
@@ -26,6 +26,10 @@ export const PATCHES = [
     ], fixes: [
       { in: '1.1.0', text: 'On ne voit plus le ciel entre les blocs du terrain.' },
     ], small: [
+      { version: '1.2.2', items: [
+        'Sur téléphone, un seul joystick apparaît à la fois, et il ne reste plus à l\'écran.',
+        'Sur téléphone en portrait, la caméra du village est plus proche.',
+      ] },
       { version: '1.2.1', items: [
         'La dernière Longue Nuit a sa scène de fin : la Reine te parle, puis laisse tomber sa couronne.',
         'La montagne tremble quand le château de la Reine en sort, et elle arrive avec sa propre musique.',
