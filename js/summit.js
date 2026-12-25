@@ -46,6 +46,11 @@ export class Summit {
   at(n, hard) { const c = this.camps[this.node(n, hard) - 1], p = this.pt(c.i, c.j, c.h); return [p[0] * this.z + this.off[0], p[1] * this.z + this.off[1]]; }
   pick(px, py, hard) { let b = 0, d = 26; for (let n = 1; n <= (hard ? this.world.stages.length : 10); n++) { const [X, Y] = this.at(n, hard), q = Math.hypot(X - px, (Y - 9 - py) * 0.9); if (q < d) { d = q; b = n; } } return b; }
   pan(dx, dy) { this.free = [this.cam[0] - dx / this.z, this.cam[1] - dy / this.z]; this.cam = [...this.free]; }
+  // deux doigts : l'endroit pincé (x0, y0) reste sous les doigts (x, y). Tout resserrer rend la vue d'ensemble
+  pinch(q, x0, y0, x, y) {
+    if (!this.cam) return; const w = [(x0 - this.off[0]) / this.z, (y0 - this.off[1]) / this.z]; this.anchor = null; this.want = Math.max(this.base ? 1 : 0.62, Math.min(3, this.want * q)); if (this.want <= 1.05) { this.free = null; return; }
+    this.z = this.want * (this.base || 1); this.free = [w[0] - (x - this.fx) / this.z, w[1] - (y - this.fy) / this.z]; this.cam = [...this.free]; this.off = [x - w[0] * this.z, y - w[1] * this.z]; // plusieurs mouvements peuvent arriver entre deux images
+  }
   // molette : le point sous la souris ne bouge pas
   wheel(d, x, y) { const to = Math.max(0.62, Math.min(2.4, this.want * Math.exp(-d * 0.0013))); if (to === this.want || !this.cam) return; this.want = to; if (to > 1.05) this.anchor = [x, y, (x - this.off[0]) / this.z, (y - this.off[1]) / this.z]; else { this.anchor = null; this.free = null; } }
   // la cabane du vieux pêcheur, à côté du ponton. S'il a quelque chose à dire, elle s'éclaire et il en sort quand on clique
@@ -86,7 +91,7 @@ export class Summit {
   // box : [haut, bas] d'une bande de l'écran où la montagne tient entière, du sommet au pied, sans toucher à la caméra
   draw(t, dt, o) {
     const v = this.v; if (o.box) { const [a, b] = o.box, { z, off, cam } = this, top = this.oy - TOP * U - 46; this.z = Math.min((b - a) / (TOP * U + 110), (v.LW * 1.25) / (RAD * 2 * 1.42 * TX)); this.cam = [this.ox, 0]; this.off = [Math.round(v.LW / 2 - this.ox * this.z), Math.round(a + 8 - top * this.z)]; this.chips = []; this.scene(t, dt, o, false); Object.assign(this, { z, off, cam }); return; }
-    v.fit(v.wideTarget()); const foc = this.camps[this.node(o.n, o.hard) - 1], p = this.pt(foc.i, foc.j, foc.h), goal = this.free || [this.ox + (p[0] - this.ox) * (this.want > 1.05 ? 1 : 0.45), p[1] - 14], ease = still.matches ? 1 : Math.min(1, dt * 6), fx = v.LW * (o.x ?? 0.5), fy = v.LH * (o.y ?? 0.44), B = this.frame(o.band, p), goalZ = this.want * (B?.z || 1); if (B && !this.free && this.want <= 1.05) { goal[0] = (fx - B.x) / goalZ; goal[1] = (fy - B.y) / goalZ; }
+    v.fit(v.wideTarget()); const foc = this.camps[this.node(o.n, o.hard) - 1], p = this.pt(foc.i, foc.j, foc.h), goal = this.free || [this.ox + (p[0] - this.ox) * (this.want > 1.05 ? 1 : 0.45), p[1] - 14], ease = still.matches ? 1 : Math.min(1, dt * 6), fx = v.LW * (o.x ?? 0.5), fy = v.LH * (o.y ?? 0.44), B = this.frame(o.band, p), goalZ = this.want * (B?.z || 1); this.base = B?.z; this.fx = fx; this.fy = fy; if (B && !this.free && this.want <= 1.05) { goal[0] = (fx - B.x) / goalZ; goal[1] = (fy - B.y) / goalZ; }
     if (!this.cam) this.cam = [...goal]; this.z += (goalZ - this.z) * Math.min(1, ease * 1.6); if (Math.abs(goalZ - this.z) < 0.004) this.z = goalZ; const z = this.z;
     if (this.anchor) { const [ax, ay, ix, iy] = this.anchor; this.cam = [ix - (ax - fx) / z, iy - (ay - fy) / z]; this.free = [...this.cam]; if (z === goalZ) this.anchor = null; } else { this.cam[0] += (goal[0] - this.cam[0]) * ease; this.cam[1] += (goal[1] - this.cam[1]) * ease; }
     const hw = Math.max(0, (this.w - v.LW / z) / 2 + 60); this.cam[0] = Math.max(this.ox - hw, Math.min(this.ox + hw, this.cam[0])); const lo = Math.min(fy / z - 30 / z, this.hh / 2, B ? (fy - B.y) / goalZ : 1e9), hi = Math.max(this.hh / 2, this.hh - 40); this.cam[1] = Math.max(lo, Math.min(hi, this.cam[1])); this.off = [Math.round(fx - this.cam[0] * z), Math.round(fy - this.cam[1] * z)];

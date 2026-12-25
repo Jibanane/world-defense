@@ -154,7 +154,7 @@ button.quest { width: 100%; font-size: inherit; background: var(--k); box-shadow
 .dq.ok { box-shadow: inset 0 0 0 3px #7ee06a, 0 0 0 3px var(--k); } .dq.got { opacity: .62; } .dq.chest.ok { box-shadow: inset 0 0 0 3px var(--gold), 0 0 0 3px var(--k); } .dq .pips { margin: 0; max-width: 170px; }
 .shut-sheet { display: none; }
 /* 0.9 : téléphone. --sa : les bords arrondis et l'encoche */
-html { overscroll-behavior: none; -webkit-text-size-adjust: 100%; } body { touch-action: manipulation; -webkit-tap-highlight-color: transparent; --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px); }
+html { overscroll-behavior: none; -webkit-text-size-adjust: 100%; } body { touch-action: pan-x pan-y; -webkit-tap-highlight-color: transparent; --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px); }
 @media (hover: none) { button:hover:not(:disabled) { translate: none; filter: none; } .mi:hover:not(:disabled) { translate: none; } }
 @media (max-width: 760px) and (min-height: 501px), (max-width: 760px) and (orientation: portrait) {
   :root { --nav: calc(76px + env(safe-area-inset-bottom, 0px)); } body:has(#nav:empty) { --nav: 0px; }
