@@ -92,10 +92,10 @@ export const HEROES_ART = {
     { h: ['...........y.', '..p......y.yy', '.pp......yyyy', '.p......bbbyr', 'pp.....bbbbyy', 'p....bbbbssss', 'pp.bbbbssvvvv', '.pbbbssvvyyyy', '..ss..vvyggww', '......vygwwww', '.....vvygwwww', '.....vygkkwww', '.....vygkpwww', '.....vygwwwww', '.....vvyrwwwo', '..ww.vvyggwww', '.wwpvvvvyyggg', '..pvvvvvvvyyy', '...pdsbbbbbbb', '....ddvvynnnn', '...dddvvynnnn', '...d.dvvynnny', '..dd.dvvynnyy', '..d..dvvynnyo', '.....ddvynnyy', '..d..ddvvyyyy', '.....sbbbbbbb', '....sbbssssss', '....yy..yy...'], add: [[12, 9, ['o', 'o', 'o', 'o', 'o', 'o']], [13, 12, ['.o', 'o.']], [20, 3, ['.yyyy..', 'yyooyy.', 'yo..oyy', '.....oy', '.....yy', '....yy.', '....y..', '....b..', '....b..', '....b..', '....b..', '....b..', '....b..', '....b..', '....b..', '....b..', '....b..', '....b..', '....b..', '....b..', '....b..', '....s..']]] },
   ] },
   // unité d'argent : Pécule, un hamster qui thésaurise
-  pecule: { pal: { b: '#dc9850', c: '#fbe8c6', d: '#9c5f2c', k: '#1a1420', p: '#f49aa8', y: '#ffd23f', o: '#c9801c', w: '#fff6c9', g: '#4f9a4a', r: '#e0442e' }, forms: [
-    { h: ['.dd....', 'dpdbbbb', '.dbbbbb', '..bbbbb', '..bkkbb', '.ppkkcc', '.cccccp', '..bbccc', '.bbbyyy', '..bywww', '..byywy', '..bbyyy', '..dbbbb', '...dd..'], add: [] },
-    { h: ['...ggggg', '..gggggg', '.ddrrrrr', 'dpdbbbbb', '.dbbbbbb', '..bbkkbb', '.pppkkcc', '.cccccpp', '..rrrrrr', '.bbbyyyy', 'bbbywwww', '.bbyywwy', '..byyyyy', '..bbyyyy', '..dbbbbb', '...ddd..'], add: [[14, 7, ['.dd..', 'dyyd.', '.dd..', 'dccbd', 'dcybd', 'dcybd', '.ddd.']]] },
-    { h: ['....y...y.', '....yy.yyy', '....yyyyyr', '...ddooooo', '..dppdbbbb', '...ddbbbbb', '...bbkkbbb', '..pppkwbcc', '..ccccccpp', '..crrrrrrr', '.rrrbyyyyy', '.rrbbywwww', '.rrbbyywwy', '.rrrbbyyyy', 'yrrdbbbbbb', 'yyyoyyyoyy', 'oyyyyoyyyy', 'yyoyyyyoyy'], add: [] },
+  pecule: { pal: { b: '#dc9850', c: '#fbe8c6', d: '#9c5f2c', k: '#1a1420', p: '#f49aa8', y: '#ffd23f', o: '#c9801c', w: '#fff6c9', g: '#4f9a4a', r: '#e0442e' }, forms: [ // tout petit, même couronné
+    { h: ['dd...', 'dpbbb', '.bbbb', '.bkbb', 'ppkcc', 'ccccp', '.byyy', '.bywy', '.byyy', '.dbbb', '..d..'], add: [] },
+    { h: ['..gggg', '.ggggg', 'ddrrrr', 'dpbbbb', '.bbkbb', '.ppkcc', '.ccccp', '.rrrrr', 'bbyyyy', 'bbywwy', '.byyyy', '.dbbbb', '..dd..'], add: [[10, 6, ['.d.', 'dyd', 'dcd', 'dcd', '.d.']]] },
+    { h: ['...y..y', '...yyyy', '...yyyr', '..doooo', '.dpdbbb', '..dbbbb', '..bkbbb', '.ppkbcc', '.ccccpp', '.rrryyy', '.rrbyww', '.rrbywy', 'yrdbbbb', 'yyoyyoy', 'yoyyoyy'], add: [] },
   ] },
   // unité d'argent : Coffrin, un coffre vivant
   coffrin: { pal: { b: '#8a4f2c', l: '#b5713e', d: '#4f2b1a', y: '#ffcf40', o: '#b8741a', k: '#160c1e', w: '#fff6dc', r: '#e8547a', e: '#c79bff', v: '#6b3fae' }, forms: [
