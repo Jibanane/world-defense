@@ -6,6 +6,21 @@
 //   Retouche trop petite : réécrire la phrase concernée, sans nouvelle ligne.
 // stars : les vedettes debout sur la crête. { hero, form }, { foe } ou { ico }, puis name et text.
 export const PATCHES = [
+  { version: '1.1.0', date: '25 décembre 2026', name: 'Les cartes de la montagne', theme: { sky: ['#1a1f4f', '#7a6ad0'], land: '#8fbf6a', shade: '#4a5a4a', color: '#7ee06a' },
+    stars: [
+      { ico: 'rush', color: '#7ee06a', name: 'Une carte parmi trois', text: 'Au World Rush, chaque run prend une tournure différente.' },
+      { ico: 'lantern', color: '#8fdcff', name: 'La Bougie de glace', text: 'La Reine la laisse derrière elle, au niveau 49.' },
+    ],
+    news: [
+      'Au départ du World Rush, puis régulièrement en montant, tu choisis une carte parmi trois. Elle dure jusqu\'à la fin de la run.',
+      'Un bonus t\'aide. Un malus rend le jeu plus dur, mais chaque niveau rapporte plus d\'or, de gemmes et d\'expérience.',
+      'La Bougie de glace se met dans ta lanterne : 3 boules sur le même ennemi le gèlent un instant. Bats la Reine à la dernière Longue Nuit pour la gagner.',
+    ],
+    better: [
+      'La dernière Longue Nuit, du niveau 45 au niveau 49, est moins dure. Une équipe de Mythiques peut la battre sans que tous aient fini d\'évoluer.',
+      'À la fin de cette nuit, face à la Reine, tu commences avec 200 Éclats de plus.',
+      'La montée du niveau 36 au niveau 50 est un peu plus douce.',
+    ], fixes: [], small: [] },
   { version: '1.0.3', date: '25 décembre 2026', name: 'La montagne au complet', theme: { sky: ['#1b2f6a', '#8fc4f0'], land: '#9fd07a', shade: '#4d6b4a', color: '#8fdcff' },
     stars: [
       { foe: 'hivernale', color: '#8fdcff', name: 'La Longue Nuit', text: 'Le World Event est refait, de la brume qui l\'annonce jusqu\'au départ de la Reine.' },

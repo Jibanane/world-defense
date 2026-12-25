@@ -211,7 +211,7 @@ export const GUARD = { ...ENEMIES.garde, key: 'garde', ko: 1, k: 1.7 };
 export const MEET = ['Encore cette petite lumière.', 'Tu as fait tomber mon garde. Il tenait ce col depuis cent ans.', 'Ici, même les flammes finissent par dormir.'];
 // la Longue Nuit du World Rush, niveau par niveau : toutes les combien de secondes le froid tombe, et sur combien de héros
 export const FROST = [{ every: 26, n: 1 }, { every: 18, n: 1 }, { every: 13, n: 1 }, { every: 10, n: 2 }, { every: 7, n: 2 }];
-export const LAST_FROST = [{ every: 16, n: 2 }, { every: 12, n: 2 }, { every: 10, n: 2 }, { every: 8, n: 3 }, { every: 6, n: 3 }]; // celle du niveau 45
+export const LAST_FROST = [{ every: 18, n: 1 }, { every: 16, n: 2 }, { every: 14, n: 2 }, { every: 14, n: 2 }, { every: 12, n: 2 }]; // celle du niveau 45
 export const TORCHES = 5; // dans le World Rush, la Reine en a plus que dans l'histoire
 
 // World Events. Un event = une gêne pendant le combat et un World Boss. S'il a un `grip`, il a aussi une emprise sur les héros et un type demandé en offrande.
@@ -242,12 +242,37 @@ export const BOONS = {
   coeur: { name: 'Grand bol de soupe', text: '2 cœurs de plus à chaque niveau', hearts: 2 },
 };
 
-// Des cartes du World Rush : pas encore prêtes.
+// Les modifieurs du World Rush. Trois cartes, une à prendre, et l'effet dure jusqu'à la fin de la run.
+// Un bonus se reprend jusqu'à MOD_MAX fois et ses effets s'ajoutent, un malus ne se prend qu'une fois.
+// more : récompenses en plus, seulement pour les malus. team : l'effet change les héros. lamp : une carte de lanterne. Les autres clés vont dans `mods` du combat
 export const MOD_MAX = 3;
-export const MODS = {};
+export const MODS = {
+  pierres: { name: 'Chute de pierres', icon: 'dmg', text: 'De temps en temps, un rocher tombe sur l\'ennemi le plus avancé.', rocks: 1 },
+  ristourne: { name: 'Ristourne', icon: 'upgrade', text: 'Améliorer un héros coûte 8 % moins cher.', team: true, cut: 0.08 },
+  epargne: { name: 'Petites économies', icon: 'shard', text: 'À chaque vague, tu gagnes 4 % des Éclats que tu as gardés, 15 au maximum.', save: 0.04 },
+  famille: { name: 'Esprit de famille', icon: 'team', text: 'Un héros fait 4 % de DMG en plus pour chaque autre héros du même type dans l\'équipe.', team: true, kin: 0.04 },
+  bout: { name: 'Dos au mur', icon: 'heart', text: 'Quand il te reste 2 cœurs ou moins, tes héros attaquent 15 % plus vite.', brave: 0.15 },
+  phare: { name: 'Grande lanterne', icon: 'lantern', text: 'Ta lanterne frappe 25 % plus fort.', lamp: true, guide: 0.25 },
+  meche: { name: 'Mèche vive', icon: 'lantern', text: 'Les boules de ta lanterne reviennent 15 % plus vite.', lamp: true, swift: 0.15 },
+  halo: { name: 'Large halo', icon: 'lantern', text: 'Ta lanterne attaque 15 % plus loin.', lamp: true, far: 0.15 },
+  ricochet: { name: 'Ricochet', icon: 'lantern', text: 'Une boule sur quatre repart vers un deuxième ennemi, à la moitié de ses DMG.', lamp: true, skip: 0.25 },
+  geants: { name: 'Pas peur des grands', icon: 'lantern', text: 'Ta lanterne fait 50 % de dégâts en plus aux boss et aux mini-boss.', lamp: true, giant: 0.5 },
+  moisson: { name: 'Lumière généreuse', icon: 'lantern', text: 'Un ennemi vaincu par ta lanterne lâche 20 % d\'Éclats en plus.', lamp: true, glean: 0.2 },
+  foyer: { name: 'Au coin du feu', icon: 'lantern', text: 'Les héros tout près de toi attaquent 6 % plus vite.', lamp: true, hearth: 0.06 },
+  boule: { name: 'Une boule de plus', icon: 'lantern', text: 'Une quatrième boule tourne autour de toi.', lamp: true, once: true, balls: 1 },
+  costauds: { name: 'Peau dure', icon: 'skull', text: 'Les ennemis ont 35 % de vie en plus.', more: 0.25, tough: 0.35 },
+  presses: { name: 'Ils sont pressés', icon: 'spa', text: 'Les ennemis marchent 20 % plus vite.', more: 0.25, haste: 0.2 },
+  foule: { name: 'Plus on est de fous', icon: 'crown', text: 'Un tiers d\'ennemis en plus à chaque vague.', more: 0.25, crowd: 1 },
+  verre: { name: 'Cœurs de verre', icon: 'heart', text: 'Tu as 2 cœurs de moins à chaque niveau.', more: 0.25, hearts: -2 },
+  unique: { name: 'Chacun sa place', icon: 'team', text: 'Tu ne peux poser chaque héros qu\'une seule fois.', more: 0.3, team: true, alone: 1 },
+  brume: { name: 'Brume', icon: 'rng', text: 'La RNG de tes héros baisse de 15 %.', more: 0.2, range: -0.15 },
+  noir: { name: 'Lanterne éteinte', icon: 'lantern', text: 'Ta lanterne n\'attaque plus.', more: 0.15, dark: 1 },
+};
 
-export const CANDLES = {};
-export const CANDLE_ODDS = { level: 0.02, roc: 0.08, event: 0.15 }; // chance d'en trouver une que l'on n'a pas encore : niveau gagné, Vieux Roc, World Boss
+// Les bougies magiques. Pour l'instant, seules celles qui ont `won` se gagnent : la glace, en battant la dernière Longue Nuit. Une seule tient dans la lanterne, et elle ne marche que dans le World Rush. hits : l'effet demande `hits` boules sur le même ennemi
+export const CANDLES = {
+  givre: { name: 'Bougie de glace', color: '#8fdcff', won: 'givre', text: 'Un ennemi touché par 3 boules gèle pendant 1 s. Pas plus d\'une fois toutes les 8 s sur le même ennemi.', hits: 3 },
+};
 
 // Les 8 biomes de la montagne du World Rush, du pied au sommet. Un biome = 5 niveaux, puis un village.
 // top : le sol, high : les hauteurs, side : les parois, n : densité du décor, props : [objet de decor.js, poids], glow : lueur (lave, cristaux)

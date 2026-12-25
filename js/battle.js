@@ -287,6 +287,7 @@ export class Battle {
     const f = s.f, C = CANDLES[this.o.candle], v = this.meDmg * this.k; this.lamp = 1; this.hurt(f, s.dmg * (this.white > 0 ? 3 : 1), 'guide'); this.lamp = 0;
     if (!C?.hits || f.hp <= 0 || f.shield) return; if (this.t - (f.waxT ?? -9) > 5) f.wax = 0; f.waxT = this.t; if (++f.wax < C.hits) return; f.wax = 0;
     this.emit('candle', { x: f.x, y: f.y, color: C.color }); const big = f.b.boss || f.mini;
+    if (this.o.candle === 'givre') { if (this.t >= (f.chillT || 0)) { f.chillT = this.t + 8; f.iced = Math.max(f.iced || 0, big ? 0.3 : 1); this.status(f, 'frost'); this.emit('ice', { x: f.x, y: f.y }); } }
   }
   midnight(t, a) { this.halt = Math.max(this.halt, a.secs); this.emit('halt', { x: t.x, y: t.y }); }
   runDash(t, dt) {

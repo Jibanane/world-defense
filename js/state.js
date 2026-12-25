@@ -213,6 +213,7 @@ function advanceEvent(ev, used) {
 }
 function eventRewards(type, log, last) {
   if (type === 'givre' && last && !hasCrown()) log.items.push(giveCrown()); // seulement la Longue Nuit du niveau 45
+  if (last) winCandle(log, type);
   add(log, 'dice', 3); add(log, 'crystals', 2); add(log, 'cubes', 1); addEss(log, D.EVENTS[type].type, 8); addPart(log, 'sceau');
   if (type === 'eclipse') { S.eclipseWins++; const have = S.dex.nox; if ((!have && S.eclipseWins >= 3) || R() < 0.34) { const h = newHero('nox'); S.heroes.push(h); log.hero = h; } }
 }
@@ -234,13 +235,13 @@ const lostTo = (log, b) => { if (b.escaped) log.notes.push(`${D.ENEMIES[b.escape
 export const summitNext = (level) => { const n = Math.ceil(level / D.PER_MOUNTAIN); return n > (S.tops || 0) ? n * D.PER_MOUNTAIN : 0; };
 export const startLevels = () => { const top = Math.floor(S.best / 2 / D.VILLAGE_EVERY) * D.VILLAGE_EVERY; return top >= D.VILLAGE_EVERY ? [1, top + 1] : [1]; };
 export function startRush(level = 1) { S.rush = { level, from: level, boons: [], event: null, calm: 0, village: false, seed: Math.floor(R() * 1e6), offerBoons: null, earned: 0 }; dealMods(); save(); }
-// les modifieurs (en test) : trois cartes au départ, puis tous les 5 niveaux, entre deux villages. Toujours au moins un bonus et un malus
+// les modifieurs : trois cartes au départ, puis tous les 5 niveaux, entre deux villages. Toujours au moins un bonus et un malus
 // une lanterne éteinte et les cartes de lanterne ne se croisent jamais dans la même run
 export function dealMods(r = S.rush) { r.mods ||= []; const n = (k) => r.mods.filter((m) => m === k).length, lit = r.mods.some((m) => D.MODS[m].lamp), ok = (k, m) => n(k) < (m.more || m.once ? 1 : D.MOD_MAX) && !(m.lamp && n('noir')) && !(m.dark && lit);
   const left = shuffle(Object.keys(D.MODS).filter((k) => ok(k, D.MODS[k]))), good = left.find((k) => !D.MODS[k].more), bad = left.find((k) => D.MODS[k].more); r.offerMods = left.length < 3 ? null : shuffle([...new Set([good, bad, ...left].filter(Boolean))].slice(0, 3)); }
 export function takeMod(k) { const r = S.rush; if (!r?.offerMods?.includes(k)) return false; r.mods.push(k); r.offerMods = null; save(); return true; }
-// les bougies magiques (en test) : rares, seulement dans le World Rush, et jamais deux fois la même
-function findCandle(log, odds) { const left = Object.keys(D.CANDLES).filter((k) => !S.candles.includes(k)); if (left.length && R() < odds) { log.candle = pick(left); S.candles.push(log.candle); } }
+// la bougie magique que donne un World Event, une seule fois
+function winCandle(log, type) { const k = Object.keys(D.CANDLES).find((c) => D.CANDLES[c].won === type); if (k && !S.candles.includes(k)) { log.candle = k; S.candles.push(k); } }
 export function setCandle(k) { if (!S.candles.includes(k)) return false; S.candle = S.candle === k ? null : k; save(); return true; }
 export const moreLoot = (r = S.rush) => (r?.mods || []).reduce((a, m) => a + (D.MODS[m].more || 0), 0);
 // ce que les modifieurs changent aux héros, pour ce combat seulement
@@ -249,15 +250,16 @@ function modTeam(list, r) {
   return list.map((s) => ({ ...s, cut, max: on('alone') ? 1 : s.max, dmg: s.dmg * (1 + kin * list.filter((o) => o !== s && o.type === s.type).length) }));
 }
 // le World Rush se durcit sur la durée : rien avant le niveau 9, puis +5,5 % de vie de plus à chaque niveau, jusqu'au 32. Sous le sommet, la pente s'adoucit : une très bonne équipe doit pouvoir le voir
-const climb = (level) => 1.055 ** (Math.max(8, Math.min(32, level)) - 8) * 0.955 ** (Math.max(35, Math.min(50, level)) - 35);
+const climb = (level) => 1.055 ** (Math.max(8, Math.min(32, level)) - 8) * 0.94 ** (Math.max(35, Math.min(50, level)) - 35);
 export const hpScale = (level) => 1.25 * 1.1 ** (level - 1) * (1 + Math.max(0, level - 4) * 0.05);
 // la Couronne des Glaces aide aussi les autres héros Givre de l'équipe
 const court = (list) => list.map((s) => ({ ...s, dmg: s.dmg * (1 + (s.type === 'givre' ? list.filter((o) => o !== s && !o.iced).reduce((a, o) => a + (o.court || 0), 0) : 0)) }));
-// les World Events se durcissent avec l'altitude : +12 % de vie au pied, +30 % vers le niveau 45, un peu plus pour le tout dernier
-const eventHp = (ev, level) => (ev ? 1.12 + 0.004 * Math.min(45, level) + (ev.last ? 0.05 : 0) : 1);
+// les World Events se durcissent avec l'altitude : +12 % de vie au pied, +28 % vers le niveau 40
+// la toute dernière reste à la portée d'une équipe de Mythiques qui n'ont pas fini d'évoluer. Au niveau 49 la lanterne est éteinte : les ennemis ont moitié moins de vie, et on part avec plus d'Éclats
+const LAST_PURSE = 200, eventHp = (ev, level) => (!ev ? 1 : ev.last ? (bossTurn(ev) ? 0.5 : 0.92) : 1.12 + 0.004 * Math.min(45, level));
 export function rushBattle() {
   const r = S.rush, duel = rushDuel(), Q = D.DUELS[duel], ev = duel ? null : r.event, boss = Q ? Q.boss : bossTurn(ev) ? D.EVENTS[ev.type].boss : r.level % 10 === 0 && !ev ? 'roc' : null; const mods = {}; for (const b of r.boons) for (const [k, v] of Object.entries(D.BOONS[b])) if (typeof v === 'number') mods[k] = (mods[k] || 0) + v; for (const m of r.mods || []) if (!D.MODS[m].team) for (const [k, v] of Object.entries(D.MODS[m])) if (typeof v === 'number') mods[k] = (mods[k] || 0) + v;
-  const seed = r.seed + r.level * 37; return { mode: 'rush', seed, level: r.level, hp: hpScale(r.level) * climb(r.level) * eventHp(ev, r.level), waves: onTrail(r) ? addPassers(makeWaves(r.level, seed, boss, undefined, undefined, 0, ev?.type === 'givre' && ev.game === 2 ? D.GUARD : null), seed) : makeWaves(r.level, seed, boss, undefined, undefined, 0, ev?.type === 'givre' && ev.game === 2 ? D.GUARD : null), team: modTeam(court(team().map((h) => ({ ...stats(h, { grip: gripped(ev, h) }), iced: !!ev?.iced?.includes(h.id) }))), r), hearts: rushHearts(r), event: ev?.type, cold: 1 + Math.min(2, Math.floor(r.level / 20)), weak: ev ? bossHp(ev) * (ev.last ? 1.35 : 1) : 1, boss, mods, candle: S.candle, omen: !ev && !duel ? r.omen : undefined, ...(ev?.type === 'givre' && { frost: ev.last ? D.LAST_FROST[Math.min(ev.game, 4)] : { ...D.FROST[Math.min(ev.game, 4)], n: D.FROST[Math.min(ev.game, 4)].n + (r.level > 30 ? 1 : 0) }, last: ev.last, chill: victim(ev), meet: boss === 'hivernale', torches: D.TORCHES }), biome: Q?.theme === 'desert' ? 3 : D.biomeAt(r.level), duel, theme: Q?.theme };
+  const seed = r.seed + r.level * 37; return { mode: 'rush', seed, level: r.level, hp: hpScale(r.level) * climb(r.level) * eventHp(ev, r.level), waves: onTrail(r) ? addPassers(makeWaves(r.level, seed, boss, undefined, undefined, 0, ev?.type === 'givre' && ev.game === 2 ? D.GUARD : null), seed) : makeWaves(r.level, seed, boss, undefined, undefined, 0, ev?.type === 'givre' && ev.game === 2 ? D.GUARD : null), team: modTeam(court(team().map((h) => ({ ...stats(h, { grip: gripped(ev, h) }), iced: !!ev?.iced?.includes(h.id) }))), r), hearts: rushHearts(r), event: ev?.type, cold: 1 + Math.min(2, Math.floor(r.level / 20)), weak: ev ? bossHp(ev) * (ev.last ? 0.5 : 1) : 1, boss, mods: ev?.last && bossTurn(ev) ? { ...mods, mana: (mods.mana || 0) + LAST_PURSE } : mods, candle: S.candle, omen: !ev && !duel ? r.omen : undefined, ...(ev?.type === 'givre' && { frost: ev.last ? D.LAST_FROST[Math.min(ev.game, 4)] : { ...D.FROST[Math.min(ev.game, 4)], n: D.FROST[Math.min(ev.game, 4)].n + (r.level > 30 ? 1 : 0) }, last: ev.last, chill: victim(ev), meet: boss === 'hivernale', torches: D.TORCHES }), biome: Q?.theme === 'desert' ? 3 : D.biomeAt(r.level), duel, theme: Q?.theme };
 }
 // le chemin du deuxième défi d'Azimut : il est seul depuis le départ, et il lui manque la Boule en métal
 const lonely = (r) => { const h = alone(); return h?.key === 'azimut' && h.form === D.DUELS.rotation.form && (r.solo == null || r.solo === h.key) && !part('boule'); };
@@ -283,7 +285,6 @@ export function rushResult(b) {
   else if (r.omen && b.o.omen) { r.event = begin(r.omen); r.omen = null; r.calm = 0; }
   else r.calm++;
   if (r.level === summitNext(r.level)) { S.tops = r.level / D.PER_MOUNTAIN; add(log, 'gems', D.GEMS.summit); log.summit = r.level; }
-  if (paid) findCandle(log, wasBoss ? D.CANDLE_ODDS.event : b.o.boss === 'roc' ? D.CANDLE_ODDS.roc : D.CANDLE_ODDS.level);
   S.best = Math.max(S.best, r.level); r.level++;
   if ((r.level - 1) % D.VILLAGE_EVERY === 0) { r.village = true; r.offerBoons = shuffle(Object.keys(D.BOONS)).slice(0, 3); }
   if ((r.level - 1) % D.VILLAGE_EVERY === 2 && r.level - (r.from || 1) >= D.VILLAGE_EVERY && r.level > (r.lock || 0)) dealMods(r);
