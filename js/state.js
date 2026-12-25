@@ -127,12 +127,12 @@ export const reserve = () => S.heroes.filter((h) => !S.team.includes(h.id)).sort
 export const PULL = 30, PULL10 = 270, PITY = 50, HOUR = 3600000;
 // La bannière change à chaque heure pleine : la même pour tout le monde, sans rien enregistrer.
 // SPOT : une bannière imposée à tous entre deux instants (heure universelle, donc le même moment partout). Les chances par rareté ne bougent pas, et la rotation reprend seule à la fin.
-const SPOT = { from: Date.UTC(2026, 11, 24, 19), until: Date.UTC(2026, 11, 24, 21), heads: ['azimut', 'pecule'] };
+const SPOT = { from: Date.UTC(2026, 11, 25, 15), until: Date.UTC(2026, 11, 25, 16), heads: ['azimut'] };
 export function banner(now = Date.now()) {
   const spot = now >= SPOT.from && now < SPOT.until ? SPOT : null, id = spot ? Math.floor(spot.from / HOUR) : Math.floor(now / HOUR) + (S.bannerSkip || 0), of = (r) => Object.keys(D.HEROES).filter((k) => D.HEROES[k].rar === r); const L = of('legendaire'), E = of('epique'), M = of('mythique');
   const pool = { mythique: [M[id % M.length]], legendaire: [L[id % L.length]], epique: [E[Math.floor(id / L.length) % E.length]], rare: of('rare'), commun: of('commun') };
   if (spot) for (const k of spot.heads) pool[D.HEROES[k].rar] = [k];
-  const stars = [...pool.mythique, ...pool.legendaire, ...pool.epique]; return { id: spot ? `spot${id}` : id, pool, stars, heads: spot ? spot.heads : stars.slice(0, 2), ends: spot ? spot.until : (Math.floor(now / HOUR) + 1) * HOUR };
+  const stars = [...pool.mythique, ...pool.legendaire, ...pool.epique]; return { id: spot ? `spot${id}` : id, pool, stars, heads: [...new Set([...(spot?.heads || []), ...stars])].slice(0, 2), ends: spot ? spot.until : (Math.floor(now / HOUR) + 1) * HOUR };
 }
 export const odds = (b) => Object.entries(b.pool).flatMap(([r, ks]) => ks.map((k) => [k, D.RARITY[r].rate / ks.length]));
 export const PITY_M = 200;
