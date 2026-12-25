@@ -6,6 +6,8 @@ import { climate } from './climate.js';
 import { Mountain, THEMES, foeSprite, guideSprite, still } from './render.js';
 
 const N = 130, C = (N - 1) / 2, RAD = 61, TOP = 134, A = 2.9, U = 1.9, LOW = -34, TURNS = 3.3; // cases, rayon, sommet, taille d'une case et d'un étage, bas des falaises, tours du sentier
+// la hauteur de chaque sorte de décor, comme dans prop()
+const tall = (b, q, s) => [q < 0.7 ? 6 + 3 * s : 1, q < 0.25 ? 15 + 5 * s : 8 + 4 * s, q < 0.22 ? 10.5 : 5.6, q < 0.45 ? 5 + 3 * s : q < 0.9 ? 12 : 9.6, q < 0.55 ? 6 + 7 * s : q < 0.8 ? 3 : 6.6, q < 0.6 ? 2 + 2 * s : 6 + 4 * s, q < 0.75 ? 8 + 5 * s : 5 + 4 * s, 5 + 12 * q][b];
 const mix = (a, b, q) => a.map((x, i) => x + (b[i] - x) * q), base = (q) => Math.max(0, 1 - q) ** 1.22 * TOP;
 const SPURS = [[0.9, 0.52, 7, 40], [2.5, 0.44, 8, 34], [3.9, 0.56, 8, 38], [5.2, 0.4, 7, 36], [1.7, 0.27, 5, 30], [4.6, 0.22, 5, 26], [0.2, 0.74, 7, 22], [3.2, 0.78, 6, 20]]; // pics secondaires : angle, éloignement, largeur, hauteur
 const VS = `attribute vec3 pos;attribute vec3 c;attribute vec2 n;uniform vec4 v;uniform vec4 o;uniform mediump float t;uniform float lift;varying vec3 vc;varying vec4 k;varying vec3 wp;
@@ -31,7 +33,10 @@ c*=l;float back=clamp(-k.w/110.,0.,.42);c*=mix(vec3(.9,.93,1.02),vec3(1.05,1.03,
 const VB = 'attribute vec2 q;uniform vec4 a;uniform vec4 b;varying vec2 uv;void main(){uv=vec2(q.x,1.-q.y);gl_Position=vec4((a.x+(q.x-.5)*b.x)/a.z*2.-1.,1.-(a.y-q.y*b.y)/a.w*2.,mix(b.z,b.w,q.y),1.);}';
 const FB = 'precision mediump float;varying vec2 uv;uniform sampler2D s;void main(){vec4 c=texture2D(s,uv);if(c.a<.5)discard;gl_FragColor=vec4(c.rgb/c.a,1.);}';
 
-const sharp = (k) => Math.max(1, Math.round(k)); // un nombre entier de pixels, sinon le dessin bave
+// la taille du joueur suit exactement celle du décor. De très loin seulement, il garde une taille lisible
+const scaled = (z, unit) => ((z * unit) ** 4 + 0.5 ** 4) ** 0.25, QUEEN = 0.64;
+// un arbre planté entre le sentier et la caméra cacherait le joueur : on ne garde que ce qui reste sous ses pieds à l'écran
+const VIEW = 6, HOUSES = [[-2.6, -1.6], [2.4, -2], [-1.8, 2.5], [2.6, 1.8]];
 export class Colossus {
   constructor(view, seed = 11) {
     this.v = view; this.angle = 0.6; this.zoom = 1; this.want = 1; this.near = 1; this.px = this.py = 0; const cv = (this.cv = document.createElement('canvas')); const gl = (this.gl = cv.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: false })); if (!gl) throw new Error('WebGL absent');
@@ -49,9 +54,31 @@ export class Colossus {
   // plante un dessin de `k` pixels par pixel au point (wx, wy), à la hauteur h
   plant(sp, wx, wy, h, k) { const { gl, v } = this, [X, Y, s] = this.proj(wx, wy, h), w = sp.width * k, H = sp.height * k, z = (e) => -(s + h + e + 3 - 40) / 300; let T = this.tex.get(sp); gl.useProgram(this.Q); if (!T) { T = gl.createTexture(); this.tex.set(sp, T); gl.bindTexture(gl.TEXTURE_2D, T); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sp); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b); } else gl.bindTexture(gl.TEXTURE_2D, T); gl.uniform4f(this.qa, X, Y, v.LW, v.LH); gl.uniform4f(this.qb, w, H, z(0), z(H / U / this.zoom)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.useProgram(this.P); }
   // tourne la montagne pour que ce point du sentier soit devant
-  facing(t) { const [x, y] = this.spot(t); return Math.PI / 4 - Math.atan2(y, x) - 0.45; }
+  facing(t) {
+    const [x, y, h] = this.spot(t), a = Math.PI / 4 - Math.atan2(y, x) - 0.45; if (this.stands && t > 0.86) return a; const m = (this.views ||= new Map()); if (m.has(t)) return m.get(t);
+    let best = a, low = Infinity; for (let i = 0; i < 45; i++) { const d = Math.ceil(i / 2) * 0.14 * (i % 2 ? 1 : -1), s = this.hidden(x + C, y + C, h, a + d) * 10 + Math.abs(d); if (s < low) { low = s; best = a + d; } } m.set(t, best); return best;
+  }
+  // parcourt les cases entre le joueur et la caméra. low : la hauteur à ne pas dépasser pour qu'on le voie en entier
+  along(t, f) { const [x, y, h] = this.spot(t), a = this.facing(t), c = Math.cos(a), s = Math.sin(a), dx = (c + s) / 2, dy = (c - s) / 2, L = Math.hypot(dx, dy); for (let m = 1.5; m < 60; m += 0.5) for (const w of [-1.5, -0.75, 0, 0.75, 1.5]) { const i = Math.round(x + C + dx * m - (dy / L) * w), j = Math.round(y + C + dy * m + (dx / L) * w); if (this.H[i]?.[j] != null) f(i, j, h + 0.6 + (A / 2 / U) * m); } }
+  // ce qui passe devant quelqu'un debout en (i, j), vu sous l'angle a : la roche et les maisons des villages. 0 : rien ne le cache
+  hidden(i, j, h, a) {
+    const c = Math.cos(a), s = Math.sin(a), dx = (c + s) / 2, dy = (c - s) / 2, L = Math.hypot(dx, dy); let bad = 0;
+    for (let m = 1.5; m < 60; m++) for (const w of [-1.2, 0, 1.2]) { const I = i + dx * m - (dy / L) * w, J = j + dy * m + (dx / L) * w, roof = this.towns.some(([p, q]) => HOUSES.some(([u, v]) => Math.abs(p + u - I) < 1.4 && Math.abs(q + v - J) < 1.4)) ? 6 : 0, n = this.H[Math.round(I)]?.[Math.round(J)]; if (n != null) bad += Math.max(0, Math.min(6, n + roof - h - 0.8 - (A / 2 / U) * m)); }
+    return bad;
+  }
   // où se tient le joueur. Quand le château est là, les derniers niveaux se jouent sur son grand escalier : le sentier est sous les murs
-  spot(t) { const q = (t - 0.86) / 0.14; if (this.stands && q > 0) { const k = Math.min(1, q); return [-16 + k * 8.5, 0, this.court - 12.6 * (1 - k)]; } const [i, j] = this.pathAt(t); return [i - C, j - C, this.H[i][j]]; }
+  spot(t) { const q = (t - 0.86) / 0.14; if (this.stands && q > 0) { const k = Math.min(1, q); return [-16 + k * 8.5, 0, this.court - 12.6 * (1 - k)]; } const [i, j] = this.pathAt(t), town = this.towns.find(([a, b]) => Math.hypot(a - i, b - j) < 2.2); if (!town) return this.seat(t);
+    // dans un village, il attend devant les maisons, dans le passage qui donne sur le vide
+    const m = (this.doors ||= new Map()); if (m.has(town)) return m.get(town); const [a, b, h] = town, w = Math.atan2(b - C, a - C) + 0.45, view = Math.PI / 4 - w;
+    const cost = ([u, v]) => Math.min(...[-0.56, -0.28, 0, 0.28, 0.56].map((d) => this.hidden(a + u, b + v, h, view + d) * 10 + Math.abs(d))) - (u * Math.cos(w) + v * Math.sin(w)) / 4;
+    const [u, v] = [[3.7, -0.1], [0.4, 3.7], [-3.7, 0.4], [0, -3.7]].sort((p, q) => cost(p) - cost(q))[0], at = [a + u - C, b + v - C, h]; m.set(town, at); return at;
+  }
+  // la case du sentier où il s'arrête : la sienne, ou la plus proche d'où on le voit bien si un pan de roche le cache de partout
+  seat(t) {
+    const m = (this.seats ||= new Map()); if (m.has(t)) return m.get(t); let best = null, low = Infinity;
+    for (let k = 0; k < 15; k++) { const [i, j] = this.pathAt(t + Math.ceil(k / 2) * 0.0025 * (k % 2 ? 1 : -1)), h = this.H[i][j], a = Math.PI / 4 - Math.atan2(j - C, i - C) - 0.45, s = Math.min(...[-0.7, -0.35, 0, 0.35, 0.7].map((d) => this.hidden(i, j, h, a + d))) + k * 0.4; if (s < low) { low = s; best = [i - C, j - C, h]; } }
+    m.set(t, best); return best;
+  }
   face(t) { this.angle = this.facing(t); }
   box(x, y, w, h0, h1, col, f = 0, side = col, wy = w) { const a = x - w / 2, b = x + w / 2, c = y - wy / 2, d = y + wy / 2; this.quad([a, c, h1], [b, c, h1], [b, d, h1], [a, d, h1], col, 0, f); this.quad([b, c, h1], [b, d, h1], [b, d, h0], [b, c, h0], side, 1, f); this.quad([b, d, h1], [a, d, h1], [a, d, h0], [b, d, h0], side, 2, f); this.quad([a, d, h1], [a, c, h1], [a, c, h0], [a, d, h0], side, 3, f); this.quad([a, c, h1], [b, c, h1], [b, c, h0], [a, c, h0], side, 4, f); }
   build(seed) {
@@ -65,12 +92,14 @@ export class Colossus {
     // le sentier monte en spirale ; chaque village a sa terrasse
     this.path = []; this.steps = []; this.idx = new Map(); const flat = new Map(); for (let k = 0; k <= 1600; k++) { const t = k / 1600, R = RAD * 0.94 * (1 - t), th = t * Math.PI * 2 * TURNS + 0.4, x = C + R * Math.cos(th), y = C + R * Math.sin(th), i = Math.round(x), j = Math.round(y), h = base((R / RAD) * 1.02); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (H[i + a]?.[j + b] != null) { flat.set((i + a) * N + j + b, 1); H[i + a][j + b] = h; F[i + a][j + b] = 0; } const key = i * N + j; if (!this.idx.has(key) && H[i]?.[j] != null) { this.idx.set(key, t); this.path.push([i, j]); } this.steps.push(this.path.at(-1)); }
     this.towns = []; for (let k = 1; k < 10; k++) { const [i, j] = this.pathAt(k / 10), h = H[i][j]; this.towns.push([i, j, h]); for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) if (Math.hypot(a, b) < 4.4 && H[i + a]?.[j + b] != null) { H[i + a][j + b] = h; F[i + a][j + b] = 0; flat.set((i + a) * N + j + b, 1); } }
+    // à chaque niveau, la roche qui passerait encore devant le joueur est rabotée juste sous sa ligne de vue
+    for (let l = 0; l < 50; l++) this.along(l / 50, (i, j, low) => { if (!flat.has(i * N + j) && H[i][j] > low) H[i][j] = low; });
     const tone = (c, n) => c.map((x) => Math.min(255, x * (0.95 + n * 0.1)));
     for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const h = H[i][j]; if (h == null) continue; const b = BIOMES[B[i][j]], x = i - C, y = j - C, n = K[i][j], pi = this.idx.get(i * N + j), f = F[i][j]; let col = tone(n > 0.7 ? mix(b.top, b.high, 0.6) : b.top, n), sd = tone(b.side, n);
       if (f === 1) { col = [255, 150, 46]; sd = [255, 104, 30]; } else if (f === 2) { col = [120, 206, 240]; sd = [160, 226, 250]; } else if (f === 3) { col = [255, 190, 255]; sd = [226, 140, 250]; } if (b.id === 'canyon' && !f) sd = Math.floor(h / 6) % 2 ? sd : tone([206, 112, 66], n); if (pi != null) col = b.path;
       const a = x - 0.5, c = x + 0.5, d = y - 0.5, e = y + 0.5, fl = pi != null ? 10 + pi : f; this.quad([a, d, h], [c, d, h], [c, e, h], [a, e, h], col, 0, fl);
       for (const [di, dj, q, p1, p2] of [[1, 0, 1, [c, d], [c, e]], [0, 1, 2, [c, e], [a, e]], [-1, 0, 3, [a, e], [a, d]], [0, -1, 4, [a, d], [c, d]]]) { const nh = H[i + di]?.[j + dj] ?? LOW; if (nh < h - 0.05) this.quad([...p1, h], [...p2, h], [...p2, nh], [...p1, nh], sd, q, f); }
-      const steep = Math.max(...[[1, 0], [0, 1], [-1, 0], [0, -1]].map(([p, q]) => Math.abs((H[i + p]?.[j + q] ?? 0) - h))); if (!(i % 2) && !(j % 2) && !f && steep < 9 && ![0, 1, N, N + 1].some((k) => flat.has(i * N + j + k)) && r() < [0.3, 0.62, 0.2, 0.18, 0.22, 0.14, 0.32, 0.34][B[i][j]]) this.prop(B[i][j], x + 0.5, y + 0.5, h, r(), r()); }
+      const steep = Math.max(...[[1, 0], [0, 1], [-1, 0], [0, -1]].map(([p, q]) => Math.abs((H[i + p]?.[j + q] ?? 0) - h))); if (!(i % 2) && !(j % 2) && !f && steep < 9 && ![0, 1, N, N + 1].some((k) => flat.has(i * N + j + k)) && r() < [0.3, 0.62, 0.2, 0.18, 0.22, 0.14, 0.32, 0.34][B[i][j]]) { const q = r(), s = r(); if (!this.masks(i, j, h + tall(B[i][j], q, s))) this.prop(B[i][j], x + 0.5, y + 0.5, h, q, s); } }
     for (const [n, [i, j, h]] of this.towns.entries()) { const x = i - C, y = j - C; this.box(x, y, 0.5, h, h + 13, [232, 236, 255], 4); for (let c = 0; c < 6; c++) this.box(x + 0.65 + c * 0.8, y, 0.8, h + 9 + (c === 5 ? 0.6 : 0), h + 12.6 - (c === 5 ? 0.6 : 0), [224, 68, 46], 20 + (n + 1) / 10, [224, 68, 46], 0.45); for (const [a, b, c] of [[-2.6, -1.6, [214, 88, 62]], [2.4, -2, [78, 126, 214]], [-1.8, 2.5, [232, 170, 60]], [2.6, 1.8, [92, 168, 104]]]) { this.box(x + a, y + b, 1.9, h, h + 3.4, [236, 216, 178], 0, [204, 172, 128]); this.box(x + a, y + b, 0.7, h + 0.8, h + 2.2, [255, 224, 130], 4); this.box(x + a, y + b, 1.98, h + 1, h + 2.2, [255, 214, 110], 4); this.box(x + a, y + b, 1.94, h + 2.2, h + 3.4, [204, 172, 128]); this.box(x + a, y + b, 2.6, h + 3.4, h + 4.6, c); this.box(x + a, y + b, 1.6, h + 4.6, h + 5.8, c); this.box(x + a, y + b, 0.7, h + 5.8, h + 6.8, c); } }
     Object.assign(this, { B, F, flat });
     this.top = H[Math.round(C)][Math.round(C)]; this.court = this.top - 9;
@@ -129,6 +158,11 @@ export class Colossus {
     else q < 0.6 ? this.spike(x, y, 0.3 + s * 0.2, h, h + 1 + s * 1.6, [240, 200, 255], [180, 120, 236], 3) : q < 0.8 ? B(0.16, 0.16, [255, 246, 200], 0, 0, 0.5 + s, 1) : stone([186, 170, 236]);
   }
   spike(x, y, w, h0, h1, a, b, f = 0) { const L = h1 - h0; this.box(x, y, w, h0, h0 + L * 0.55, a, f, b); this.box(x, y, w * 0.68, h0 + L * 0.55, h0 + L * 0.82, a, f, b); this.box(x, y, w * 0.34, h0 + L * 0.82, h1, [255, 255, 255], f, a); }
+  // ce sommet, à la case (i, j), passe-t-il devant quelqu'un sur le sentier quand la caméra lui fait face ?
+  masks(i, j, top) {
+    const R = Math.hypot(i - C, j - C); for (let a = -VIEW; a <= VIEW; a++) for (let b = -VIEW; b <= VIEW; b++) { if (!this.idx.has((i + a) * N + j + b)) continue; const r = Math.hypot(i + a - C, j + b - C), d = Math.hypot(a, b); if (R > r - 0.5 && top > this.H[i + a][j + b] + (A / U) * 0.7 * Math.max(0, d - 1.6)) return true; }
+    return false;
+  }
   prop(b, x, y, h, q, s) {
     const T = (w, k, c, d) => { this.box(x, y, 0.4, h, h + 2 * k, [104, 70, 44]); this.box(x, y, w, h + 1.6 * k, h + 4 * k, c, 0, d); this.box(x, y, w * 0.66, h + 4 * k, h + 6 * k, c, 0, d); this.box(x, y, w * 0.3, h + 6 * k, h + 7.4 * k, c, 0, d); };
     // le sapin enneigé : des branches sombres, et une dalle de neige sur chaque étage
@@ -164,12 +198,12 @@ export class Colossus {
     // dessinée deux fois plus grande puis réduite en douceur : les petits cubes ne scintillent plus
     const W2 = v.LW * 2, H2 = v.LH * 2; if (this.cv.width !== W2 || this.cv.height !== H2) { this.cv.width = W2; this.cv.height = H2; gl.viewport(0, 0, W2, H2); }
     const col = (c) => [c[0] / 255, c[1] / 255, c[2] / 255, 1]; gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniform4f(u.v, this.X0, this.Y0, v.LW, v.LH); gl.uniform4f(u.o, z, 0, this.cs, this.sn); gl.uniform1f(u.t, still.matches ? 0 : (t / 1000) % 1000); gl.uniform1f(u.me, s.t); gl.uniform1f(u.amt, T ? T.amt * 0.8 : 0); gl.uniform1f(u.cov, s.cov == null ? 9999 : s.cov * (TOP + 34) - 12); if (T) gl.uniform4fv(u.th, [...col(T.top), ...col(T.side), ...col(T.ice), ...col(T.iceSide)]); { const L = s.scars || [], pad = (f) => [0, 1, 2].flatMap((i) => (L[i] ? f(L[i], THEMES[L[i].type]) : [0, 0, 0])), n = (k) => k.map((x) => x / 255); gl.uniform4fv(u.sc, [0, 1, 2].flatMap((i) => (L[i] ? [L[i].a, L[i].b, 0.86, 0] : [0, 0, 0, 0]))); gl.uniform3fv(u.sT, pad((z, T) => n(T.top))); gl.uniform3fv(u.sS, pad((z, T) => n(T.side))); } gl.uniform1f(u.fine, fine); gl.uniform1f(u.day, T ? 0 : v.air.day * (1 - 0.4 * v.air.rain)); gl.uniform1f(u.lift, 0); this.render(this.rock); const up = s.boss === 'hivernale' ? s.keep ?? 1 : 0; gl.uniform1f(u.lift, -44 * up); if (up < 1) this.render(this.gems);
-    if (up > 0) { this.keep ||= this.castle(); gl.uniform1f(u.lift, (up - 1) * 78); this.render(this.keep); if (up < 0.9 && !s.vacant) this.plant(foeSprite('hivernale'), -4.8, 0, this.court + 2.7 + (up - 1) * 78, sharp(0.64 * z)); } gl.uniform1f(u.lift, 0); if (this.bits && z > 1.1) this.render(this.bits); const big = sharp(z * 0.42); g.imageSmoothingEnabled = true; g.drawImage(this.cv, 0, 0, v.LW, v.LH); g.imageSmoothingEnabled = false;
+    if (up > 0) { this.keep ||= this.castle(); gl.uniform1f(u.lift, (up - 1) * 78); this.render(this.keep); if (up < 0.9 && !s.vacant) this.plant(foeSprite('hivernale'), -4.8, 0, this.court + 2.7 + (up - 1) * 78, QUEEN * z), (this.vis ??= {}).queen = 1; } gl.uniform1f(u.lift, 0); if (this.bits && z > 1.1) this.render(this.bits); const big = scaled(z, s.unit || 0.42); g.imageSmoothingEnabled = true; g.drawImage(this.cv, 0, 0, v.LW, v.LH); g.imageSmoothingEnabled = false;
     const chips = [], at = (i, j, h) => this.proj(i - C, j - C, h); this.vis ??= {}; const fade = (k, on) => { const o = this.vis[k] ?? (on ? 1 : 0); return (this.vis[k] = o + ((on ? 1 : 0) - o) * (still.matches ? 1 : 0.12)); }; // les étiquettes s'effacent en douceur
     if (s.towns && own > 1.35 && !(s.cam && s.cam.k < 0.5)) for (const [n, [i, j, h]] of this.towns.entries()) { const q = fade(n, this.seen(i, j, h + 6)), [X, Y] = at(i, j, h); if (q > 0.03) chips.push([X, Y - 27 * z, s.towns[n], s.t >= (n + 1) / 10 ? '#ffcf40' : '#8f86bd', { size: 15, alpha: q }]); }
-    // les personnages sont dessinés à part, sans adoucir : la montagne est lissée, eux gardent leurs pixels nets
-    if (up >= 0.9 && !s.vacant) { const q = fade('queen', -(this.cs + this.sn) > 0.45), [X, Y] = this.proj(-4.8, 0, this.court + 2.7 + (up - 1) * 78); if (q > 0.03) v.sprite(foeSprite('hivernale'), X, Y, sharp(0.64 * z), { alpha: q }); }
-    if (s.me) { const [x, y, h] = this.spot(s.t), [X, Y] = this.proj(x, y, h), q = fade('me', this.stands && s.t > 0.86 ? (x * (this.cs + this.sn) + y * (this.cs - this.sn)) > 0 : this.seen(Math.round(x + C), Math.round(y + C), h + 3)); if (q > 0.03) { v.halo(X, Y - 6, 26, '253,230,138', 0.4 * q); v.sprite(guideSprite(), X, Y + 1 - (still.matches ? 0 : Math.abs(Math.sin(t / 220)) * 2), big, { alpha: q }); chips.push([X, Y - 20 * big, s.me, '#ef4444', { size: 15, bold: true, alpha: q }]); } }
+    // les personnages sont dessinés sur le calque fin : ils grandissent et glissent avec la montagne, au demi-pixel près, et leurs pixels restent nets
+    if (up >= 0.9 && !s.vacant) { const q = fade('queen', -(this.cs + this.sn) > 0.45), [X, Y] = this.proj(-4.8, 0, this.court + 2.7 + (up - 1) * 78); if (q > 0.03) v.crisp(foeSprite('hivernale'), X, Y, QUEEN * z, q); }
+    if (s.me) { const [x, y, h] = this.spot(s.t), [X, Y] = this.proj(x, y, h), q = fade('me', this.stands && s.t > 0.86 ? (x * (this.cs + this.sn) + y * (this.cs - this.sn)) > 0 : this.seen(Math.round(x + C), Math.round(y + C), h + 3)); if (q > 0.03) { v.halo(X, Y - 6 * big, 14 + 12 * big, '253,230,138', 0.4 * q); v.crisp(guideSprite(), X, Y + 1 - (still.matches ? 0 : Math.abs(Math.sin(t / 220)) * 2 * big), big, q); chips.push([X, Y - 20 * big, s.me, '#ef4444', { size: 15, bold: true, alpha: q }]); } }
     if (s.boss === 'hivernale') { const [X, Y] = this.proj(0, 0, this.court + 66); if (!s.bossDim && (s.keep == null || s.keep === 1)) v.halo(...this.proj(-4.8, 0, this.court + 8).slice(0, 2), 20 * z, '190,236,255', 0.32); chips.push([X, Y, s.bossName, T.color, { size: 14, bold: true }]); }
     else if (s.boss) { const [i, j] = this.path.at(-1), [X, Y] = at(i, j, this.H[i][j]), b = still.matches ? 0 : Math.sin(t / 420) * 1.5; v.halo(X, Y - 14, 60, th === 'givre' ? '125,211,252' : '252,211,77', 0.6); v.sprite(foeSprite(s.boss), X, Y + 3 + b, 1.7 * Math.min(1.6, own), { alpha: s.bossDim ? 0.55 : 1 }); chips.push([X, Y - 48 * Math.min(1.6, own), s.bossName, T.color, { size: 14, bold: true }]); }
     for (const [c, p] of low) if (p[2] >= 0) v.puff(s.hint, c.n, p[0], p[1], c.w * z * 1.5, 0.55);

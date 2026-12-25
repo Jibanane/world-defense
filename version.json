@@ -1,6 +1,6 @@
 {
- "version": "1.2.0",
- "build": "fd189a828591",
+ "version": "1.2.1",
+ "build": "a17b749d56d2",
  "files": [
   "index.html",
   "style.css",

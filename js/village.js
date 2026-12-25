@@ -31,7 +31,12 @@ const any = (L) => L[Math.floor(Math.random() * L.length)];
 export function folkOf(level, spots) {
   const L = Object.keys(FOLK), n = Math.floor(level / 5); return spots.map(([x, y], i) => ({ k: L[(n + i) % L.length], x, y, dx: i % 2 ? -1 : 1, said: [], hinted: null, bob: i * 1.7 }));
 }
-export const folkName = (p) => FOLK[p.k].name;
+// un habitant fait quelques pas autour de chez lui, et s'arrête pour te regarder quand tu es là
+export function folkStep(p, dt, me, busy) {
+  p.home ??= { x: p.x, y: p.y }; p.t = (p.t ?? 1 + Math.random() * 3) - dt; p.moving = false; if (busy) { p.go = null; if (Math.abs(me.x - p.x) > 0.3) p.dx = Math.sign(me.x - p.x); return; }
+  if (!p.go) { if (p.t > 0) return; if (Math.random() < 0.25) { p.dx = -p.dx; p.t = 1 + Math.random() * 2; return; } p.go = { x: Math.max(X0, Math.min(X1, p.home.x + (Math.random() - 0.5) * 4.4)), y: p.home.y + Math.random() * 1.1 }; }
+  const d = dist(p, p.go), s = 1.05 * dt; if (d <= s) { p.x = p.go.x; p.y = p.go.y; p.go = null; p.t = 1.5 + Math.random() * 4; return; } if (Math.abs(p.go.x - p.x) > 0.05) p.dx = Math.sign(p.go.x - p.x); p.x += ((p.go.x - p.x) / d) * s; p.y += ((p.go.y - p.y) / d) * s; p.moving = true; p.step = (p.step || 0) + dt;
+}
 export const folkSprite = (p) => build(FOLK[p.k].art, 0);
 // une phrase, sans répéter la dernière. Souvent un conseil sur un héros de l'équipe qui peut encore évoluer
 export function folkLine(p, team) {
@@ -44,10 +49,12 @@ export function folkLine(p, team) {
 const X0 = 1.5, X1 = 24, dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export class Crew {
   // busy : les lieux et les habitants, où personne ne s'arrête
-  constructor(team, { y0, y1, from, busy }) {
+  constructor(team, { y0, y1, busy }) {
     Object.assign(this, { y0, y1, busy, duos: [] });
-    this.all = team.map((h, i) => ({ h, x: Math.max(X0, from - 1.6 - i * 1.9), y: y0 + ((i * 0.618) % 1) * (y1 - y0), dx: -1, t: 0.6 + i * 0.5, z: 0, hops: 0, hop: 0, emo: null, cool: 2, duo: null, go: null }));
+    this.all = team.map((h, i) => ({ h, x: X0 + ((X1 - X0) * (i + 0.2 + Math.random() * 0.6)) / team.length, y: y0 + ((0.3 + i * 0.618) % 1) * (y1 - y0), dx: Math.random() < 0.5 ? -1 : 1, t: 0.6 + i * 0.5, z: 0, hops: 0, hop: 0, emo: null, cool: 2, duo: null, go: null }));
   }
+  // un endroit libre. Sans distance : n'importe où sur la carte, de préférence loin des autres
+  far(u) { let best = u, top = -1; for (let i = 0; i < 6; i++) { const p = this.spot(u, X1 - X0), d = Math.min(9, ...this.all.filter((o) => o !== u).map((o) => dist(o.go || o, p))); if (d > top) { top = d; best = p; } } return best; }
   spot(u, near = 7) { for (let i = 0; i < 12; i++) { const p = { x: Math.max(X0, Math.min(X1, u.x + (Math.random() - 0.5) * 2 * near)), y: this.y0 + Math.random() * (this.y1 - this.y0) }; if (this.busy.every((b) => dist(b, p) > 1.5) && this.all.every((o) => o === u || dist(o.go || o, p) > 1.2)) return p; } return { x: u.x, y: u.y }; }
   feel(u, k, t = 1.3) { u.emo = { k, t, max: t }; }
   jump(u, n = 1) { u.hops = Math.max(u.hops, n); }
@@ -55,7 +62,7 @@ export class Crew {
   walk(u, p, v, dt) { const d = dist(u, p), s = v * dt; if (d <= s || d < 0.05) { u.x = p.x; u.y = p.y; return true; } if (Math.abs(p.x - u.x) > 0.04) u.dx = Math.sign(p.x - u.x); u.x += ((p.x - u.x) / d) * s; u.y += ((p.y - u.y) / d) * s; u.step = (u.step || 0) + dt; return false; }
   poke(u) { this.jump(u, 2); this.feel(u, 'coeur'); }
   meet(u) {
-    const L = this.all.filter((o) => o !== u && !o.duo && !o.iced && dist(o, u) < 10); if (!L.length) return false; const o = any(L), c = this.spot(u, 3), k = any(['regard', 'ronde', 'sauts', 'course']);
+    const L = this.all.filter((o) => o !== u && !o.duo && !o.iced && dist(o, u) < 6); if (!L.length) return false; const o = any(L), c = this.spot(u, 3), k = any(['regard', 'ronde', 'sauts', 'course']);
     const duo = { a: u, b: o, k, t: 0, c: { x: Math.max(X0 + 1, Math.min(X1 - 1, (c.x + o.x) / 2)), y: Math.max(this.y0 + 0.3, Math.min(this.y1 - 0.3, c.y)) }, on: false, n: 0 }; u.duo = o.duo = duo; u.go = o.go = null; this.duos.push(duo); return true;
   }
   part(D) { for (const u of [D.a, D.b]) { u.duo = null; u.t = 0.6 + Math.random() * 1.6; } this.duos = this.duos.filter((d) => d !== D); }
@@ -76,7 +83,7 @@ export class Crew {
       if (u.iced || u.duo) continue;
       if (u.go) { if (this.walk(u, u.go, 1.7, dt)) { u.go = null; u.t = 1 + Math.random() * 2.5; } continue; }
       if (dist(u, me) < 1.3) { u.dx = Math.sign(me.x - u.x) || u.dx; if (u.cool <= 0) { u.cool = 9; this.jump(u, 2); this.feel(u, any(['coeur', 'note', 'surprise'])); } }
-      if ((u.t -= dt) > 0) continue; u.t = 1; if (Math.random() < 0.5 && this.meet(u)) continue; if (Math.random() < 0.8) u.go = this.spot(u); else { this.jump(u); u.t = 1.5; }
+      if ((u.t -= dt) > 0) continue; u.t = 1; if (Math.random() < 0.22 && this.meet(u)) continue; if (Math.random() < 0.8) u.go = Math.random() < 0.6 ? this.far(u) : this.spot(u, 4); else { this.jump(u); u.t = 1.5; }
     }
   }
 }

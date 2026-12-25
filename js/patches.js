@@ -6,7 +6,7 @@
 //   Retouche trop petite : réécrire la phrase concernée, sans nouvelle ligne.
 // stars : les vedettes debout sur la crête. { hero, form }, { foe } ou { ico }, puis name et text.
 export const PATCHES = [
-  { version: '1.2.0', date: '25 décembre 2026', name: 'La vie au village', theme: { sky: ['#2a1a4a', '#e8925a'], land: '#a9c46a', shade: '#5a4a4a', color: '#ffb35a' },
+  { version: '1.2.1', date: '25 décembre 2026', name: 'La vie au village', theme: { sky: ['#2a1a4a', '#e8925a'], land: '#a9c46a', shade: '#5a4a4a', color: '#ffb35a' },
     stars: [
       { ico: 'team', color: '#ffb35a', name: 'Ton équipe au village', text: 'Tes héros se promènent, se saluent et se courent après.' },
       { ico: 'rush', color: '#7ee06a', name: 'Les habitants', text: 'Va les voir devant leur maison. Ils ont des choses à raconter.' },
@@ -25,7 +25,18 @@ export const PATCHES = [
       'Un nouvel ennemi rapide, le Lièvre, remplace le Cabri.',
     ], fixes: [
       { in: '1.1.0', text: 'On ne voit plus le ciel entre les blocs du terrain.' },
-    ], small: [] },
+    ], small: [
+      { version: '1.2.1', items: [
+        'La dernière Longue Nuit a sa scène de fin : la Reine te parle, puis laisse tomber sa couronne.',
+        'La montagne tremble quand le château de la Reine en sort, et elle arrive avec sa propre musique.',
+        'Dans les scènes, les paroles s\'écrivent en sous-titres, avec le visage de celui qui parle.',
+        'En combat, les vagues sont au milieu et le World Event est à côté des Éclats.',
+        'La fenêtre du niveau du World Rush est plus claire.',
+        'Sur la montagne, ton personnage grandit avec le décor et rien ne le cache.',
+        'Au village, les maisons sont plus grandes, ton équipe se disperse, et les habitants se promènent et t\'appellent de plus loin.',
+        'Le jour et la nuit passent plus vite.',
+      ] },
+    ] },
   { version: '1.1.0', date: '25 décembre 2026', name: 'Les cartes de la montagne', theme: { sky: ['#1a1f4f', '#7a6ad0'], land: '#8fbf6a', shade: '#4a5a4a', color: '#7ee06a' },
     stars: [
       { ico: 'rush', color: '#7ee06a', name: 'Une carte parmi trois', text: 'Au World Rush, chaque run prend une tournure différente.' },

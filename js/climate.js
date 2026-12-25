@@ -1,6 +1,6 @@
 // Le temps qu'il fait : un cycle jour et nuit, et par moments la pluie ou la neige. Tout vient de l'heure, donc on retrouve le même ciel en changeant d'écran.
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-const DAY = 540, SPELL = 90; // secondes d'un jour entier, et d'un moment de temps
+const DAY = 240, SPELL = 60; // secondes d'un jour entier, et d'un moment de temps
 const hash = (n) => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 const mid = (a, b, x) => { const q = Math.max(0, Math.min(1, (x - a) / (b - a))); return q * q * (3 - 2 * q); };
 // ce qui peut tomber dans chaque lieu : [chance de pluie, chance de neige]. Dans la neige, il neige toujours ; dans le désert et la lave, jamais
