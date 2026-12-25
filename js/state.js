@@ -1,6 +1,6 @@
 // La progression : sauvegarde, invocations, évolutions, équipement, World Rush et histoire. Aucun affichage ici.
 import * as D from './data.js';
-import { makeWaves } from './battle.js';
+import { makeWaves, addPassers } from './battle.js';
 
 const KEY = 'world-rush-1', TEST = 'world-rush-1-test';
 const MODE = 'world-rush-mode'; export let testing = false; // deux sauvegardes à part : la partie normale, et la partie admin où la console dev marche
@@ -94,6 +94,8 @@ export function rushDuel(r = S.rush) {
   if (h.form === D.DUELS.monture.form && r.level === 10) return 'monture'; const q = D.DUELS.rotation;
   return h.form === q.form && r.level > q.from && r.level >= (r.duelFrom || 0) && !r.event && !part('boule') ? 'rotation' : null;
 }
+// la quête d'Azimut est toujours en route : il est seul depuis le début de la run, et le niveau 10 est devant lui
+export const onTrail = (r = S.rush) => { const h = alone(); return !!r && h?.key === 'azimut' && h.form === D.DUELS.monture.form && (r.solo == null || r.solo === h.key) && r.level < 10; };
 export const stageDuel = (n) => { const h = alone(), q = D.DUELS.couronne; return n === D.STAGES && h?.key === q.hero && h.form === q.form && !part('couronne') ? 'couronne' : null; };
 // où en est un défi : ses conditions, dans l'ordre, et s'il est déjà réussi
 export function duelState(k) {
@@ -210,7 +212,7 @@ export function startRush(level = 1) { S.rush = { level, boons: [], event: null,
 export const hpScale = (level) => 1.25 * 1.1 ** (level - 1) * (1 + Math.max(0, level - 4) * 0.05);
 export function rushBattle() {
   const r = S.rush, duel = rushDuel(), Q = D.DUELS[duel], ev = duel ? null : r.event, boss = Q ? Q.boss : bossTurn(ev) ? D.EVENTS[ev.type].boss : r.level % 10 === 0 && !ev ? 'roc' : null; const mods = {}; for (const b of r.boons) for (const [k, v] of Object.entries(D.BOONS[b])) if (typeof v === 'number') mods[k] = (mods[k] || 0) + v;
-  const seed = r.seed + r.level * 37; return { mode: 'rush', seed, level: r.level, hp: hpScale(r.level) * (ev ? 1.15 : 1), waves: makeWaves(r.level, seed, boss), team: team().map((h) => stats(h, { grip: gripped(ev, h) })), hearts: rushHearts(r), event: ev?.type, cold: 1 + Math.min(2, Math.floor(r.level / 20)), weak: ev ? bossHp(ev) : 1, boss, mods, biome: Q?.theme === 'desert' ? 3 : D.biomeAt(r.level), duel, theme: Q?.theme };
+  const seed = r.seed + r.level * 37; return { mode: 'rush', seed, level: r.level, hp: hpScale(r.level) * (ev ? 1.15 : 1), waves: onTrail(r) ? addPassers(makeWaves(r.level, seed, boss), seed) : makeWaves(r.level, seed, boss), team: team().map((h) => stats(h, { grip: gripped(ev, h) })), hearts: rushHearts(r), event: ev?.type, cold: 1 + Math.min(2, Math.floor(r.level / 20)), weak: ev ? bossHp(ev) : 1, boss, mods, biome: Q?.theme === 'desert' ? 3 : D.biomeAt(r.level), duel, theme: Q?.theme };
 }
 export function rushResult(b) {
   tally(b);

@@ -162,6 +162,8 @@ export const ENEMIES = {
 };
 
 // le mini boss qui ferme les niveaux sans boss : un ennemi du coin, en plus gros, avec beaucoup de vie et aucune mécanique. from : le premier niveau où il peut venir
+// les bouquetins qui passent avant le niveau 10, tant que la quête d'Azimut tient toujours : des ennemis comme les autres
+export const PASSER = { name: 'Bouquetin', type: 'sylve', hp: 40, speed: 1.7, orb: 6, hurt: 1 };
 const mini = (key, from, name) => ({ ...ENEMIES[key], key, from, name, hp: 340, speed: 0.62, orb: 0, hurt: 3 });
 export const MINIS = [mini('galet', 1, 'Gros Galet'), mini('cabri', 2, 'Grand Cabri'), mini('chauve', 4, 'Chauve-brume géante'), mini('golem', 6, 'Golem ancien')];
 

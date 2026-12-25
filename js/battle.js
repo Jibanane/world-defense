@@ -1,6 +1,6 @@
 // Le combat, sans aucun affichage : la même logique tourne dans le jeu et dans les tests.
 import { TALKS } from './dialogues.js';
-import { ENEMIES, MINIS, effect, EVENTS } from './data.js';
+import { ENEMIES, MINIS, PASSER, effect, EVENTS } from './data.js';
 
 export const W = 26, D = 13, ROW0 = 4, ROW1 = 9; // la zone de jeu va de la ligne 4 à la ligne 9
 export const COLD = { first: 10, every: 12, lasts: 14 }; // le froid du monde 1, en secondes
@@ -47,6 +47,12 @@ export function makeWaves(level, seed, boss, turn = level, count = WAVES) {
   }
   if (!boss) { const last = waves.at(-1), can = MINIS.filter((m) => level >= m.from), m = can[(turn - 1) % can.length]; last.push({ t: last.at(-1).t + 2.5, key: m.key, k: miniHp(level), mini: m }); }
   if (boss) waves.push([{ t: 0.5, key: boss, k: BOSS_HP }, ...[4, 6, 8, 16, 18, 20, 30, 32, 34].map((t) => ({ t, key: 'galet', k: waveHp(count - 1) }))]);
+  return waves;
+}
+
+// deux bouquetins par niveau, mêlés à deux vagues différentes selon la run
+export function addPassers(waves, seed) {
+  for (const n of [1 + seed % 3, 5 + seed % 4]) { const w = waves[n], at = w[Math.floor(w.length / 2)]; w.push({ t: at.t + 0.6, key: 'monture', b: PASSER, k: at.k }); w.sort((a, b) => a.t - b.t); }
   return waves;
 }
 
@@ -120,7 +126,7 @@ export class Battle {
   linksOf(tw, rank = tw.rank) { return 3 + rank; } // alliés touchés par une auréole
   spaOf(tw) { return 1 / (tw.s.rate * (1 + this.mods.rate) * (1 + tw.buff)) * (tw.light > 0 ? 0.8 : 1) * (tw.numb > 0 ? 1.4 : 1); }
   spawn(key, d = -0.5, extra = {}, k = this.k) {
-    const b = extra.mini || ENEMIES[key], ev = EVENTS[this.o.event]; let hp = b.hp * this.o.hp * k; if (b.boss && this.o.weak) hp *= this.o.weak;
+    const b = extra.mini || extra.b || ENEMIES[key], ev = EVENTS[this.o.event]; let hp = b.hp * this.o.hp * k; if (b.boss && this.o.weak) hp *= this.o.weak;
     const f = { n: this.n++, key, b, d, hp, max: hp, type: ev && !b.boss ? ev.type : b.type, slow: 0, slowT: 0, burn: 0, burnT: 0, root: 0, hit: 0, x: 0, y: 0, phase: 0, shield: false, cd: 5, ...extra };
     [f.x, f.y] = this.pos(f.d); this.foes.push(f); if (b.boss) this.emit('boss', { key }); if (f.mini) this.emit('roar', { x: f.x, y: f.y, text: `${b.name} arrive !` }); return f;
   }
@@ -261,7 +267,7 @@ export class Battle {
     this.halt = Math.max(0, this.halt - dt); const still = this.halt > 0; // temps arrêté : ennemis, vagues et World Event attendent, les héros continuent
     if (this.master && !still) { const m = this.master; m.cd -= dt; if (this.wave >= 0 && m.cd <= 0) { m.cd = 13; this.throwSpin(m); } if (this.foes.some((f) => f.b.mech === 'spin')) this.master = null; } for (const s of this.spins) s.air -= dt;
     if (!still && this.wave < this.waves.length - 1 && !this.q.length) { if (!this.foes.length && this.wave >= 0) this.rest = Math.min(this.rest, 5); this.rest -= dt; if (this.rest <= 0) { this.wave++; this.q = this.waves[this.wave].map((e) => ({ ...e })); this.rest = 13; this.k = waveHp(this.wave); this.emit('wave', { n: this.wave + 1 }); for (const t of this.towers) if (t.s.tip && !t.frozen && !t.stolen) this.gain(t); } }
-    if (!still) for (const e of this.q) e.t -= dt; while (this.q.length && this.q[0].t <= 0) { const e = this.q.shift(); this.spawn(e.key, -0.5, e.mini ? { mini: e.mini } : {}, e.k); }
+    if (!still) for (const e of this.q) e.t -= dt; while (this.q.length && this.q[0].t <= 0) { const e = this.q.shift(); this.spawn(e.key, -0.5, e.mini ? { mini: e.mini } : e.b ? { b: e.b } : {}, e.k); }
     this.autoT = Math.max(0, (this.autoT || 0) - dt); if (!this.wait && !this.scene && this.autoT <= 0) { const t = this.cheapest(true); if (t && this.upgrade(t)) this.autoT = AUTO_EVERY; }
     // le joueur : marche, ramasse, délivre, allume
     const me = this.me; let vx = me.ix || 0, vy = me.iy || 0; if (vx || vy) me.tx = null; else if (me.tx != null) { vx = me.tx - me.x; vy = me.ty - me.y; if (Math.hypot(vx, vy) < 0.12) { me.tx = null; vx = vy = 0; } }
