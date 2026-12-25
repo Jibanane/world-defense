@@ -163,6 +163,6 @@ export function build(art, form = 0, tint = null) {
     else if (!has(x, y - 1)) { g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(x - x0 + 1, y - y0 + 1, 1, 1); }
   }
   if (tint) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = tint; g.fillRect(0, 0, W, H); }
-  cv.ax = f.add.length ? hw - 1 - x0 + 1.5 : W / 2; // axe du corps, pour que l'arme ne décale pas le personnage
+  cv.ax = f.add.length && hw > 1 ? hw - 1 - x0 + 1.5 : W / 2; // axe du corps, pour que l'arme ne décale pas le personnage. Sans corps en miroir (Azimut, Narwenn), le milieu du dessin
   return (c[key] = cv);
 }
