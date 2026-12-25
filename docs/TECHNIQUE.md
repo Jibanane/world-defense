@@ -100,7 +100,7 @@ Ajouter un World Event : une entrée dans `EVENTS` et `EXCLUSIVE` (`data.js`), s
 ## Ajouts de la 0.8.0
 
 - `PARTS` (artéfacts), `PATHS` (ce que coûte chaque évolution des Mythiques et de la World Unit) et `DUELS` (défis) sont dans `js/data.js`. Un héros absent de `PATHS` garde les coûts de `EVOLVE`. `S.parts` compte les artéfacts.
-- `rushDuel()` et `stageDuel()` dans `js/state.js` disent si un défi attend. `alone()` ignore les personnages Argent. `S.rush.solo` : le héros qui fait seul toute la run.
+- `rushDuel()` et `stageDuel()` dans `js/state.js` disent si un défi attend. `alone()` ignore les personnages Trésor. `S.rush.solo` : le héros qui fait seul toute la run.
 - Dans `js/battle.js` : `galop` (bouquetin), `throwSpin()`, `spun()` et `tapSpin()` (boules du Maître), `epilogue()` (scène des deux Reines, texte dans `SCENE`, puis couronne à ramasser). `o.duel` nomme le défi, `o.theme` change le décor sans World Event.
 - Pêche : `lure()` dans `js/state.js` fait venir le poisson quand Narwenn du Lac Pris finit la partie 1 seule, `fish()` le prend. `pond()`, `drawPond()` et `drawHut()` (le vieux pêcheur, textes dans `FISHER`) dans `js/summit.js`.
 - World Unit : `WORLD_ODDS`, `WORLD_PITY` et `STORY_ODDS`.

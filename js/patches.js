@@ -6,6 +6,26 @@
 //   Retouche trop petite : réécrire la phrase concernée, sans nouvelle ligne.
 // stars : les vedettes debout sur la crête. { hero, form }, { foe } ou { ico }, puis name et text.
 export const PATCHES = [
+  { version: '0.11.0', date: '25 décembre 2026', name: 'Tout sur une page', theme: { sky: ['#241a4a', '#b06a8c'], land: '#8fbf6a', shade: '#4a5a4a', color: '#ffcf40' },
+    stars: [
+      { ico: 'team', color: '#8fdcff', name: 'La page Équipe', text: 'Niveaux, évolutions, stats et traits sont maintenant sur la fiche du héros.' },
+      { ico: 'summon', color: '#e07ad0', name: 'Invocation', text: 'Un seul bouton : clique pendant l\'animation pour tout voir, puis continue.' },
+      { hero: 'pecule', form: 2, color: '#7ee06a', name: 'Personnages Trésor', text: 'C\'est le nouveau nom des personnages Argent.' },
+    ],
+    news: [
+      'La page Équipe remplace la page Upgrade. Le bouton pour monter de niveau est juste sous le nom du héros.',
+      'Pendant une invocation, un clic n\'importe où montre tous les héros d\'un coup.',
+    ],
+    better: [
+      'Le potentiel des personnages Trésor compte un tout petit peu dans ce qu\'ils rapportent : plus la lettre est haute, plus ils donnent.',
+      'La jauge de la World Unit ne s\'affiche plus que sur le World Stage 5, là où on peut l\'obtenir.',
+      'Le cadenas est redessiné, et la fiche des héros est plus compacte.',
+      'Le menu Unités, en combat, n\'est plus en test.',
+      'Un héros givré ne peut plus être amélioré tant que tu ne l\'as pas libéré. Son portrait est pris dans la glace.',
+    ], fixes: [
+      { in: '0.10.21', text: 'La fenêtre « Nouvelle version » ne revient plus en boucle.' },
+      { in: '0.10.21', text: 'Une carte ou un bouton ne saute plus sans arrêt quand la souris est posée sur son bord.' },
+    ], small: [] },
   { version: '0.10.21', date: '24 décembre 2026', name: 'Le Vaste Monde', theme: { sky: ['#1b2a5c', '#6a7fd0'], land: '#9fd07a', shade: '#4d6b4a', color: '#8fdcff' },
     stars: [
       { hero: 'isarn', form: 2, color: '#8fdcff', name: 'Le moment venu', text: 'Quand un héros évolue, une petite scène lui est consacrée, avec sa musique.' },

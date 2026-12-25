@@ -12,7 +12,7 @@ async function read() {
 }
 // remplace les fichiers gardés par le navigateur, pour ne jamais mélanger deux versions
 async function install(v) {
-  const all = await Promise.all(v.files.map((f) => fetch(f, { cache: 'reload' }))); if (!all.every((r) => r.ok)) throw new Error('fichier manquant');
+  const all = await Promise.all(v.files.map((f) => fetch(f, { cache: 'reload' }))); if (all.some((r, i) => !r.ok && /\.(html|js|css)$/.test(v.files[i]))) throw new Error('fichier manquant'); // une image ou une licence absente n'empêche pas de jouer
   await Promise.all(all.map((r) => r.arrayBuffer())); if (!mem.set(v.build)) return false; live.save(); location.reload(); return true;
 }
 function show() {
@@ -23,12 +23,13 @@ function show() {
 }
 async function go() {
   clearInterval(tick); const v = live.next; bar.firstChild.textContent = 'Mise à jour…';
-  try { if (await install(v)) return; } catch { /* on réessaie à la prochaine vérification */ }
+  try { if (await install(v)) return; } catch { /* rien n'a changé */ }
+  live.skip = v.build; // on ne repropose pas une version qui refuse de s'installer : le prochain chargement de la page réessaiera
   bar.remove(); bar = null; live.next = null;
 }
 async function check() {
   if (live.next || document.hidden) return;
-  try { const v = await read(); if (!v) { if (!live.build) clearInterval(timer); return; } if (v.build === live.build) return; live.next = v; show(); tick = setInterval(show, 1000); } catch { /* hors ligne */ }
+  try { const v = await read(); if (!v) { if (!live.build) clearInterval(timer); return; } if (v.build === live.build || v.build === live.skip) return; live.next = v; show(); tick = setInterval(show, 1000); } catch { /* hors ligne */ }
 }
 (async () => {
   let v; try { v = await read(); } catch { v = undefined; } if (v === null) return;

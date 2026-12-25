@@ -105,15 +105,15 @@ export class Battle {
     const u = this.towers.filter((o) => o !== tw && !o.stolen && far(o) <= TALK && TALKS[key(o)] && !this.said.has(key(o))).sort((a, b) => far(a) - far(b))[0]; if (!u) return;
     this.said.add(key(u)); this.emit('talk', { a: tw, b: u, lines: TALKS[key(u)] });
   }
-  upgrade(tw) { const c = rankCost(tw); if (tw.rank >= RANK_MAX || this.mana < c) return false; this.mana -= c; tw.spent += c; tw.rank++; this.ranked = (this.ranked || 0) + 1; if (tw.s.late?.rank === tw.rank) this.status(tw, tw.s.late.say); this.emit('rank', { x: tw.x, y: tw.y, type: tw.s.type }); return true; }
+  upgrade(tw) { const c = rankCost(tw); if (tw.rank >= RANK_MAX || tw.frozen || this.mana < c) return false; this.mana -= c; tw.spent += c; tw.rank++; this.ranked = (this.ranked || 0) + 1; if (tw.s.late?.rank === tw.rank) this.status(tw, tw.s.late.say); this.emit('rank', { x: tw.x, y: tw.y, type: tw.s.type }); return true; }
   // gestion des unités : l'amélioration la moins chère d'abord. Un héros en `auto` s'améliore dès qu'il y a assez d'Éclats, sauf pendant qu'on en pose un (`wait`)
-  cheapest(auto) { return this.towers.filter((t) => t.rank < RANK_MAX && (!auto || t.auto)).sort((a, b) => rankCost(a) - rankCost(b) || a.rank - b.rank)[0] || null; }
+  cheapest(auto) { return this.towers.filter((t) => t.rank < RANK_MAX && !t.frozen && (!auto || t.auto)).sort((a, b) => rankCost(a) - rankCost(b) || a.rank - b.rank)[0] || null; }
   upgradeAll() { let n = 0; for (let t = this.cheapest(); t && this.upgrade(t); t = this.cheapest()) n++; return n; }
   recall(tw) { this.towers = this.towers.filter((t) => t !== tw); this.mana += Math.round(tw.spent * 0.7); this.emit('recall', { x: tw.x, y: tw.y, type: tw.s.type }); }
   callWave() { if (this.wave < this.waves.length - 1 && !this.q.length) { this.mana += Math.round(Math.min(this.rest, 8) * 2); this.rest = 0; } }
   rangeOf(tw, rank = tw.rank) { const lit = this.o.event !== 'eclipse' || tw.s.nightEye || tw.s.immune || Math.hypot(tw.x - this.me.x, tw.y - this.me.y) < 3.6; return tw.s.range * (1 + this.mods.range) * (1 + 0.07 * (rank - 1)) * (lit ? 1 : 0.6) * (tw.wide > 0 ? 1.2 : 1); }
   dmgOf(tw, rank = tw.rank) { return tw.s.dmg * (1 + this.mods.dmg) * (1 + 0.65 * (rank - 1)) * (1 + tw.bless); }
-  incomeOf(tw, rank = tw.rank) { return Math.round(tw.s.income * (1 + 0.55 * (rank - 1))); }
+  incomeOf(tw, rank = tw.rank) { return tw.s.income * (1 + 0.55 * (rank - 1)); }
   blessOf(tw, rank = tw.rank) { return tw.s.bless * rank; }
   kindOf(tw, rank = tw.rank) { return tw.s.late && rank >= tw.s.late.rank ? tw.s.late.kind : tw.s.kind; }
   arcOf(tw, rank = tw.rank) { return (tw.s.late && rank >= tw.s.late.rank && tw.s.late.arc) || tw.s.arc; }
@@ -253,7 +253,8 @@ export class Battle {
     if (!c.back) for (const g of [...this.foes]) if (g.hp > 0 && !c.seen.has(g) && Math.hypot(g.x - c.x, g.y - c.y) < 0.95) { c.seen.add(g); this.strike(t, g, c.dmg, c.crit); }
     if (q > st) return; if (c.back) { t.dash = null; t.cd = 0.3; } else { this.emit('crash', { x: c.x, y: c.y }); c.back = true; c.wait = 0.22; }
   }
-  gain(t) { const v = this.incomeOf(t); this.mana += v; t.earned += v; this.tally[t.s.id].gold += v; t.act = 0.28; this.emit('coin', { x: t.x, y: t.y, v }); }
+  gain(t) { t.rest = (t.rest || 0) + this.incomeOf(t); const v = Math.floor(t.rest + 1e-6); t.rest -= v; // on verse des Éclats entiers, le reste attend le gain suivant
+    this.mana += v; t.earned += v; this.tally[t.s.id].gold += v; t.act = 0.28; this.emit('coin', { x: t.x, y: t.y, v }); }
   step(dt) {
     if (this.done) return; this.t += dt; this.mana += dt * 3.2;
     // vagues

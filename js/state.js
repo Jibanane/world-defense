@@ -45,11 +45,12 @@ export function stats(h, { grip = false } = {}) {
   const off = Object.fromEntries((b.passives || []).filter((p) => h.form < p[2]).flatMap((p) => p.slice(3)).map((k) => [k, 0])); // passifs pas encore débloqués par l'évolution
   // Azimut : l'attaque dépend de la forme, et change en combat à la 2e
   const own = b.par?.[h.form] || {}, kind = own.kind || b.kinds?.[h.form] || b.kind, late = own.late || (b.gallop && h.form === 1 ? { rank: b.gallop, kind: b.kind, rush: b.rush, say: 'gallop', gift: 'débloque le Galop' } : null);
+  const luck = (k) => 1 + D.NUDGE[grade(h.pot[k])], farm = kind === 'farm';
   return { ...b, ...off, kind, late, ...(b.spot && { spot: b.spot[h.form] }), actives: (b.actives || []).filter((a) => h.form >= a.form), id: h.id, key: h.key, form: h.form, trait: h.trait, max: t.solo ? 1 : b.max || 3, name: b.names[h.form],
     dmg: b.dmg * (own.force || 1) * (1 + 0.08 * (h.lvl - 1)) * D.FORM_MUL[h.form] * (0.85 + 0.3 * h.pot[0]) * (1 + (t.dmg || 0) + eq('dmg')) * (grip && !t.immune ? 0.6 : 1),
-    rate: b.rate * (own.pace || 1) * (0.9 + 0.2 * h.pot[1]) * (1 + (t.rate || 0) + eq('rate')), range: b.range * (own.reach || 1) * (0.95 + 0.1 * h.pot[2]) * (1 + 0.05 * h.form) * (1 + (t.range || 0) + eq('range')),
+    rate: b.rate * (own.pace || 1) * (farm ? luck(1) : 0.9 + 0.2 * h.pot[1]) * (1 + (t.rate || 0) + eq('rate')), range: b.range * (own.reach || 1) * (0.95 + 0.1 * h.pot[2]) * (1 + 0.05 * h.form) * (1 + (t.range || 0) + eq('range')),
     cost: Math.round(b.cost * (1 + (t.cost || 0))), crit: (b.crit || 0) + (t.crit || 0) + eq('crit'), boss: t.boss, orb: (t.orb || 0) + (t.gold || 0),
-    income: b.income && b.income * (1 + 0.02 * (h.lvl - 1)) * [1, 1.25, 1.6][h.form] * (0.9 + 0.2 * h.pot[0]) * (1 + (t.gold || 0) + (t.dmg || 0)), immune: t.immune, grip: grip && !t.immune, noFreeze: its.some((i) => i.noFreeze) || !!{ ...b, ...off }.noFreeze, nightEye: its.some((i) => i.nightEye) };
+    income: b.income && b.income * (1 + 0.02 * (h.lvl - 1)) * [1, 1.25, 1.6][h.form] * luck(0) * (1 + (t.gold || 0) + (t.dmg || 0)), immune: t.immune, grip: grip && !t.immune, noFreeze: its.some((i) => i.noFreeze) || !!{ ...b, ...off }.noFreeze, nightEye: its.some((i) => i.nightEye) };
 }
 export const power = (h) => { const s = stats(h); return Math.round(s.dmg * s.rate * (1 + s.crit * 1.2) * (s.arc ? 8 : 6) + s.range * 4 + (s.income || 0) * 8 + (s.kind === 'halo' ? 120 : 0)); };
 export const xpNeed = (h) => 30 + h.lvl * 18 + h.lvl ** 2 * 1.5;
@@ -74,7 +75,7 @@ export function setSlot(id, i) {
   if (team().some((h) => h.key === key && h.id !== old)) return `${D.HEROES[key].names[0]} est déjà dans l'équipe.`; if (old) t[i] = id; else t.push(id); save(); return null;
 }
 // ---------- défis : une façon spéciale de finir un niveau ----------
-// le seul combattant de l'équipe, sans compter les personnages Argent
+// le seul combattant de l'équipe, sans compter les personnages Trésor
 export const alone = () => { const f = team().filter((h) => D.HEROES[h.key].kind !== 'farm'); return f.length === 1 ? f[0] : null; };
 // le défi qui attend au niveau où en est la run. solo : le héros qui a fait seul toute la run ('' si l'équipe a changé)
 export function rushDuel(r = S.rush) {
@@ -85,11 +86,11 @@ export function rushDuel(r = S.rush) {
 export const stageDuel = (n) => { const h = alone(), q = D.DUELS.couronne; return n === D.STAGES && h?.key === q.hero && h.form === q.form && !part('couronne') ? 'couronne' : null; };
 // où en est un défi : ses conditions, dans l'ordre, et s'il est déjà réussi
 export function duelState(k) {
-  const q = D.DUELS[k], L = S.heroes.filter((h) => h.key === q.hero), h = L.find((x) => x.form === q.form), a = alone(), N = D.HEROES[q.hero].names; const list = [[`Avoir ${N[q.form]}`, !!h], ['Personne d\'autre dans l\'équipe, à part des personnages Argent', !!h && a?.key === q.hero && a.form === q.form]];
+  const q = D.DUELS[k], L = S.heroes.filter((h) => h.key === q.hero), h = L.find((x) => x.form === q.form), a = alone(), N = D.HEROES[q.hero].names; const list = [[`Avoir ${N[q.form]}`, !!h], ['Personne d\'autre dans l\'équipe, à part des personnages Trésor', !!h && a?.key === q.hero && a.form === q.form]];
   if (k === 'couronne') list.push(['World Stage 5 ouvert', stageOpen(D.STAGES)]); else { const r = S.rush, broken = !!r && r.solo != null && r.solo !== q.hero; list.push([r ? `Run en cours : niveau ${r.level}${broken ? ', mais d\'autres héros y ont combattu' : ''}` : 'Une run à commencer', !broken && (!r || k !== 'monture' || r.level <= 10)]); if (k === 'rotation' && r) list.push(['Pas de World Event en cours', !r.event]); }
   const prize = Object.keys(D.PATHS[q.hero][q.form].part || {})[0]; return { hero: h, list, prize, done: !h && L.some((x) => x.form > q.form), won: !!prize && part(prize) > 0 };
 }
-// compose l'équipe d'un défi (les personnages Argent restent), et la remet comme avant
+// compose l'équipe d'un défi (les personnages Trésor restent), et la remet comme avant
 export function duelTeam(k) { const { hero: h } = duelState(k), q = D.DUELS[k]; if (!h) return false; const a = alone(); if (a?.key === q.hero && a.form === q.form) return true; S.oldTeam = [...S.team]; S.team = [h.id, ...team().filter((x) => D.HEROES[x.key].kind === 'farm').map((x) => x.id)]; save(); return true; }
 export function restoreTeam() { const t = (S.oldTeam || []).filter(hero); if (t.length) S.team = t; S.oldTeam = null; save(); }
 // où trouver un matériau : [lieu, ce qu'il donne, chance, destination]. mat : un artéfact, un type (essences), 'core' ou 'gold'
@@ -104,7 +105,7 @@ export function sources(mat) {
   if (mat === 'gold') return [[`World Stage ${far} : ${W.stages[far - 1].name}`, `+${35 + STAGE[far - 1].lvl * 9}`, '100 %', ws(far)], ['World Rush, de plus en plus en montant', `+${35 + (S.rush?.level || 1) * 9}`, '100 %', { to: 'rush' }], ['Vendre des héros', 'selon la rareté', '100 %', { to: 'team' }]];
   const T = D.TYPES[mat].name, ev = D.LIVE.map((k) => D.EVENTS[k]).find((e) => e.type === mat); return [[`World Stage ${far}, avec un héros ${T}`, far === D.STAGES ? '+4' : '+2', '100 %', ws(far)], [`World Rush, avec un héros ${T}`, '1 ou 2', 'Un type au hasard dans l\'équipe', { to: 'rush' }], ev && [`World Rush : battre ${D.ENEMIES[ev.boss].name}`, '+8', '100 %', { to: 'rush' }]].filter(Boolean);
 }
-// Narwenn du Lac Pris finit la partie 1 seule (les personnages Argent sont permis) : un poisson gelé vient au pied de la montagne, et y reste jusqu'à ce qu'on le prenne
+// Narwenn du Lac Pris finit la partie 1 seule (les personnages Trésor sont permis) : un poisson gelé vient au pied de la montagne, et y reste jusqu'à ce qu'on le prenne
 const lure = (n) => { const h = alone(); if (n === 1 && h?.key === 'narwenn' && h.form === 1 && !part('poisson') && !S.pond) { S.pond = 1; S.fishNo = Math.floor(R() * 5); } };
 export function fish() { if (!S.pond) return false; S.pond = 0; S.parts.poisson = part('poisson') + 1; save(); return true; }
 export const fisher = () => (team().some((h) => h.key === 'narwenn' && h.form === 1) ? D.FISHER[S.pond ? 'pond' : part('poisson') ? 'have' : 'hint'] : null); // ce que dit le vieux pêcheur, ou null s'il reste chez lui

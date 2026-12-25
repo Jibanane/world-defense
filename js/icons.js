@@ -56,7 +56,7 @@ export const ICONS = {
   t_elu: M({ y: '#ffd84a', o: '#d98e1c', p: '#ff5d8f', w: '#fff6c9', b: '#4aa8f0', g: '#62c46a' }, ['......y', '.y...yy', '.yy..yp', '.yyyyyw', '.oooooo', '...bbbb', '..bbggb', '..bgggb', '..bbggg', '...bbbg', '....bbb']),
   note: F({ v: '#ff9abf', w: '#ffe3ee' }, ['...vvvvvvv', '...vwwwwwv', '...v.....v', '...v.....v', '...v.....v', '.vvv...vvv', 'vwvv..vwvv', 'vvvv..vvvv', '.vv....vv.']),
   noteoff: F({ v: '#7c88a6', w: '#9aa6c4', r: '#ef4444' }, ['r..vvvvvvv', '.r.vwwwwwv', '..rv.....v', '...r.....v', '...vr....v', '.vvv.r.vvv', 'vwvv..rwvv', 'vvvv..vrvv', '.vv....vr.']),
-  open: M({ g: '#8fa3bf', y: '#7d7a98', k: '#2a1a10' }, ['...ggg', '..gg..', '......', 'yyyyyy', 'yyyyyk', 'yyyyyk', 'yyyyyy']),
+  open: F({ g: '#c3cfe2', s: '#8fa3bf', h: '#b3afd0', y: '#8b87ab', d: '#5f5b80', k: '#1d1838' }, ['...ggggg...', '..gg...gs..', '..g.....s..', '..g........', '..g........', '.hhhhhhhhh.', 'hyyyyyyyyyd', 'hyyykkkyyyd', 'hyyykkkyyyd', 'hyyyykyyyyd', 'hyyyykyyyyd', '.ddddddddd.']),
   eye: M({ v: '#c79bff', w: '#ffffff', k: '#2a1450' }, ['...vvv', '.vvwww', 'vwwwvv', 'vwwvkk', 'vwwwvv', '.vvwww', '...vvv']),
   // monnaies
   gold: M({ y: '#ffcf40', o: '#c9801c', w: '#fff3b8', k: '#5a3000' }, ['...yyyy', '..ywwww', '.ywyyyy', 'ywyyyyy', 'yyykyyy', 'yyykyyy', 'yyyyyyy', 'oykyyyy', 'oyykkkk', '.oyyyyy', '..ooooo']),
@@ -84,7 +84,7 @@ export const ICONS = {
   sound: F({ a: '#dfe8f5', y: '#ffd76a' }, ['....a...y..', '...aa.y..y.', 'aaaaa..y.y.', 'aaaaa..y.y.', 'aaaaa..y.y.', '...aa.y..y.', '....a...y..']),
   mute: F({ a: '#7c88a6', r: '#ef4444' }, ['....a......', '...aa.r..r.', 'aaaaa..rr..', 'aaaaa..rr..', 'aaaaa.r..r.', '...aa......', '....a......']),
   help: M({ y: '#ffd76a' }, ['..yyy', '.yyyy', '.yy..', '....y', '....y', '.....', '....y']),
-  lock: M({ g: '#8fa3bf', y: '#d9a441', k: '#2a1a10' }, ['...ggg', '..gg..', '..g...', 'yyyyyy', 'yyyyyk', 'yyyyyk', 'yyyyyy']),
+  lock: F({ g: '#e6edf8', s: '#a9b8d0', h: '#ffe58a', y: '#f0b429', d: '#a86a16', k: '#2a1a10' }, ['...ggggg...', '..gg...gs..', '..g.....s..', '..g.....s..', '.hhhhhhhhh.', 'hyyyyyyyyyd', 'hyyykkkyyyd', 'hyyykkkyyyd', 'hyyyykyyyyd', 'hyyyykyyyyd', '.ddddddddd.']),
   star: M({ y: '#ffd84a', o: '#d98e1c' }, ['.....y', '.....y', '....yy', 'yyyyyy', '.yyyyy', '..yyyy', '..yyyo', '.yyo..', '.o....']),
   hand: F({ w: '#ffffff', a: '#c9d3ea', r: '#e0442e' }, ['rr...www....', 'rrwwwwwwwww.', 'rrwwwwwwwwww', 'rrwwwww.....', 'rrwwwwww....', 'rraaaa......']),
   check: F({ g: '#7ee06a' }, ['........g', '.......gg', 'g.....gg.', 'gg...gg..', '.gg.gg...', '..ggg....', '...g.....']),

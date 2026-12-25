@@ -25,12 +25,11 @@ export function createTuto({ S, save, screen, go, modal, battle, view, touch, sf
     { at: 'summon', el: '.ban .gauges', title: 'Les garanties', text: 'Pas de chance ? Quand une jauge est pleine, le héros à l\'honneur est à toi.' },
     { at: 'summon', el: '#nav [data-a=team]', title: 'Équipe', text: `${tap} «\u00a0Équipe\u00a0» pour choisir qui se bat.`, done: on('team'), next: () => go('team') },
     { at: 'team', el: '.slots', title: 'Tes cinq places', text: `Seuls ces héros viennent en combat. ${touch ? 'Garde le doigt sur un héros de la réserve, puis glisse-le' : 'Glisse un héros de la réserve'} sur une place pour l'ajouter.` },
-    { at: 'team', el: '#nav [data-a=upgrade]', title: 'Upgrade', text: `${tap} «\u00a0Upgrade\u00a0» pour rendre tes héros plus forts.`, done: on('upgrade'), next: () => go('upgrade') },
-    { at: 'upgrade', el: '.cols > .box .grid .hc', title: 'Choisis un héros', text: `${tap} ce héros pour ouvrir sa fiche.`, enter: () => { picked = false; }, done: () => picked, next: () => { picked = true; } },
-    { at: 'upgrade', el: '.up2 [data-a=train], .up2 [data-a=evolve]', title: 'Monter de niveau', text: 'Avec de l\'or, ton héros gagne des niveaux et ses stats montent.' },
-    { at: 'upgrade', el: '.up2 .forms', title: 'Les évolutions', text: 'Chaque héros a trois formes. Au niveau maximum, il peut évoluer : il change d\'apparence et gagne des pouvoirs. Certains évoluent à leur façon, lis bien leur fiche.' },
-    { at: 'upgrade', el: '.up2 [data-a=rstat]', title: 'Les rerolls', text: 'Un dé relance les stats, notées de D à S. Juste en dessous, un cristal de trait donne un bonus spécial à ton héros.' },
-    { at: 'upgrade', el: '#nav [data-a=defis]', title: 'Quêtes', text: `${tap} «\u00a0Quêtes\u00a0» pour gagner des gemmes.`, done: on('defis'), next: () => go('defis') },
+    { at: 'team', el: '.slots .hc[data-id]', title: 'Choisis un héros', text: `${tap} ce héros pour ouvrir sa fiche.`, enter: () => { picked = false; }, done: () => picked, next: () => { picked = true; } },
+    { at: 'team', el: '.up2 [data-a=train], .up2 [data-a=evolve]', title: 'Monter de niveau', text: 'Avec de l\'or, ton héros gagne des niveaux et ses stats montent.' },
+    { at: 'team', el: '.up2 .forms', title: 'Les évolutions', text: 'Chaque héros a trois formes. Au niveau maximum, il peut évoluer : il change d\'apparence et gagne des pouvoirs. Certains évoluent à leur façon, lis bien leur fiche.' },
+    { at: 'team', el: '.up2 [data-a=rstat]', title: 'Les rerolls', text: 'Un dé relance les stats, notées de D à S. Juste en dessous, un cristal de trait donne un bonus spécial à ton héros.' },
+    { at: 'team', el: '#nav [data-a=defis]', title: 'Quêtes', text: `${tap} «\u00a0Quêtes\u00a0» pour gagner des gemmes.`, done: on('defis'), next: () => go('defis') },
     { at: 'defis', el: '.dq', title: 'Les quêtes du jour', text: 'Trois quêtes par jour, avec des gemmes. Quand les trois sont finies, tu ouvres le Coffre du jour.' },
     { at: 'defis', el: '.qtabs [data-a=dduel]', title: 'Les défis', text: 'Des combats spéciaux, pour faire évoluer certains héros. Garde-les pour plus tard.' },
     { at: 'defis', title: 'Et maintenant, un combat !', text: 'On joue la première partie de l\'Histoire ensemble ?', yes: 'Combattre', no: 'Plus tard' },
@@ -79,7 +78,7 @@ export function createTuto({ S, save, screen, go, modal, battle, view, touch, sf
     if (!S0 || modal() || S0.live) return; const el = typeof S0.el === 'string' && (S0.done || S0.free) ? S0.el.split(', ').map($).filter(Boolean) : [], L = [...box.querySelectorAll('button'), ...el.map((q) => q.closest('button') || q)];
     if (e.key === 'Tab') { L[(L.indexOf(document.activeElement) + (e.shiftKey ? L.length - 1 : 1) + L.length) % L.length]?.focus({ preventScroll: true }); e.preventDefault(); e.stopPropagation(); } else if (!(['Enter', ' '].includes(e.key) && L.includes(document.activeElement))) { e.preventDefault(); e.stopPropagation(); }
   };
-  const watch = (e) => { if (e.target.closest?.('.grid .hc') && S0?.at === 'upgrade') setTimeout(() => { picked = true; }, 60); };
+  const watch = (e) => { if (e.target.closest?.('.slots .hc, .grid .hc') && S0?.at === 'team') setTimeout(() => { picked = true; }, 60); };
   function open() {
     if (box) return; i = -1; picked = false; box = document.createElement('div'); box.id = 'tuto'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Tutoriel'); box.innerHTML = '<i class="tu-v"></i><i class="tu-v"></i><i class="tu-v"></i><i class="tu-v"></i><i class="tu-h"></i><i class="tu-r"></i><div class="tu-say panel" tabindex="-1" aria-live="polite"></div>';
     box.addEventListener('click', (e) => { const k = e.target.closest('[data-tu]')?.dataset.tu; if (!k) return; music(); if (k !== 'next') { sfx.back(); return stop(); } sfx.page(); const s = S0; if (missing && s.done) s.next?.(); nextStep(); });

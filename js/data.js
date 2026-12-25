@@ -68,7 +68,9 @@ export const passivesOf = (b) => { const P = [...(b.passives || [])], p = (n) =>
 // ce qui s'écrit au-dessus des têtes : [texte, couleur]
 export const STATUS = { slow: ['Ralenti', '#8fdcff'], burn: ['Brûlé', '#ff9d4a'], root: ['Enraciné', '#a5dd4c'], shock: ['Étourdi', '#ffe04a'], iced: ['Figé', '#d6f3ff'], bless: ['Béni', '#ffd84a'], numb: ['Engourdi', '#b98aff'], light: ['Purifié : SPA', '#fff3b8'], wide: ['RNG +20 %', '#ffd84a'], gallop: ['Galop !', '#ff9d4a'], buff: ['Accéléré', '#c8f06a'], elan: ['Élan', '#ff9d4a'], thaw: ['Libéré', '#ffffff'], held: ['Bloqué', '#bfe6ff'], brand: ['Fragile', '#ff8fb3'], frost: ['Gelé', '#d6f3ff'], glace: ['Glacé', '#d6f3ff'], cone: ['Cône de glace !', '#8fdcff'], full: ['Tout autour !', '#8fdcff'], fish: ['Poisson prêt', '#7ff0ff'], broken: ['Brisé !', '#ffffff'], spun: ['Vitesse ×3', '#ffcf40'], twelve: ['Minuit !', '#c9a8ff'] };
 // la zone touchée par chaque attaque : [icône, nom]
-export const zone = (b) => (b.kind === 'farm' ? ['z_farm', 'Argent'] : b.kind === 'halo' ? ['z_ally', 'Soutien'] : b.kind === 'sweep' ? (b.arc >= 180 ? ['z_half', 'Demi-cercle 180°'] : ['z_cone', `Cône ${b.arc}°`]) : b.kind === 'slam' ? ['z_full', 'Tout autour'] : b.kind === 'pierce' ? ['z_line', 'Ligne'] : b.kind === 'lance' ? ['z_line', 'Grande ligne'] : b.kind === 'hook' && b.spot > 0 ? ['z_big', 'Grand point'] : ['z_point', 'Point']);
+// un personnage Trésor : chaque niveau de potentiel au-dessus de D donne un tout petit plus, sur le GAIN et sur la SPA
+export const NUDGE = { D: 0, C: 0.01, B: 0.02, A: 0.03, S: 0.05 };
+export const zone = (b) => (b.kind === 'farm' ? ['z_farm', 'Trésor'] : b.kind === 'halo' ? ['z_ally', 'Soutien'] : b.kind === 'sweep' ? (b.arc >= 180 ? ['z_half', 'Demi-cercle 180°'] : ['z_cone', `Cône ${b.arc}°`]) : b.kind === 'slam' ? ['z_full', 'Tout autour'] : b.kind === 'pierce' ? ['z_line', 'Ligne'] : b.kind === 'lance' ? ['z_line', 'Grande ligne'] : b.kind === 'hook' && b.spot > 0 ? ['z_big', 'Grand point'] : ['z_point', 'Point']);
 export const FORM_CAP = [10, 20, 40];
 export const FORM_MUL = [1, 1.5, 2.3];
 export const EVOLVE = [{ core: 3, ess: 6, gold: 250 }, { core: 10, ess: 18, gold: 1200 }]; // core : Noyaux du Monde, gagnés dans les World Stages
@@ -85,7 +87,7 @@ export const PARTS = {
 export const DAILY = [
   { win: { n: 3, gems: 100, ico: 'rush', name: 'Gagne 3 parties', go: 'play' }, story: { n: 2, gems: 100, ico: 'story', name: 'Gagne 2 parties de l\'histoire', go: 'story' }, rush: { n: 3, gems: 100, ico: 'rush', name: 'Gagne 3 niveaux du World Rush', go: 'climb' } },
   { kill: { n: 200, gems: 100, ico: 'skull', name: 'Abats 200 ennemis', go: 'play' }, clean: { n: 1, gems: 100, ico: 'heart', name: 'Gagne une partie sans perdre un cœur', go: 'play' }, mix: { n: 2, gems: 100, ico: 'team', name: 'Gagne 2 parties avec 3 types de héros', go: 'team' }, orb: { n: 100, gems: 100, ico: 'shard', name: 'Ramasse 100 Éclats au sol', go: 'play' } },
-  { summon: { n: 1, gems: 100, ico: 'summon', name: 'Invoque un héros', go: 'summon' }, train: { n: 3, gems: 100, ico: 'upgrade', name: 'Gagne 3 niveaux dans Upgrade', go: 'upgrade' }, rank: { n: 15, gems: 100, ico: 'star', name: 'Améliore tes héros 15 fois en combat', go: 'play' } },
+  { summon: { n: 1, gems: 100, ico: 'summon', name: 'Invoque un héros', go: 'summon' }, train: { n: 3, gems: 100, ico: 'upgrade', name: 'Gagne 3 niveaux dans la page Équipe', go: 'team' }, rank: { n: 15, gems: 100, ico: 'star', name: 'Améliore tes héros 15 fois en combat', go: 'play' } },
 ];
 export const DAILY_BONUS = { gems: 500, gold: 500, dice: 5, crystals: 5, cubes: 2 };
 // Gemmes d'une victoire, doublées la première fois. mini : Vieux Roc et les boss de défi. boss : Hivernale, Astreval. Les World Stages en donnent `stage` de plus
@@ -106,13 +108,13 @@ export const PATHS = {
   minuit: [{ part: { sceau: 1 }, ess: 6, gold: 250 }, { part: { sceau: 2 }, ess: 18, gold: 1200 }],
   hivernelle: [{ part: { cristal: 20 }, with: ['isarn', 'narwenn'], ess: 6, gold: 250 }, { duel: 'couronne', part: { couronne: 1 }, ess: 18, gold: 1200 }],
 };
-// Les défis : une façon spéciale de finir un niveau. hero et form : qui peut le tenter, seul dans l'équipe avec des personnages Argent
+// Les défis : une façon spéciale de finir un niveau. hero et form : qui peut le tenter, seul dans l'équipe avec des personnages Trésor
 export const DUELS = {
-  monture: { hero: 'azimut', form: 0, boss: 'monture', name: 'La monture d\'Azimut', color: '#ffb35a', how: 'Atteins le niveau 10 du World Rush avec Azimut seul dans l\'équipe (les personnages Argent sont permis), puis bats le bouquetin qui t\'attend.', win: 'Il évolue tout de suite, sans condition de niveau.',
+  monture: { hero: 'azimut', form: 0, boss: 'monture', name: 'La monture d\'Azimut', color: '#ffb35a', how: 'Atteins le niveau 10 du World Rush avec Azimut seul dans l\'équipe (les personnages Trésor sont permis), puis bats le bouquetin qui t\'attend.', win: 'Il évolue tout de suite, sans condition de niveau.',
     intro: 'Un bouquetin sauvage barre le sentier. Il n\'a jamais laissé personne monter sur son dos.', bossText: 'Il se cabre, puis il charge. Bats-le avant qu\'il ne passe ta porte, et il suivra Azimut.' },
   rotation: { hero: 'azimut', form: 1, boss: 'rotation', theme: 'desert', name: 'Le Désert qui tourne', color: '#ffcf40', from: 20, every: 5, how: 'Passe le niveau 20 du World Rush avec Azimut seul dans l\'équipe depuis le départ, sans World Event en cours. Le désert s\'ouvre, et le Maître de la Rotation t\'y attend.', win: 'Il lâche une Boule en métal.',
     intro: 'Le sentier s\'efface dans le sable. Au loin, quelqu\'un fait tourner des boules de métal, et il t\'a vu.', hazard: 'Le Maître lance des boules au sol. Les ennemis proches d\'une boule avancent 3 fois plus vite. Tiens-toi dessus : 3 coups de lanterne la font sauter.', bossText: 'Il descend à la dernière vague. Ne le laisse pas passer ta porte.' },
-  couronne: { hero: 'hivernelle', form: 1, boss: 'hivernale', name: 'Les deux Reines', color: '#7dd3fc', how: 'Réussis le World Stage 5 avec Hivernelle seule dans l\'équipe (les personnages Argent sont permis).', win: 'Ramasse la couronne que la Reine laisse tomber.' },
+  couronne: { hero: 'hivernelle', form: 1, boss: 'hivernale', name: 'Les deux Reines', color: '#7dd3fc', how: 'Réussis le World Stage 5 avec Hivernelle seule dans l\'équipe (les personnages Trésor sont permis).', win: 'Ramasse la couronne que la Reine laisse tomber.' },
 };
 
 export const SUMMON_TRAIT = 0.01; // la chance qu'un héros arrive avec un trait ; lequel, ce sont les poids w qui le disent
