@@ -328,3 +328,4 @@ html { overflow: hidden; } .hc { -webkit-touch-callout: none; } .page, .page > .
 .crew .hc .lk { top: auto; right: auto; left: 7px; top: 48px; }
 .twosaves { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 6px; } .twosaves button { display: grid; gap: 4px; padding: 14px; text-align: left; justify-items: start; align-content: start; } .twosaves b { font-size: 1.25em; font-weight: 400; } .twosaves small { opacity: .75; margin-bottom: 6px; }
 .nums em { font-style: normal; font-size: 18px; line-height: 1.1; color: #ffcf40; } .nums div:has(em) .ic { grid-row: 1/4; }
+.tools button { position: relative; } .tools button u { position: absolute; left: 9px; top: 5px; text-decoration: none; font-size: 17px; line-height: 1; color: #ffffffa0; }
