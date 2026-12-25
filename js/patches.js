@@ -6,7 +6,7 @@
 //   Retouche trop petite : réécrire la phrase concernée, sans nouvelle ligne.
 // stars : les vedettes debout sur la crête. { hero, form }, { foe } ou { ico }, puis name et text.
 export const PATCHES = [
-  { version: '0.11.1', date: '25 décembre 2026', name: 'Tout sur une page', theme: { sky: ['#241a4a', '#b06a8c'], land: '#8fbf6a', shade: '#4a5a4a', color: '#ffcf40' },
+  { version: '0.11.2', date: '25 décembre 2026', name: 'Tout sur une page', theme: { sky: ['#241a4a', '#b06a8c'], land: '#8fbf6a', shade: '#4a5a4a', color: '#ffcf40' },
     stars: [
       { ico: 'team', color: '#8fdcff', name: 'La page Équipe', text: 'Niveaux, évolutions, stats et traits sont maintenant sur la fiche du héros.' },
       { ico: 'summon', color: '#e07ad0', name: 'Invocation', text: 'Un seul bouton : clique pendant l\'animation pour tout voir, puis continue.' },
@@ -25,7 +25,7 @@ export const PATCHES = [
     ], fixes: [
       { in: '0.10.21', text: 'La fenêtre « Nouvelle version » ne revient plus en boucle.' },
       { in: '0.10.21', text: 'Une carte ou un bouton ne saute plus sans arrêt quand la souris est posée sur son bord.' },
-    ], small: [{ version: '0.11.1', items: ['Le 25 décembre, de 16h à 17h heure de Paris, Azimut est à l\'honneur de la bannière. Les chances ne changent pas.'] }] },
+    ], small: [{ version: '0.11.2', items: ['Sur les cartes de la page Équipe, le niveau est encadré, avec les lettres de DMG, SPA et RNG dessous.'] }, { version: '0.11.1', items: ['Le 25 décembre, de 16h à 17h heure de Paris, Azimut est à l\'honneur de la bannière. Les chances ne changent pas.'] }] },
   { version: '0.10.21', date: '24 décembre 2026', name: 'Le Vaste Monde', theme: { sky: ['#1b2a5c', '#6a7fd0'], land: '#9fd07a', shade: '#4d6b4a', color: '#8fdcff' },
     stars: [
       { hero: 'isarn', form: 2, color: '#8fdcff', name: 'Le moment venu', text: 'Quand un héros évolue, une petite scène lui est consacrée, avec sa musique.' },
