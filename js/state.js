@@ -18,7 +18,7 @@ export function fresh() {
 const read = (k) => { try { const j = JSON.parse(localStorage.getItem(k)); return j?.v === 1 ? j : null; } catch { return null; } }; // première visite, ou stockage indisponible
 // une sauvegarde d'avant la 0.3 comptait 8 World Stages
 // avant la 0.9.3, un dé relançait aussi les traits : autant de cristaux de trait que de dés gardés
-function adopt(j) { fresh(); if (!j) return; S = { ...S, ...j, seals: { ...S.seals, ...j.seals } }; if (!j.gearv) regear(); for (const h of S.heroes) if (h.trait && !D.TRAITS[h.trait]) h.trait = 'chasseur'; S.candles = S.candles.filter((k) => D.CANDLES[k]); if (!D.CANDLES[S.candle]) S.candle = null; /* un trait ou une bougie que cette version ne connaît pas */ if (j.crystals == null) S.crystals = Math.max(3, j.dice || 0); if (!j.wsv) { S.wsv = 2; S.ws = (j.ws || 0) >= 8 ? D.STAGES : Math.floor(((j.ws || 0) * D.STAGES) / 8); } const r = S.rush; if (r?.mods) { const ok = (k) => D.MODS[k]; r.mods = r.mods.filter(ok); if (r.offerMods && !r.offerMods.every(ok)) dealMods(r); } if (r?.event && !testing && !D.LIVE.includes(r.event.type)) { r.event = null; r.calm = 0; } }
+function adopt(j) { fresh(); if (!j) return; S = { ...S, ...j, seals: { ...S.seals, ...j.seals } }; if (!j.gearv) regear(); for (const h of S.heroes) if (h.trait && !D.TRAITS[h.trait]) h.trait = 'chasseur'; S.candles = S.candles.filter((k) => D.CANDLES[k]); if (!D.CANDLES[S.candle]) S.candle = null; /* un trait ou une bougie que cette version ne connaît pas */ if (j.crystals == null) S.crystals = Math.max(3, j.dice || 0); if (!j.wsv) { S.wsv = 2; S.ws = (j.ws || 0) >= 8 ? D.STAGES : Math.floor(((j.ws || 0) * D.STAGES) / 8); } const r = S.rush; if (r?.mods) { const ok = (k) => D.MODS[k]; r.mods = r.mods.filter(ok); if (r.offerMods && !r.offerMods.every(ok)) dealMods(r); } if (r?.event && !testing && !D.LIVE.includes(r.event.type)) { r.event = null; r.calm = 0; } if (r && (r.event || r.omen) && questing(r)) hush(r); /* un World Event venu par erreur pendant une quête d'Azimut : la run reprend sans lui */ }
 // avant la 1.0, l'équipement avait d'autres emplacements : chaque objet gardé devient une pièce de la même rareté
 function regear() { S.gearv = 2; for (const h of S.heroes) h.eq = {}; S.items = S.items.map((it) => makeItem({ arme: 'tete', armure: 'torse', relique: 'bottes' }[it.slot] || 'tete', D.ITEM_PRICE[it.rar] ? it.rar : 'legendaire', it.noFreeze ? 'givre' : 'sentier', it.id)); }
 const mode = (v) => { try { if (v == null) return localStorage.getItem(MODE); localStorage.setItem(MODE, v); } catch { return null; } };
@@ -263,10 +263,13 @@ export function rushBattle() {
 }
 // le chemin du deuxième défi d'Azimut : il est seul depuis le départ, et il lui manque la Boule en métal
 const lonely = (r) => { const h = alone(); return h?.key === 'azimut' && h.form === D.DUELS.rotation.form && (r.solo == null || r.solo === h.key) && !part('boule'); };
+// une quête d'Azimut est en route, la première (jusqu'au niveau 10) ou la deuxième : aucun World Event ne vient, ni maintenant ni au sommet
+const questing = (r) => !!r && (onTrail(r) || rushDuel(r) === 'monture' || lonely(r));
+const hush = (r) => { r.event = null; r.omen = null; r.calm = 0; };
 // perdre un niveau ramène au dernier village, sans sa soupe. lock : le niveau perdu, rien n'est gagné avant lui. Rien si aucun village n'est derrière soi
 function fall(r) {
   const at = Math.floor((r.level - 1) / D.VILLAGE_EVERY) * D.VILLAGE_EVERY + 1; if (at === 1 || !r) return 0; const ev = r.event, first = ev && r.level - ev.game; r.lock = Math.max(r.lock || 0, r.level);
-  if (ev && at >= first) { ev.game = at - first; ev.iced = ev.iced.slice(0, ev.game > 2 ? 1 : 0); ev.pick = null; } else { r.event = null; r.calm = 0; } if (lonely(r)) { r.event = null; r.duelFrom = 0; } /* seul, la Reine est imbattable ; et le Maître attend au même endroit */ r.omen = D.placeOf(at) === D.LAST - 1 ? 'givre' : null; r.offerMods = null;
+  if (ev && at >= first) { ev.game = at - first; ev.iced = ev.iced.slice(0, ev.game > 2 ? 1 : 0); ev.pick = null; } else { r.event = null; r.calm = 0; } const quest = questing({ ...r, level: at }); if (quest) { r.event = null; r.duelFrom = 0; } /* seul, la Reine est imbattable ; et le Maître attend au même endroit */ r.omen = !quest && D.placeOf(at) === D.LAST - 1 ? 'givre' : null; r.offerMods = null;
   r.level = at; r.village = true; r.offerBoons = null; return at;
 }
 // une quête d'Azimut est en cours : pas de choix, on revient au village
@@ -289,12 +292,12 @@ export function rushResult(b) {
   if ((r.level - 1) % D.VILLAGE_EVERY === 0) { r.village = true; r.offerBoons = shuffle(Object.keys(D.BOONS)).slice(0, 3); }
   if ((r.level - 1) % D.VILLAGE_EVERY === 2 && r.level - (r.from || 1) >= D.VILLAGE_EVERY && r.level > (r.lock || 0)) dealMods(r);
   // sous le sommet, la dernière Longue Nuit vient toujours : aucun autre event ne commence s'il risque de la croiser
-  const p = D.placeOf(r.level); if (!r.event && p === D.LAST - 1) r.omen = 'givre'; else if (p === D.LAST) { r.omen = null; r.event ||= begin('givre'); if (r.event.type === 'givre' && !r.event.game) r.event.last = true; }
-  else if (!r.event && !r.omen && r.level > 6 && !lonely(r) && lastFar(p) && r.calm >= 3 && R() < 0.3) { const type = pick(D.LIVE); if (type === 'givre') r.omen = type; /* la brume passe d'abord, l'event vient au niveau suivant */ else { r.event = begin(type); log.eventStart = type; } }
+  const p = D.placeOf(r.level); if (questing(r)) hush(r); else if (!r.event && p === D.LAST - 1) r.omen = 'givre'; else if (p === D.LAST) { r.omen = null; r.event ||= begin('givre'); if (r.event.type === 'givre' && !r.event.game) r.event.last = true; }
+  else if (!r.event && !r.omen && r.level > 6 && lastFar(p) && r.calm >= 3 && R() < 0.3) { const type = pick(D.LIVE); if (type === 'givre') r.omen = type; /* la brume passe d'abord, l'event vient au niveau suivant */ else { r.event = begin(type); log.eventStart = type; } }
   save(); return log;
 }
 const lastFar = (p) => p < D.LAST - 6 || p > D.LAST + 4;
-export const onQuest = () => !!S.rush && lonely(S.rush);
+export const onQuest = () => questing(S.rush);
 export const sealShut = () => !!S.rush && (onQuest() || !lastFar(D.placeOf(S.rush.level))); // trop près de la dernière Longue Nuit, ou en plein défi d'Azimut : les sceaux ne se brisent plus
 export function useSeal(type) { if (!S.rush || S.rush.event || sealShut() || S.seals[type] < 1) return false; S.seals[type]--; S.rush.event = begin(type); S.rush.omen = null; save(); return true; }
 export function takeBoon(k) { const r = S.rush; if (!r?.offerBoons?.includes(k)) return; r.boons.push(k); r.offerBoons = null; save(); }
