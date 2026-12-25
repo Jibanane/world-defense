@@ -187,7 +187,8 @@ export const GEAR_ODDS = { mini: 0.25, frost: 0.4, guard: 1, story: 0.2 };
 // Ennemis : hp et vitesse au niveau 1 ; orb : Éclats lâchés ; hurt : cœurs perdus s'il passe
 export const ENEMIES = {
   galet: { name: 'Galet', type: 'sylve', hp: 34, speed: 1.25, orb: 6, hurt: 1 },
-  cabri: { name: 'Cabri', type: 'foudre', hp: 24, speed: 2.3, orb: 6, hurt: 1 },
+  lievre: { name: 'Lièvre', type: 'foudre', hp: 24, speed: 2.3, orb: 6, hurt: 1 },
+  cabri: { name: 'Cabri', type: 'foudre', hp: 24, speed: 2.3, orb: 6, hurt: 1 }, // seulement pendant la quête d'Azimut, à la place des lièvres
   chauve: { name: 'Chauve-brume', type: 'ombre', hp: 26, speed: 1.8, orb: 6, hurt: 1, fly: true },
   chaman: { name: 'Chaman', type: 'givre', hp: 60, speed: 1.05, orb: 12, hurt: 2, heal: 0.08, numb: 4 },
   golem: { name: 'Golem', type: 'braise', hp: 150, speed: 0.75, orb: 16, hurt: 3 },
@@ -203,7 +204,7 @@ export const ENEMIES = {
 // les bouquetins qui passent avant le niveau 10, tant que la quête d'Azimut tient toujours : des ennemis comme les autres
 export const PASSER = { name: 'Bouquetin', type: 'sylve', hp: 40, speed: 1.7, orb: 6, hurt: 1 };
 const mini = (key, from, name) => ({ ...ENEMIES[key], key, from, name, hp: 340, speed: 0.62, orb: 0, hurt: 3 });
-export const MINIS = [mini('galet', 1, 'Gros Galet'), mini('cabri', 2, 'Grand Cabri'), mini('chauve', 4, 'Chauve-brume géante'), mini('golem', 6, 'Golem ancien')];
+export const MINIS = [mini('galet', 1, 'Gros Galet'), mini('lievre', 2, 'Grand Lièvre'), mini('chauve', 4, 'Chauve-brume géante'), mini('golem', 6, 'Golem ancien')];
 
 // le mini-boss du 3e niveau de la Longue Nuit. En tombant, il gèle un héros de l'équipe pour le reste de l'event. ko : il meurt en scène. k : la taille du dessin
 export const GUARD = { ...ENEMIES.garde, key: 'garde', ko: 1, k: 1.7 };
@@ -211,7 +212,7 @@ export const GUARD = { ...ENEMIES.garde, key: 'garde', ko: 1, k: 1.7 };
 export const MEET = ['Encore cette petite lumière.', 'Tu as fait tomber mon garde. Il tenait ce col depuis cent ans.', 'Ici, même les flammes finissent par dormir.'];
 // la Longue Nuit du World Rush, niveau par niveau : toutes les combien de secondes le froid tombe, et sur combien de héros
 export const FROST = [{ every: 26, n: 1 }, { every: 18, n: 1 }, { every: 13, n: 1 }, { every: 10, n: 2 }, { every: 7, n: 2 }];
-export const LAST_FROST = [{ every: 18, n: 1 }, { every: 16, n: 2 }, { every: 14, n: 2 }, { every: 14, n: 2 }, { every: 12, n: 2 }]; // celle du niveau 45
+export const LAST_FROST = [{ every: 18, n: 1 }, { every: 16, n: 2 }, { every: 14, n: 2 }, { every: 14, n: 2 }, { every: 12, n: 2 }]; // la dernière, du niveau 46 au niveau 50
 export const TORCHES = 5; // dans le World Rush, la Reine en a plus que dans l'histoire
 
 // World Events. Un event = une gêne pendant le combat et un World Boss. S'il a un `grip`, il a aussi une emprise sur les héros et un type demandé en offrande.
@@ -290,8 +291,8 @@ export const PER_MOUNTAIN = 50; // niveaux pour atteindre un sommet
 export const VILLAGE_EVERY = 5;
 export const VILLAGES = ['Brindille', 'Trois-Sapins', 'Gué-Perdu', 'Pierre-Fendue', 'Haut-Perché', 'Vieille-Braise', 'Bec-de-Vent', 'Croûte-Blanche', 'Dernier-Feu', 'Sommet'];
 export const biomeAt = (level) => Math.floor((((level - 1) % PER_MOUNTAIN) / PER_MOUNTAIN) * BIOMES.length); // les mêmes bandes que sur la montagne
-// la dernière Longue Nuit attend toujours au même endroit, juste sous le sommet : la brume au niveau 44, la Reine au niveau 49
-export const LAST = 45;
+// la dernière Longue Nuit attend toujours au même endroit, juste sous le sommet : la brume au niveau 45, la Reine au niveau 50, le sommet
+export const LAST = 46;
 export const placeOf = (level) => ((level - 1) % PER_MOUNTAIN) + 1; // le niveau, compté depuis le pied de sa montagne
 
 // Mode histoire : un Monde = une ligne de parties jusqu'au boss

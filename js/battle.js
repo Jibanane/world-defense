@@ -34,7 +34,7 @@ export const BOSS_HP = 2;
 export const miniHp = (level) => 1.5 + Math.min(level, 20) * 0.06; // de quoi finir le niveau en beauté, moitié moins solide qu'un vrai boss
 export function makeWaves(level, seed, boss, turn = level, count = WAVES, world = 0, guard = null) {
   const r = rng(seed + 99); const pool = [['galet', 1, 1]], small = pool[0][0];
-  if (!world) { if (level >= 2) pool.push(['cabri', 1, 0.8]); if (level >= 4) pool.push(['chauve', 1.1, 0.7]); if (level >= 6) pool.push(['golem', 4, 0.5]); if (level >= 8) pool.push(['chaman', 2.4, 0.4]); }
+  if (!world) { if (level >= 2) pool.push(['lievre', 1, 0.8]); if (level >= 4) pool.push(['chauve', 1.1, 0.7]); if (level >= 6) pool.push(['golem', 4, 0.5]); if (level >= 8) pool.push(['chaman', 2.4, 0.4]); }
   const waves = [];
   for (let n = 0; n < count - (boss ? 1 : 0); n++) {
     let budget = 6 + Math.min(level, 30) * 0.35 + n * 0.8; const wave = [], k = waveHp(n); let t = 0;
@@ -51,8 +51,9 @@ export function makeWaves(level, seed, boss, turn = level, count = WAVES, world 
 }
 
 export const HEAT = { max: 5, lasts: 5, reach: 3.2, rest: 2.5 }; // une marque de brûlure inflige les DMG du héros (× burn) sur `lasts` secondes. À `max` marques, le feu saute sur l'ennemi le plus proche
-// deux bouquetins par niveau, mêlés à deux vagues différentes selon la run
+// la quête d'Azimut : les cabris courent à la place des lièvres, et deux bouquetins par niveau se mêlent à deux vagues, selon la run
 export function addPassers(waves, seed) {
+  for (const w of waves) for (const e of w) if (e.key === 'lievre' && !e.mini) e.key = 'cabri';
   for (const n of [1 + seed % 3, 5 + seed % 4]) { const w = waves[n], at = w[Math.floor(w.length / 2)]; w.push({ t: at.t + 0.6, key: 'monture', b: PASSER, k: at.k }); w.sort((a, b) => a.t - b.t); }
   return waves;
 }

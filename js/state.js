@@ -212,7 +212,7 @@ function advanceEvent(ev, used) {
   if (ok) { ev.offer++; const freed = ev.grips.shift(); return { ok, freed }; } if (ev.game < E.games) gripOne(ev); return { ok };
 }
 function eventRewards(type, log, last) {
-  if (type === 'givre' && last && !hasCrown()) log.items.push(giveCrown()); // seulement la Longue Nuit du niveau 45
+  if (type === 'givre' && last && !hasCrown()) log.items.push(giveCrown()); // seulement la dernière Longue Nuit
   if (last) winCandle(log, type);
   add(log, 'dice', 3); add(log, 'crystals', 2); add(log, 'cubes', 1); addEss(log, D.EVENTS[type].type, 8); addPart(log, 'sceau');
   if (type === 'eclipse') { S.eclipseWins++; const have = S.dex.nox; if ((!have && S.eclipseWins >= 3) || R() < 0.34) { const h = newHero('nox'); S.heroes.push(h); log.hero = h; } }
@@ -255,8 +255,8 @@ export const hpScale = (level) => 1.25 * 1.1 ** (level - 1) * (1 + Math.max(0, l
 // la Couronne des Glaces aide aussi les autres héros Givre de l'équipe
 const court = (list) => list.map((s) => ({ ...s, dmg: s.dmg * (1 + (s.type === 'givre' ? list.filter((o) => o !== s && !o.iced).reduce((a, o) => a + (o.court || 0), 0) : 0)) }));
 // les World Events se durcissent avec l'altitude : +12 % de vie au pied, +28 % vers le niveau 40
-// la toute dernière reste à la portée d'une équipe de Mythiques qui n'ont pas fini d'évoluer. Au niveau 49 la lanterne est éteinte : les ennemis ont moitié moins de vie, et on part avec plus d'Éclats
-const LAST_PURSE = 200, eventHp = (ev, level) => (!ev ? 1 : ev.last ? (bossTurn(ev) ? 0.5 : 0.92) : 1.12 + 0.004 * Math.min(45, level));
+// la toute dernière reste à la portée d'une équipe de Mythiques qui n'ont pas fini d'évoluer. Au niveau 50 la lanterne est éteinte : les ennemis ont bien moins de vie, et on part avec plus d'Éclats
+const LAST_PURSE = 200, eventHp = (ev, level) => (!ev ? 1 : ev.last ? (bossTurn(ev) ? 0.42 : 0.92) : 1.12 + 0.004 * Math.min(45, level));
 export function rushBattle() {
   const r = S.rush, duel = rushDuel(), Q = D.DUELS[duel], ev = duel ? null : r.event, boss = Q ? Q.boss : bossTurn(ev) ? D.EVENTS[ev.type].boss : r.level % 10 === 0 && !ev ? 'roc' : null; const mods = {}; for (const b of r.boons) for (const [k, v] of Object.entries(D.BOONS[b])) if (typeof v === 'number') mods[k] = (mods[k] || 0) + v; for (const m of r.mods || []) if (!D.MODS[m].team) for (const [k, v] of Object.entries(D.MODS[m])) if (typeof v === 'number') mods[k] = (mods[k] || 0) + v;
   const seed = r.seed + r.level * 37; return { mode: 'rush', seed, level: r.level, hp: hpScale(r.level) * climb(r.level) * eventHp(ev, r.level), waves: onTrail(r) ? addPassers(makeWaves(r.level, seed, boss, undefined, undefined, 0, ev?.type === 'givre' && ev.game === 2 ? D.GUARD : null), seed) : makeWaves(r.level, seed, boss, undefined, undefined, 0, ev?.type === 'givre' && ev.game === 2 ? D.GUARD : null), team: modTeam(court(team().map((h) => ({ ...stats(h, { grip: gripped(ev, h) }), iced: !!ev?.iced?.includes(h.id) }))), r), hearts: rushHearts(r), event: ev?.type, cold: 1 + Math.min(2, Math.floor(r.level / 20)), weak: ev ? bossHp(ev) * (ev.last ? 0.5 : 1) : 1, boss, mods: ev?.last && bossTurn(ev) ? { ...mods, mana: (mods.mana || 0) + LAST_PURSE } : mods, candle: S.candle, omen: !ev && !duel ? r.omen : undefined, ...(ev?.type === 'givre' && { frost: ev.last ? D.LAST_FROST[Math.min(ev.game, 4)] : { ...D.FROST[Math.min(ev.game, 4)], n: D.FROST[Math.min(ev.game, 4)].n + (r.level > 30 ? 1 : 0) }, last: ev.last, chill: victim(ev), meet: boss === 'hivernale', torches: D.TORCHES }), biome: Q?.theme === 'desert' ? 3 : D.biomeAt(r.level), duel, theme: Q?.theme };
@@ -295,7 +295,7 @@ export function rushResult(b) {
 }
 const lastFar = (p) => p < D.LAST - 6 || p > D.LAST + 4;
 export const onQuest = () => !!S.rush && lonely(S.rush);
-export const sealShut = () => !!S.rush && (onQuest() || !lastFar(D.placeOf(S.rush.level))); // trop près du niveau 45, ou en plein défi d'Azimut : les sceaux ne se brisent plus
+export const sealShut = () => !!S.rush && (onQuest() || !lastFar(D.placeOf(S.rush.level))); // trop près de la dernière Longue Nuit, ou en plein défi d'Azimut : les sceaux ne se brisent plus
 export function useSeal(type) { if (!S.rush || S.rush.event || sealShut() || S.seals[type] < 1) return false; S.seals[type]--; S.rush.event = begin(type); S.rush.omen = null; save(); return true; }
 export function takeBoon(k) { const r = S.rush; if (!r?.offerBoons?.includes(k)) return; r.boons.push(k); r.offerBoons = null; save(); }
 export function leaveVillage() { S.rush.village = false; save(); }

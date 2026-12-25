@@ -125,6 +125,7 @@ export const HEROES_ART = {
 const E = (pal, h, add) => ({ pal, forms: [{ h, add: add || [] }] });
 export const ENEMY_ART = {
   galet: E({ g: '#9aa3b5', d: '#667086', m: '#6fae4e', k: '#0b1020', r: '#fb7185' }, ['..mmmm', '.mmggg', '.ggggg', 'ggkggg', 'gggggg', 'ddgggk', '.ddddd', '.kk...']),
+  lievre: E({ w: '#c9a57c', d: '#9a7650', e: '#e8b7a0', t: '#f7efe2', h: '#5b3f28', k: '#0b1020', p: '#d98a8a' }, ['.'], [[0, 0, ['......hh.hh..', '......wewew..', '......wewew..', '.......wwwww.', '..www..wwkww.', '.wwwwwwwwwwwp', 'twwwwwwwwwtt.', 'ttwwwwwwwtt..', '.dwwwd.wtt...', '..dddd.dd.dd.']]]),
   cabri: E({ w: '#e9e2d4', d: '#a99a82', h: '#6b4a2f', k: '#0b1020', r: '#ef4444' }, ['.'], [[0, 0, ['.........hh..', '........h.hh.', '........wwww.', 'd......wwwkww', '.wwwwwwwwwwww', 'wwwwwwwwww.d.', 'wwwwwwwwww...', 'dwwwwwwwd....', '.d.d..d.d....', '.k.k..k.k....']]]),
   golem: E({ g: '#8b8fa3', d: '#5b5f75', l: '#b9bdd0', y: '#fb923c', k: '#0b1020', m: '#4f8a45' }, ['...mmlll', '...ggggg', '...gyygg', '...ggggg', 'llggdddd', 'lggggggg', 'gg.ggygg', 'gg.gyyyg', 'gg.ggygg', 'dd.ddddd', 'dd.gg.g.', '...ddd..']),
   chauve: E({ v: '#6d5a9c', d: '#43366b', k: '#0b1020', r: '#fda4af', w: '#fff' }, ['v......v', 'vv...vvv', 'vvvvvvvv', 'dvvvvrkv', '.dvvvvvv', '.d.dvvwk', '....dddv', '......d.']),

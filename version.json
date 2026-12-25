@@ -1,6 +1,6 @@
 {
- "version": "1.1.0",
- "build": "7f952c29f5df",
+ "version": "1.2.0",
+ "build": "fd189a828591",
  "files": [
   "index.html",
   "style.css",
@@ -36,6 +36,7 @@
   "js/storm.js",
   "js/summit.js",
   "js/tuto.js",
-  "js/vignette.js"
+  "js/vignette.js",
+  "js/village.js"
  ]
 }

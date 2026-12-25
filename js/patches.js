@@ -6,10 +6,30 @@
 //   Retouche trop petite : réécrire la phrase concernée, sans nouvelle ligne.
 // stars : les vedettes debout sur la crête. { hero, form }, { foe } ou { ico }, puis name et text.
 export const PATCHES = [
+  { version: '1.2.0', date: '25 décembre 2026', name: 'La vie au village', theme: { sky: ['#2a1a4a', '#e8925a'], land: '#a9c46a', shade: '#5a4a4a', color: '#ffb35a' },
+    stars: [
+      { ico: 'team', color: '#ffb35a', name: 'Ton équipe au village', text: 'Tes héros se promènent, se saluent et se courent après.' },
+      { ico: 'rush', color: '#7ee06a', name: 'Les habitants', text: 'Va les voir devant leur maison. Ils ont des choses à raconter.' },
+    ],
+    news: [
+      'Dans les villages du World Rush, tes héros se promènent partout et jouent entre eux. Tu peux les toucher pour leur dire bonjour.',
+      'Des habitants t\'attendent devant leur maison. Ils connaissent la montagne, et parfois aussi tes héros.',
+      'Un menu Modifieurs montre toutes les cartes et tous les bols de soupe de ta run. Il s\'ouvre au village, devant la montagne et en combat.',
+    ],
+    better: [
+      'La tente des héros est refaite : tout tient à l\'écran, ton équipe reste en haut, et une croix permet d\'en sortir.',
+      'On entre au village par la droite, et on repart par la gauche.',
+      'Devant la montagne du World Rush, tu peux la faire tourner, reculer jusqu\'à la voir en entier, et le zoom va droit sur ton personnage.',
+      'L\'attaque tout autour d\'Hivernelle gèle le sol et fait sortir des pics de glace.',
+      'La dernière Longue Nuit s\'annonce au niveau 45, commence au niveau 46, et la Reine attend au sommet, au niveau 50.',
+      'Un nouvel ennemi rapide, le Lièvre, remplace le Cabri.',
+    ], fixes: [
+      { in: '1.1.0', text: 'On ne voit plus le ciel entre les blocs du terrain.' },
+    ], small: [] },
   { version: '1.1.0', date: '25 décembre 2026', name: 'Les cartes de la montagne', theme: { sky: ['#1a1f4f', '#7a6ad0'], land: '#8fbf6a', shade: '#4a5a4a', color: '#7ee06a' },
     stars: [
       { ico: 'rush', color: '#7ee06a', name: 'Une carte parmi trois', text: 'Au World Rush, chaque run prend une tournure différente.' },
-      { ico: 'lantern', color: '#8fdcff', name: 'La Bougie de glace', text: 'La Reine la laisse derrière elle, au niveau 49.' },
+      { ico: 'lantern', color: '#8fdcff', name: 'La Bougie de glace', text: 'La Reine la laisse derrière elle, au niveau 50.' },
     ],
     news: [
       'Au départ du World Rush, puis régulièrement en montant, tu choisis une carte parmi trois. Elle dure jusqu\'à la fin de la run.',
@@ -17,7 +37,7 @@ export const PATCHES = [
       'La Bougie de glace se met dans ta lanterne : 3 boules sur le même ennemi le gèlent un instant. Bats la Reine à la dernière Longue Nuit pour la gagner.',
     ],
     better: [
-      'La dernière Longue Nuit, du niveau 45 au niveau 49, est moins dure. Une équipe de Mythiques peut la battre sans que tous aient fini d\'évoluer.',
+      'La dernière Longue Nuit, du niveau 46 au niveau 50, est moins dure. Une équipe de Mythiques peut la battre sans que tous aient fini d\'évoluer.',
       'À la fin de cette nuit, face à la Reine, tu commences avec 200 Éclats de plus.',
       'La montée du niveau 36 au niveau 50 est un peu plus douce.',
     ], fixes: [], small: [] },
@@ -32,7 +52,7 @@ export const PATCHES = [
       'Cinq séries d\'équipement, chacune avec son style. Les pièces légendaires ont un passif.',
       'La Longue Nuit : une brume l\'annonce un niveau avant, puis la montagne gèle sous tes yeux. Un Garde des Glaces t\'attend au 3e niveau, et la Reine descend au 5e.',
       'Quand la Reine tombe, la glace fond autour d\'elle. Puis tu retrouves la montagne, et tu regardes la Longue Nuit s\'en aller. Les pentes qu\'elle a touchées gardent des traces de glace.',
-      'Au niveau 45, une dernière Longue Nuit t\'attend toujours. C\'est la plus dure, et la seule où la Reine laisse la Couronne des Glaces, pour Hivernelle.',
+      'Du niveau 46 au niveau 50, une dernière Longue Nuit t\'attend toujours. C\'est la plus dure, et la seule où la Reine laisse la Couronne des Glaces, pour Hivernelle.',
       'Le World Rush compte 50 niveaux. Gué-Perdu et Vieille-Braise sont les deux nouveaux villages.',
       'Si tu perds au World Rush, tu peux revenir au dernier village au lieu de tout recommencer. Les niveaux déjà battus ne donnent plus rien tant que tu n\'es pas remonté au niveau perdu.',
       'Le jour, la nuit, la pluie et la neige se suivent sur la montagne. Après la pluie, cherche l\'arc-en-ciel.',
