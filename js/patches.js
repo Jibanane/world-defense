@@ -6,7 +6,7 @@
 //   Retouche trop petite : réécrire la phrase concernée, sans nouvelle ligne.
 // stars : les vedettes debout sur la crête. { hero, form }, { foe } ou { ico }, puis name et text.
 export const PATCHES = [
-  { version: '0.10.20', date: '24 décembre 2026', name: 'Le Vaste Monde', theme: { sky: ['#1b2a5c', '#6a7fd0'], land: '#9fd07a', shade: '#4d6b4a', color: '#8fdcff' },
+  { version: '0.10.21', date: '24 décembre 2026', name: 'Le Vaste Monde', theme: { sky: ['#1b2a5c', '#6a7fd0'], land: '#9fd07a', shade: '#4d6b4a', color: '#8fdcff' },
     stars: [
       { hero: 'isarn', form: 2, color: '#8fdcff', name: 'Le moment venu', text: 'Quand un héros évolue, une petite scène lui est consacrée, avec sa musique.' },
       { hero: 'tison', form: 1, color: '#ff9a4a', name: 'Chacun chez soi', text: 'Le décor de la scène dépend de l\'histoire du héros : la neige, le désert, ou la prairie.' },
@@ -25,10 +25,10 @@ export const PATCHES = [
       'Sur téléphone, les pages défilent seulement de haut en bas, et un appui long prend un héros de la réserve.',
     ], fixes: [
       { in: '0.10.0', text: 'Sur téléphone, la fiche d\'un héros s\'ouvrait parfois trop bas, avec le portrait coupé.' },
-    ], small: [{ version: '0.10.20', items: [
+    ], small: [{ version: '0.10.21', items: ['Azimut est plus petit et plus simple à sa première forme, comme les autres héros.'] }, { version: '0.10.20', items: [
       'World Rush : bats le niveau 40, tout en haut de la montagne, pour gagner 1500 gemmes. Chaque nouveau sommet les donne une fois.',
       'Le World Event de l\'Éclipse est en pause. Il reviendra plus tard.',
-      'Azimut a une nouvelle pose à sa première forme : à genoux, la main tendue.'] }, { version: '0.10.19', items: [
+      'Azimut a un nouveau dessin à sa première forme : à genoux, la main tendue.'] }, { version: '0.10.19', items: [
       'Hivernelle change d\'attaque à chaque forme, et encore une fois au rang 3 en combat. Ses passifs sont nouveaux, et elle gagne un actif : Glaciation.',
       'Nouveaux dessins pour les deux évolutions d\'Hivernelle.'] }, { version: '0.10.18', items: ['Le menu « Unités » s\'ouvre avec un petit effet de rebond et un son.'] }, { version: '0.10.17', items: ['Le bouton « Unités » est plus grand, et il se transforme en menu sur place quand tu le touches.'] }, { version: '0.10.16', items: [
       'Sur téléphone, le manche de déplacement n\'apparaît plus quand tu poses un héros.',
