@@ -6,7 +6,7 @@
 //   Retouche trop petite : réécrire la phrase concernée, sans nouvelle ligne.
 // stars : les vedettes debout sur la crête. { hero, form }, { foe } ou { ico }, puis name et text.
 export const PATCHES = [
-  { version: '1.0.0', date: '25 décembre 2026', name: 'La montagne au complet', theme: { sky: ['#1b2f6a', '#8fc4f0'], land: '#9fd07a', shade: '#4d6b4a', color: '#8fdcff' },
+  { version: '1.0.1', date: '25 décembre 2026', name: 'La montagne au complet', theme: { sky: ['#1b2f6a', '#8fc4f0'], land: '#9fd07a', shade: '#4d6b4a', color: '#8fdcff' },
     stars: [
       { foe: 'hivernale', color: '#8fdcff', name: 'La Longue Nuit', text: 'Le World Event est refait, de la brume qui l\'annonce jusqu\'au départ de la Reine.' },
       { ico: 'team', color: '#ffcf40', name: 'Les équipements', text: 'Tête, torse et bottes, du Commun au Légendaire.' },
@@ -37,7 +37,7 @@ export const PATCHES = [
     fixes: [
       { in: '0.11.0', text: 'La lanterne gelée est du bon côté de ton personnage.' },
       { in: '0.11.0', text: 'La fenêtre de fin de run se ferme quand tu lances une nouvelle run.' },
-    ], small: [] },
+    ], small: [{ version: '1.0.1', items: ['Le Désert qui tourne : quand Azimut est seul, les ennemis ont moins de vie à partir du niveau 14 du World Rush.', 'Pendant ce défi, aucun World Event ne commence après le niveau 10. Si le Maître de la Rotation te bat, tu peux le retenter tout de suite.'] }] },
   { version: '0.11.11', date: '25 décembre 2026', name: 'Tout sur une page', theme: { sky: ['#241a4a', '#b06a8c'], land: '#8fbf6a', shade: '#4a5a4a', color: '#ffcf40' },
     stars: [
       { ico: 'team', color: '#8fdcff', name: 'La page Équipe', text: 'Niveaux, évolutions, stats et traits sont maintenant sur la fiche du héros.' },
