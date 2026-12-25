@@ -257,12 +257,10 @@ const court = (list) => list.map((s) => ({ ...s, dmg: s.dmg * (1 + (s.type === '
 const eventHp = (ev, level) => (ev ? 1.12 + 0.004 * Math.min(45, level) + (ev.last ? 0.05 : 0) : 1);
 export function rushBattle() {
   const r = S.rush, duel = rushDuel(), Q = D.DUELS[duel], ev = duel ? null : r.event, boss = Q ? Q.boss : bossTurn(ev) ? D.EVENTS[ev.type].boss : r.level % 10 === 0 && !ev ? 'roc' : null; const mods = {}; for (const b of r.boons) for (const [k, v] of Object.entries(D.BOONS[b])) if (typeof v === 'number') mods[k] = (mods[k] || 0) + v; for (const m of r.mods || []) if (!D.MODS[m].team) for (const [k, v] of Object.entries(D.MODS[m])) if (typeof v === 'number') mods[k] = (mods[k] || 0) + v;
-  const seed = r.seed + r.level * 37; return { mode: 'rush', seed, level: r.level, hp: hpScale(r.level) * climb(r.level) * eventHp(ev, r.level) * ease(r), waves: onTrail(r) ? addPassers(makeWaves(r.level, seed, boss, undefined, undefined, 0, ev?.type === 'givre' && ev.game === 2 ? D.GUARD : null), seed) : makeWaves(r.level, seed, boss, undefined, undefined, 0, ev?.type === 'givre' && ev.game === 2 ? D.GUARD : null), team: modTeam(court(team().map((h) => ({ ...stats(h, { grip: gripped(ev, h) }), iced: !!ev?.iced?.includes(h.id) }))), r), hearts: rushHearts(r), event: ev?.type, cold: 1 + Math.min(2, Math.floor(r.level / 20)), weak: ev ? bossHp(ev) * (ev.last ? 1.35 : 1) : 1, boss, mods, candle: S.candle, omen: !ev && !duel ? r.omen : undefined, ...(ev?.type === 'givre' && { frost: ev.last ? D.LAST_FROST[Math.min(ev.game, 4)] : { ...D.FROST[Math.min(ev.game, 4)], n: D.FROST[Math.min(ev.game, 4)].n + (r.level > 30 ? 1 : 0) }, last: ev.last, chill: victim(ev), meet: boss === 'hivernale', torches: D.TORCHES }), biome: Q?.theme === 'desert' ? 3 : D.biomeAt(r.level), duel, theme: Q?.theme };
+  const seed = r.seed + r.level * 37; return { mode: 'rush', seed, level: r.level, hp: hpScale(r.level) * climb(r.level) * eventHp(ev, r.level), waves: onTrail(r) ? addPassers(makeWaves(r.level, seed, boss, undefined, undefined, 0, ev?.type === 'givre' && ev.game === 2 ? D.GUARD : null), seed) : makeWaves(r.level, seed, boss, undefined, undefined, 0, ev?.type === 'givre' && ev.game === 2 ? D.GUARD : null), team: modTeam(court(team().map((h) => ({ ...stats(h, { grip: gripped(ev, h) }), iced: !!ev?.iced?.includes(h.id) }))), r), hearts: rushHearts(r), event: ev?.type, cold: 1 + Math.min(2, Math.floor(r.level / 20)), weak: ev ? bossHp(ev) * (ev.last ? 1.35 : 1) : 1, boss, mods, candle: S.candle, omen: !ev && !duel ? r.omen : undefined, ...(ev?.type === 'givre' && { frost: ev.last ? D.LAST_FROST[Math.min(ev.game, 4)] : { ...D.FROST[Math.min(ev.game, 4)], n: D.FROST[Math.min(ev.game, 4)].n + (r.level > 30 ? 1 : 0) }, last: ev.last, chill: victim(ev), meet: boss === 'hivernale', torches: D.TORCHES }), biome: Q?.theme === 'desert' ? 3 : D.biomeAt(r.level), duel, theme: Q?.theme };
 }
 // le chemin du deuxième défi d'Azimut : il est seul depuis le départ, et il lui manque la Boule en métal
 const lonely = (r) => { const h = alone(); return h?.key === 'azimut' && h.form === D.DUELS.rotation.form && (r.solo == null || r.solo === h.key) && !part('boule'); };
-// seul contre tous, le World Rush devient trop dur : les ennemis perdent peu à peu de la vie, jusqu'à -28 % au niveau 20
-const ease = (r) => (lonely(r) ? 0.955 ** Math.max(0, Math.min(20, r.level) - 13) : 1);
 // perdre un niveau ramène au dernier village, sans sa soupe. lock : le niveau perdu, rien n'est gagné avant lui. Rien si aucun village n'est derrière soi
 function fall(r) {
   const at = Math.floor((r.level - 1) / D.VILLAGE_EVERY) * D.VILLAGE_EVERY + 1; if (at === 1 || !r) return 0; const ev = r.event, first = ev && r.level - ev.game; r.lock = Math.max(r.lock || 0, r.level);
@@ -291,11 +289,12 @@ export function rushResult(b) {
   if ((r.level - 1) % D.VILLAGE_EVERY === 2 && r.level - (r.from || 1) >= D.VILLAGE_EVERY && r.level > (r.lock || 0)) dealMods(r);
   // sous le sommet, la dernière Longue Nuit vient toujours : aucun autre event ne commence s'il risque de la croiser
   const p = D.placeOf(r.level); if (!r.event && p === D.LAST - 1) r.omen = 'givre'; else if (p === D.LAST) { r.omen = null; r.event ||= begin('givre'); if (r.event.type === 'givre' && !r.event.game) r.event.last = true; }
-  else if (!r.event && !r.omen && r.level > 6 && !(lonely(r) && r.level > 10) && lastFar(p) && r.calm >= 3 && R() < 0.3) { const type = pick(D.LIVE); if (type === 'givre') r.omen = type; /* la brume passe d'abord, l'event vient au niveau suivant */ else { r.event = begin(type); log.eventStart = type; } }
+  else if (!r.event && !r.omen && r.level > 6 && !lonely(r) && lastFar(p) && r.calm >= 3 && R() < 0.3) { const type = pick(D.LIVE); if (type === 'givre') r.omen = type; /* la brume passe d'abord, l'event vient au niveau suivant */ else { r.event = begin(type); log.eventStart = type; } }
   save(); return log;
 }
 const lastFar = (p) => p < D.LAST - 6 || p > D.LAST + 4;
-export const sealShut = () => !!S.rush && !lastFar(D.placeOf(S.rush.level)); // trop près du niveau 45 : les sceaux ne se brisent plus
+export const onQuest = () => !!S.rush && lonely(S.rush);
+export const sealShut = () => !!S.rush && (onQuest() || !lastFar(D.placeOf(S.rush.level))); // trop près du niveau 45, ou en plein défi d'Azimut : les sceaux ne se brisent plus
 export function useSeal(type) { if (!S.rush || S.rush.event || sealShut() || S.seals[type] < 1) return false; S.seals[type]--; S.rush.event = begin(type); S.rush.omen = null; save(); return true; }
 export function takeBoon(k) { const r = S.rush; if (!r?.offerBoons?.includes(k)) return; r.boons.push(k); r.offerBoons = null; save(); }
 export function leaveVillage() { S.rush.village = false; save(); }
