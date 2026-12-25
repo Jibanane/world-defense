@@ -119,16 +119,16 @@ export const DUELS = {
 
 export const SUMMON_TRAIT = 0.01; // la chance qu'un héros arrive avec un trait ; lequel, ce sont les poids w qui le disent
 export const TRAITS = {
-  vif: { name: 'Vif', w: 20, color: '#94a3b8', text: 'SPA −9 %', rate: 0.1 },
-  costaud: { name: 'Costaud', w: 20, color: '#94a3b8', text: 'DMG +12 %', dmg: 0.12 },
-  longuevue: { name: 'Longue-vue', w: 16, color: '#94a3b8', text: 'RNG +15 %', range: 0.15 },
-  econome: { name: 'Économe', w: 12, color: '#60a5fa', text: 'Coût en Éclats −20 %', cost: -0.2 },
-  chasseur: { name: 'Chasseur de boss', w: 10, color: '#60a5fa', text: 'DMG +30 % contre les boss', boss: 0.3 },
-  assassin: { name: 'Assassin', w: 9, color: '#60a5fa', text: 'Critique +15 %', crit: 0.15 },
-  aimant: { name: 'Aimant', w: 5, color: '#e879f9', text: 'Ses victimes donnent +50 % d\'Éclats', orb: 0.5 },
-  fortune: { name: 'Fortune', w: 6, color: '#e879f9', text: 'Éclats rapportés +40 %', gold: 0.4 },
-  tempete: { name: 'Tempête', w: 4, color: '#e879f9', text: 'SPA −20 %', rate: 0.25 },
-  titan: { name: 'Titan', w: 3, color: '#f5c542', text: 'DMG +35 %', dmg: 0.35 },
+  vif: { name: 'Vif', w: 20, color: '#94a3b8', text: 'SPA −5 %', rate: 1 / 0.95 - 1 },
+  costaud: { name: 'Costaud', w: 20, color: '#94a3b8', text: 'DMG +6 %', dmg: 0.06 },
+  longuevue: { name: 'Longue-vue', w: 16, color: '#94a3b8', text: 'RNG +8 %', range: 0.08 },
+  econome: { name: 'Économe', w: 12, color: '#60a5fa', text: 'Coût en Éclats −10 %', cost: -0.1 },
+  chasseur: { name: 'Chasseur de boss', w: 10, color: '#60a5fa', text: 'DMG +15 % contre les boss', boss: 0.15 },
+  assassin: { name: 'Assassin', w: 9, color: '#60a5fa', text: 'Critique +8 %', crit: 0.08 },
+  aimant: { name: 'Aimant', w: 5, color: '#e879f9', text: 'Ses victimes donnent +25 % d\'Éclats', orb: 0.25 },
+  fortune: { name: 'Fortune', w: 6, color: '#e879f9', text: 'Éclats rapportés +20 %', gold: 0.2 },
+  tempete: { name: 'Tempête', w: 4, color: '#e879f9', text: 'SPA −10 %', rate: 1 / 0.9 - 1 },
+  titan: { name: 'Titan', w: 3, color: '#f5c542', text: 'DMG +18 %', dmg: 0.18 },
   elu: { name: 'Élu du Monde', w: 1, color: '#ff5d8f', tier: 'mythique', text: 'DMG +300 %, SPA −15 %, RNG +20 %, mais une seule pose', dmg: 3, rate: 1 / 0.85 - 1, range: 0.2, solo: true },
 };
 

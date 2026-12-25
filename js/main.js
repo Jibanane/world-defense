@@ -432,15 +432,17 @@ function tooNear(e) { ghostAt(e); const g = BV.ghost; return !g || !!B.whyNot(g.
 function tryPlace(e) { ghostAt(e); const g = BV.ghost; if (!g) return false; const why = B.whyNot(g.x, g.y); if (why) { no(why); return false; } if (!B.place(hold.id, g.x, g.y)) { no('Pas assez d\'Éclats.'); return false; } if (B.count(hold.id) >= hold.max) hold = null; BV.ghost = null; return true; }
 function endBattle() { const o = B.o, sum = { t: B.t, took: B.took, pace: speed, kills: B.kills, hearts: Math.max(0, B.hearts), max: o.hearts, tally: B.tally, used: [...B.used], name: o.mode === 'rush' ? '' : o.mode === 'world' ? D.WORLDS[0].stages[o.stage - 1].name : D.WORLDS[0].stops[o.node - 1].name }; showResult(o.mode === 'rush' ? St.rushResult(B) : St.storyResult(B), o.mode, sum); questNews(); }
 const questNews = () => St.freshDone().forEach((n, i) => setTimeout(() => { toast(`Quête finie : ${n}`); sfx.rank(); drawNav(); }, 900 + i * 700));
-function showResult(log, mode, sum) {
+// un personnage très rare vient de tomber : il arrive d'abord, le butin s'affiche ensuite
+function showResult(log, mode, sum) { if (log.hero) { B = null; modal.className = ''; playEvolution(log.hero, { music, drop: true, done: () => resultBox(log, mode, sum) }); } else resultBox(log, mode, sum); }
+function resultBox(log, mode, sum) {
   const win = log.result === 'win', E = D.EVENTS[log.eventWon]; if (!music.cue(win ? 'win' : 'lose')) win ? sfx.win() : sfx.lose(); closeCb = null; const rush = mode === 'rush' || mode === true;
-  openModal(endScreen(log, rush ? 'rush' : mode, sum, { card: hImg, hName, itText }), `end ${win ? 'win' : 'lose'}`, E?.color || ''); modal.querySelectorAll('.tile').forEach((e, i) => setTimeout(() => e.isConnected && sfx.tick(), 350 + i * 90)); if (log.hero) setTimeout(() => sfx.reveal('mythique'), 700);
+  openModal(endScreen(log, rush ? 'rush' : mode, sum, { card: hImg, hName, itText }), `end ${win ? 'win' : 'lose'}`, E?.color || ''); modal.querySelectorAll('.tile').forEach((e, i) => setTimeout(() => e.isConnected && sfx.tick(), 350 + i * 90));
   requestAnimationFrame(() => requestAnimationFrame(() => modal.querySelectorAll('[data-w]').forEach((e) => { e.style.width = `${e.dataset.w}%`; })));
   if (log.evolved) setTimeout(() => evoFlash(St.hero(log.evolved)), 900);
   if (log.eventStart) toast(`World Event : ${D.EVENTS[log.eventStart].name} commence.`); B = null;
 }
 
-const evoFlash = (h) => playEvolution(h, { music });
+const evoFlash = (h, drop = false) => playEvolution(h, { music, drop });
 // ---------- commandes ----------
 const A = { ...screenFull.actions,
   home: () => { modal.className = ''; go('home'); }, story: () => { modal.className = ''; go('story'); }, team: () => go('team'), summon: () => go('summon'), upgrade: (d) => go('team', d.id ? { id: +d.id, open: 1 } : {}), unsheet: () => { sc.open = 0; ui.querySelector('.cols.open')?.classList.remove('open'); sfx.back(); }, odds: oddsBox, patch: () => patch.open(), unsel: () => { BV.sel = null; sfx.back(); }, twmore: () => { sc.twFull = !sc.twFull; const e = $('.tw'); e.classList.toggle('slim', !sc.twFull); e.querySelector('.more').textContent = sc.twFull ? 'Réduire' : 'Fiche'; }, target: () => { const w = BV.sel, k = Object.keys(TARGET); if (w) { w.target = k[(k.indexOf(w.target) + 1) % k.length]; sfx.click(); } },

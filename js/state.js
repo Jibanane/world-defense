@@ -209,10 +209,12 @@ const lostTo = (log, b) => { if (b.escaped) log.notes.push(`${D.ENEMIES[b.escape
 export const summitNext = (level) => { const n = Math.ceil(level / D.PER_MOUNTAIN); return n > (S.tops || 0) ? n * D.PER_MOUNTAIN : 0; };
 export const startLevels = () => { const top = Math.floor(S.best / 2 / D.VILLAGE_EVERY) * D.VILLAGE_EVERY; return top >= D.VILLAGE_EVERY ? [1, top + 1] : [1]; };
 export function startRush(level = 1) { S.rush = { level, boons: [], event: null, calm: 0, village: false, seed: Math.floor(R() * 1e6), offerBoons: null, earned: 0 }; save(); }
+// le World Rush se durcit sur la durée : rien avant le niveau 9, puis +5,5 % de vie de plus à chaque niveau, jusqu'au 32
+const climb = (level) => 1.055 ** (Math.max(8, Math.min(32, level)) - 8);
 export const hpScale = (level) => 1.25 * 1.1 ** (level - 1) * (1 + Math.max(0, level - 4) * 0.05);
 export function rushBattle() {
   const r = S.rush, duel = rushDuel(), Q = D.DUELS[duel], ev = duel ? null : r.event, boss = Q ? Q.boss : bossTurn(ev) ? D.EVENTS[ev.type].boss : r.level % 10 === 0 && !ev ? 'roc' : null; const mods = {}; for (const b of r.boons) for (const [k, v] of Object.entries(D.BOONS[b])) if (typeof v === 'number') mods[k] = (mods[k] || 0) + v;
-  const seed = r.seed + r.level * 37; return { mode: 'rush', seed, level: r.level, hp: hpScale(r.level) * (ev ? 1.15 : 1), waves: onTrail(r) ? addPassers(makeWaves(r.level, seed, boss), seed) : makeWaves(r.level, seed, boss), team: team().map((h) => stats(h, { grip: gripped(ev, h) })), hearts: rushHearts(r), event: ev?.type, cold: 1 + Math.min(2, Math.floor(r.level / 20)), weak: ev ? bossHp(ev) : 1, boss, mods, biome: Q?.theme === 'desert' ? 3 : D.biomeAt(r.level), duel, theme: Q?.theme };
+  const seed = r.seed + r.level * 37; return { mode: 'rush', seed, level: r.level, hp: hpScale(r.level) * climb(r.level) * (ev ? 1.15 : 1), waves: onTrail(r) ? addPassers(makeWaves(r.level, seed, boss), seed) : makeWaves(r.level, seed, boss), team: team().map((h) => stats(h, { grip: gripped(ev, h) })), hearts: rushHearts(r), event: ev?.type, cold: 1 + Math.min(2, Math.floor(r.level / 20)), weak: ev ? bossHp(ev) : 1, boss, mods, biome: Q?.theme === 'desert' ? 3 : D.biomeAt(r.level), duel, theme: Q?.theme };
 }
 export function rushResult(b) {
   tally(b);
