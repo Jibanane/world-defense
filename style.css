@@ -413,3 +413,7 @@ body.cine #top, body.cine #nav { visibility: hidden; } .frost { position: fixed;
 @media (orientation: portrait) { .frost p { bottom: calc(66px + var(--sab, 0px)); font-size: 25px; } .frost i { bottom: calc(24px + var(--sab, 0px)); } .frost .title { top: calc(24px + var(--sat, 0px)); padding: 10px 0 16px; left: 0; right: 0; background: linear-gradient(transparent, #0b1020d0 22% 78%, transparent); } }
 /* la case des Éclats garde la place de 4 chiffres : rien ne bouge autour quand le nombre change */
 .hud.fight .lefts .mana { flex: none; grid-template-columns: auto auto; justify-content: start; } #mn { min-width: 1.8em; }
+/* au village, les sous-titres se posent juste au-dessus du panneau. Sur téléphone, ils prennent la place de son en-tête, pour ne pas cacher le chemin */
+.vtop { position: relative; justify-content: center; } .vtop > .hint.sub { position: absolute; bottom: calc(100% + 22px); }
+@media (max-width: 760px) and (orientation: portrait) { .vtop > .hint.sub { bottom: 0; width: 100%; min-height: 100%; background: #0e0a24; pointer-events: auto; } .vtop > .hint.sub p { font-size: 19px; } }
+@media (max-height: 500px) and (orientation: landscape) { .vtop > .hint.sub { bottom: 0; width: 100%; min-height: 100%; background: #0e0a24; pointer-events: auto; } }

@@ -5,7 +5,7 @@ import { Battle, makeMap, rankCost, costTo, RANK_MAX, TARGET, ROW0, ROW1 } from 
 import { View, Ledge, BattleView, THEMES, dress, heroSprite, foeSprite, guideSprite, still, narrow, HK } from './render.js';
 import { makeMountain } from './colossus.js';
 import { Summit } from './summit.js';
-import { Crew, drawEmo, folkStep, folkLine, folkOf, folkSprite } from './village.js';
+import { Crew, drawEmo, folkStep, folkLine, folkOf, folkSprite, folkWho } from './village.js';
 import { ico } from './icons.js';
 import { bannerScene } from './banner.js';
 import { playEvolution } from './evolution.js';
@@ -368,6 +368,8 @@ const sealRows = (use) => D.LIVE.map((k) => [k, D.EVENTS[k]]).map(([k, E]) => `<
 // on entre par la droite et on repart par la gauche
 const STATIONS = [{ k: 'soup', x: 20, y: 5.2, name: 'Soupe du soir' }, { k: 'altar', x: 10.6, y: 5.2, name: 'Autel' }, { k: 'tent', x: 6, y: 5.2, name: 'Tente des héros' }, { k: 'leave', x: 1.4, y: 7, name: 'Reprendre l\'ascension' }], HUTS = [[23.4, 4.2, '#b45309'], [14.8, 4.1, '#3b82c4'], [2.9, 4.2, '#b91c1c']];
 let vil = null;
+// la place des sous-titres, en combat comme au village
+const SUB = '<div class="hint sub" id="sub" hidden><span></span><div><b></b><p></p></div></div>';
 function village() {
   const r = S().rush, folk = folkOf(r.level, HUTS.map(([x], i) => [x + (i ? 1.5 : -1.3), 5.2])); vil = { me: { x: 24.4, y: 7, tx: null, dx: -1 }, ledge: new Ledge(view, makeMap(r.seed + r.level, { straight: true }), { biome: D.biomeAt(r.level), theme: evNow()?.type }), cam: 20, near: null, lvl: r.level, folk, talk: null,
     crew: new Crew(St.team(), { y0: ROW0 + 1.9, y1: ROW1 + 0.1, busy: [...STATIONS.map((s) => ({ x: s.x, y: s.y + 0.5 })), ...folk] }) };
@@ -377,7 +379,7 @@ function village() {
 function chat(p) { const text = folkLine(p, St.team()); vil.talk = { p, m: { text, t: 0, max: 2.4 + text.length * 0.06, n: 0, seen: 0 } }; p.dx = Math.sign(vil.me.x - p.x) || p.dx; }
 const tapFolk = (x, y) => { const p = vil.folk.find((q) => Math.abs(q.x - x) < 0.9 && y > q.y - 2 && y < q.y + 0.6); if (!p) return false; if (vil.beside === p) { sfx.click(); chat(p); } else { vil.goal = 'folk'; vil.me.tx = p.x; vil.me.ty = p.y + 1; } return true; };
 const tapCrew = (x, y) => { const u = vil.crew.all.find((q) => Math.abs(q.x - x) < 0.7 && y > q.y - 1.7 && y < q.y + 0.4); if (!u || u.iced) return false; sfx.click(); vil.crew.poke(u); return true; };
-function villageBar() { const r = S().rush; ui.innerHTML = `<div class="hud"><div class="panel" style="padding:12px 14px"><div class="row" style="justify-content:center"><b>${villageName(r.level)}</b><span class="m s">Marche jusqu'à un lieu, ou choisis-le ici. Entraînement à moitié prix.</span>${modRow()}</div><div class="row" style="justify-content:center;margin-top:8px">${STATIONS.map((s) => `<button data-a="walk" data-k="${s.k}" class="${s.k === 'leave' ? 'go' : s.k === 'soup' && r.offerBoons ? 'au' : ''}">${s.name}</button>`).join('')}</div></div></div>`; }
+function villageBar() { const r = S().rush; ui.innerHTML = `<div class="hud"><div class="panel" style="padding:12px 14px"><div class="row vtop">${SUB}<b>${villageName(r.level)}</b><span class="m s">Marche jusqu'à un lieu, ou choisis-le ici. Entraînement à moitié prix.</span>${modRow()}</div><div class="row" style="justify-content:center;margin-top:8px">${STATIONS.map((s) => `<button data-a="walk" data-k="${s.k}" class="${s.k === 'leave' ? 'go' : s.k === 'soup' && r.offerBoons ? 'au' : ''}">${s.name}</button>`).join('')}</div></div></div>`; }
 function station(k) {
   const r = S().rush; sfx.click();
   if (k === 'leave') { St.leaveVillage(); return startRushBattle(); }
@@ -411,8 +413,9 @@ function villageDraw(t, dt) {
   const emos = []; for (const u of V.crew.all) list.push({ y: u.y, draw: () => { const [X, Y] = L.at(u.x, u.y), sp = heroSprite(u.h.key, u.h.form, u.iced ? HK.ice : null), step = u.moving && !still.matches ? Math.abs(Math.sin((u.step || 0) * 11)) * 2 : 0, b = still.matches || u.iced || u.moving ? 0 : Math.sin(t / 380 + u.h.id); R(X - 8, Y - 1, 16, 2, 'rgba(0,0,0,.3)'); view.sprite(dress(sp, u.h.trait), X, Y + 1 - step - u.z, 1, { flip: u.dx < 0, sy: 1 + 0.04 * b }); if (u.emo) emos.push(() => drawEmo(view, X, Y - sp.height - u.z, u.emo)); } });
   for (const p of V.folk) list.push({ y: p.y, draw: () => { const [X, Y] = L.at(p.x, p.y), sp = folkSprite(p), says = V.talk?.p === p, step = p.moving && !still.matches ? Math.abs(Math.sin(p.step * 9)) * 1.5 : 0, b = still.matches ? 0 : Math.sin(t / (says ? 120 : 460) + p.bob); R(X - 6, Y - 1, 12, 2, 'rgba(0,0,0,.3)'); view.sprite(sp, X, Y + 1 - step, 1, { flip: p.dx < 0, sy: 1 + 0.05 * b }); if (V.beside !== p && !says && !V.met?.has(p)) { const u = Math.round(Y - sp.height - 9 + (still.matches ? 0 : Math.sin(t / 300 + p.bob) * 1.5)); R(X - 5, u - 5, 11, 8, '#14131c'); R(X - 4, u - 4, 9, 6, '#fff6dc'); R(X - 1, u + 2, 2, 2, '#fff6dc'); for (const q of [-2, 0, 2]) R(X + q, u - 1, 1, 1, '#4a4268'); } } });
   list.push({ y: m.y + 0.01, draw: () => { const [X, Y] = L.at(m.x, m.y); view.halo(X, Y - 6, 26, '253,230,138', 0.3); R(X - 5, Y - 1, 11, 2, 'rgba(0,0,0,.35)'); view.sprite(guideSprite(), X, Y + 1 - (m.move && !still.matches ? Math.abs(Math.sin(t / 90)) * 2.5 : 0), 1, { flip: m.dx < 0 }); } });
-  L.draw(list, t); if (!th) { const [X, Y] = L.at(m.x, m.y); view.light(t, X, Y - 8); } view.weather(t, th); { const b = V.talk && V.box; for (const c of chips) if (!b || c[0] * view.s < b.x - 50 || c[0] * view.s > b.x + b.w + 50 || c[1] * view.s < b.y || c[1] * view.s > b.y + b.h + 26) view.chip(...c); } emos.forEach((f) => f());
-  if (V.talk) { const q = V.talk, [X, Y] = L.at(q.p.x, q.p.y); q.m.t += dt; if (q.m.t > q.m.max) V.talk = V.box = null; else if (!modal.className) V.box = view.say(X, Y - folkSprite(q.p).height - 2, q.m, sfx); }
+  L.draw(list, t); if (!th) { const [X, Y] = L.at(m.x, m.y); view.light(t, X, Y - 8); } view.weather(t, th); for (const c of chips) view.chip(...c); emos.forEach((f) => f());
+  // les habitants parlent en sous-titres, pour laisser voir les lieux
+  if (V.talk && (V.talk.m.t += dt) > V.talk.m.max) V.talk = null; const q = modal.className ? null : V.talk; subShow(q?.m, q && `${q.p.k}.${q.m.text}`, () => ({ sp: folkSprite(q.p), ...folkWho(q.p) }));
   // un habitant parle dès qu'on arrive dans son coin, d'assez loin. Il faut s'éloigner un peu plus pour qu'il recommence
   const away = (p) => Math.hypot(p.x - m.x, p.y + 0.7 - m.y), by = V.beside && away(V.beside) < 4.6 ? V.beside : V.folk.filter((p) => away(p) < 3.8).sort((a, b) => away(a) - away(b))[0] || null; if (by !== V.beside && !modal.className) { V.beside = by; if (by) { (V.met ||= new Set()).add(by); chat(by); } } if (V.goal === 'folk' && m.tx == null) V.goal = null;
   const n = STATIONS.find((s) => Math.hypot(s.x - m.x, s.y + 0.5 - m.y) < 0.9)?.k || null; if (n !== V.near) { V.near = n; if (n && (V.goal === n || !V.goal) && !modal.className) { m.tx = null; V.goal = null; station(n); } }
@@ -468,12 +471,16 @@ function iceCard(id, [x, y]) {
 }
 let hudKey = '', peek = 0; let touch = matchMedia('(pointer: coarse)').matches;
 function battleHud() {
-  ui.innerHTML = `<div class="bossbar" id="bb" hidden><span></span><div class="bar"><i></i></div></div><div id="cd" hidden></div><div class="hint" id="hint" hidden></div><div class="hint sub" id="sub" hidden><span></span><div><b></b><p></p></div></div><div id="tw"></div><div id="um"></div><div id="ap" aria-label="Actifs"></div><div class="hud fight"><div class="lefts">${eventPills(B.o)}<div class="panel mana">${ico('shard', 3)}<span id="mn"></span><small>Éclats</small></div></div>${unitTools()}<div class="cards">${B.team.map((h, i) => `<button class="card" data-card="${h.id}" data-voice="${h.type}" style="--c:${D.RARITY[h.rar].color}"><kbd>${i + 1}</kbd>${ico(h.type, 1.5)}${hImg(h, 2.4 - h.form * 0.4)}<span${h.grip ? ' style="color:#8fdcff"' : ''}>${short(h)}</span><span class="cost">${ico('shard', 1.5)}${h.cost}${h.max > 1 ? `<small class="cnt">0/${h.max}</small>` : ''}</span></button>`).join('')}</div></div>`; hudKey = '';
+  ui.innerHTML = `<div class="bossbar" id="bb" hidden><span></span><div class="bar"><i></i></div></div><div id="cd" hidden></div><div class="hint" id="hint" hidden></div>${SUB}<div id="tw"></div><div id="um"></div><div id="ap" aria-label="Actifs"></div><div class="hud fight"><div class="lefts">${eventPills(B.o)}<div class="panel mana">${ico('shard', 3)}<span id="mn"></span><small>Éclats</small></div></div>${unitTools()}<div class="cards">${B.team.map((h, i) => `<button class="card" data-card="${h.id}" data-voice="${h.type}" style="--c:${D.RARITY[h.rar].color}"><kbd>${i + 1}</kbd>${ico(h.type, 1.5)}${hImg(h, 2.4 - h.form * 0.4)}<span${h.grip ? ' style="color:#8fdcff"' : ''}>${short(h)}</span><span class="cost">${ico('shard', 1.5)}${h.cost}${h.max > 1 ? `<small class="cnt">0/${h.max}</small>` : ''}</span></button>`).join('')}</div></div>`; hudKey = '';
 }
 // les scènes parlent en sous-titres, au-dessus des cartes : le visage de celui qui parle à gauche, le texte qui s'écrit à droite
 function subTick() {
-  const m = BV.talks.find((q) => q.sub && q.t > 0), e = $('#sub'); e.hidden = !m; if (!m) { e.dataset.k = ''; return false; } const w = m.tw, k = `${w.foe || w.s.key}.${m.text}`;
-  if (e.dataset.k !== k) { e.dataset.k = k; const sp = w.foe ? foeSprite(w.foe) : heroSprite(w.s.key, w.s.form), z = 76 / sp.width; e.firstChild.innerHTML = img(sp, Math.max(2, z)); e.style.setProperty('--c', D.TYPES[w.foe ? D.ENEMIES[w.foe].type : w.s.type]?.color || '#ffcf40'); e.querySelector('b').textContent = w.foe ? D.ENEMIES[w.foe].name : short(w.s); e.querySelector('p').innerHTML = '<span></span><i></i>'; }
+  const m = BV.talks.find((q) => q.sub && q.t > 0), w = m?.tw; return subShow(m, m && `${w.foe || w.s.key}.${m.text}`, () => w.foe ? { sp: foeSprite(w.foe), color: D.TYPES[D.ENEMIES[w.foe].type]?.color, name: D.ENEMIES[w.foe].name } : { sp: heroSprite(w.s.key, w.s.form), color: D.TYPES[w.s.type]?.color, name: short(w.s) });
+}
+// k : ce qui change quand quelqu'un d'autre parle. who() rend son image, sa couleur et son nom
+function subShow(m, k, who) {
+  const e = $('#sub'); e.hidden = !m; if (!m) { e.dataset.k = ''; return false; }
+  if (e.dataset.k !== k) { e.dataset.k = k; const { sp, color, name } = who(); e.firstChild.innerHTML = img(sp, Math.max(2, 76 / sp.width)); e.style.setProperty('--c', color || '#ffcf40'); e.querySelector('b').textContent = name; e.querySelector('p').innerHTML = '<span></span><i></i>'; }
   const n = still.matches ? 999 : Math.floor(m.t * 42), [a, z] = e.querySelector('p').children; if (n < m.text.length && n - m.seen >= 2) { m.seen = n; sfx.talk(m.n); } if (a.textContent.length !== Math.min(n, m.text.length)) { a.textContent = m.text.slice(0, n); z.textContent = m.text.slice(n); } return true;
 }
 function hudTick() {
