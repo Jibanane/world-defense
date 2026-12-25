@@ -105,7 +105,7 @@ export class Battle {
     const u = this.towers.filter((o) => o !== tw && !o.stolen && far(o) <= TALK && TALKS[key(o)] && !this.said.has(key(o))).sort((a, b) => far(a) - far(b))[0]; if (!u) return;
     this.said.add(key(u)); this.emit('talk', { a: tw, b: u, lines: TALKS[key(u)] });
   }
-  upgrade(tw) { const c = rankCost(tw); if (tw.rank >= RANK_MAX || this.mana < c) return false; this.mana -= c; tw.spent += c; tw.rank++; this.ranked = (this.ranked || 0) + 1; if (tw.s.late?.rank === tw.rank) this.status(tw, 'gallop'); this.emit('rank', { x: tw.x, y: tw.y, type: tw.s.type }); return true; }
+  upgrade(tw) { const c = rankCost(tw); if (tw.rank >= RANK_MAX || this.mana < c) return false; this.mana -= c; tw.spent += c; tw.rank++; this.ranked = (this.ranked || 0) + 1; if (tw.s.late?.rank === tw.rank) this.status(tw, tw.s.late.say); this.emit('rank', { x: tw.x, y: tw.y, type: tw.s.type }); return true; }
   // gestion des unités : l'amélioration la moins chère d'abord. Un héros en `auto` s'améliore dès qu'il y a assez d'Éclats, sauf pendant qu'on en pose un (`wait`)
   cheapest(auto) { return this.towers.filter((t) => t.rank < RANK_MAX && (!auto || t.auto)).sort((a, b) => rankCost(a) - rankCost(b) || a.rank - b.rank)[0] || null; }
   upgradeAll() { let n = 0; for (let t = this.cheapest(); t && this.upgrade(t); t = this.cheapest()) n++; return n; }
@@ -116,6 +116,7 @@ export class Battle {
   incomeOf(tw, rank = tw.rank) { return Math.round(tw.s.income * (1 + 0.55 * (rank - 1))); }
   blessOf(tw, rank = tw.rank) { return tw.s.bless * rank; }
   kindOf(tw, rank = tw.rank) { return tw.s.late && rank >= tw.s.late.rank ? tw.s.late.kind : tw.s.kind; }
+  arcOf(tw, rank = tw.rank) { return (tw.s.late && rank >= tw.s.late.rank && tw.s.late.arc) || tw.s.arc; }
   linksOf(tw, rank = tw.rank) { return 3 + rank; } // alliés touchés par une auréole
   spaOf(tw) { return 1 / (tw.s.rate * (1 + this.mods.rate) * (1 + tw.buff)) * (tw.light > 0 ? 0.8 : 1) * (tw.numb > 0 ? 1.4 : 1); }
   spawn(key, d = -0.5, extra = {}, k = this.k) {
@@ -125,7 +126,7 @@ export class Battle {
   }
   hurt(f, dmg, type, tw, crit) {
     if (f.hp <= 0) return; if (f.shield) { this.emit('block', { x: f.x, y: f.y, n: f.n }); return; }
-    const e = effect(type, f.type); let v = dmg * e; if ((f.b.boss || f.mini) && type === 'guide') v *= LANTERN_BOSS; if ((f.b.boss || f.mini) && tw?.s.boss) v *= 1 + tw.s.boss; if (f.stun > 0) v *= 1.5; if (f.brandT > 0) v *= 1 + f.brand;
+    const e = effect(type, f.type); let v = dmg * e; if ((f.b.boss || f.mini) && type === 'guide') v *= LANTERN_BOSS; if ((f.b.boss || f.mini) && tw?.s.boss) v *= 1 + tw.s.boss; if (f.stun > 0) v *= 1.5; if (f.brandT > 0) v *= 1 + f.brand; if (f.glaceT > 0) v *= 1 + f.glace;
     f.hp -= v; f.hit = 0.12; if (tw) { tw.dealt += v; this.tally[tw.s.id].dmg += v; } else if (type === 'guide') this.tally.me.dmg += v; this.emit('hit', { x: f.x, y: f.y, v, e, crit, type, big: f.b.boss });
     if (f.hp <= 0) this.kill(f, tw);
   }
@@ -137,8 +138,9 @@ export class Battle {
   }
   strike(tw, f, dmg, crit) {
     if (tw.s.chill && f.slow > 0 && f.hp > 0 && !f.shield) { if (!(f.iced > 0)) this.status(f, 'iced'); f.iced = Math.max(f.iced || 0, f.b.boss ? 0.35 : tw.s.chill); this.emit('ice', { x: f.x, y: f.y }); }
+    if (tw.s.pure && f.rimed && f.slow > 0 && !f.pure && f.hp > 0 && !f.shield) { f.pure = 1; f.glace = tw.s.pure; f.glaceT = 2; f.iced = Math.max(f.iced || 0, f.b.boss ? 0.7 : 2); this.status(f, 'glace'); this.emit('ice', { x: f.x, y: f.y }); }
     this.hurt(f, dmg * (crit ? 2.2 : 1), tw.s.type, tw, crit); const s = tw.s; if (f.hp <= 0 || f.shield) return;
-    if (s.slow && !f.b.fly) { if (!f.slow) this.status(f, 'slow'); const k = s.slow * (f.b.boss ? 0.4 : 1); if (k >= f.slow) { f.slow = k; f.slowT = 1.6; } }
+    if (s.slow && !f.b.fly) { if (!f.slow) this.status(f, 'slow'); const k = s.slow * (f.b.boss ? 0.4 : 1); if (k >= f.slow) { f.slow = k; f.slowT = Math.max(f.slowT, s.slowFor || 1.6); } if (s.pure) f.rimed = 1; }
     if (s.shock && !(f.jolt > 0) && this.r() < s.shock) { f.jolt = f.b.boss ? 0.25 : 0.7; this.status(f, 'shock'); }
     if (s.burn) { if (!(f.burnT > 0)) this.status(f, 'burn'); f.burn = Math.max(f.burn, dmg * s.burn / 2); f.burnT = 2; f.burnBy = tw; }
     if (s.root && !f.b.boss && this.r() < s.root) { if (!(f.root > 0)) this.status(f, 'root'); f.root = 0.9; }
@@ -170,10 +172,11 @@ export class Battle {
   aimOf(t) { const f = this.inSight(t)[0]; if (f) return { x: f.x, y: f.y, d: f.d }; let m = null, q = 99; for (let d = 0; d < this.map.cells.length - 1; d += 0.25) { const [x, y] = this.pos(d), n = Math.hypot(x - t.x, y - t.y); if (n < q) { q = n; m = { x, y, d }; } } return m; }
   fire(tw, list) {
     const s = tw.s, kind = this.kindOf(tw), dmg = this.dmgOf(tw), crit = this.r() < (s.crit || 0), f = list[0]; tw.act = 0.28; tw.face = Math.sign(f.x - tw.x) || 1; tw.aim = Math.atan2(f.y - tw.y, f.x - tw.x); const from = { x: tw.x, y: tw.y };
-    if (s.kind === 'slam') { this.emit('slam', { ...from, rad: this.rangeOf(tw), type: s.type }); for (const g of list) this.strike(tw, g, dmg, crit); }
+    if (kind === 'slam') { this.emit('slam', { ...from, rad: this.rangeOf(tw), type: s.type }); for (const g of list) this.strike(tw, g, dmg, crit); }
     else if (s.kind === 'chain') { let cur = f, prev = from, pow = dmg; const seen = new Set(); for (let j = 0; j < s.jumps + tw.rank - 1 && cur; j++) { seen.add(cur); this.emit('arc', { x: prev.x, y: prev.y, x2: cur.x, y2: cur.y, type: s.type }); this.strike(tw, cur, pow, crit); pow *= 0.8; prev = { x: cur.x, y: cur.y }; cur = this.foes.find((g) => g.hp > 0 && !seen.has(g) && Math.hypot(g.x - prev.x, g.y - prev.y) < 2.6); } }
     else if (s.kind === 'pierce') { const L = this.rangeOf(tw) + 1.5, l = Math.hypot(f.x - tw.x, f.y - tw.y) || 1, ux = (f.x - tw.x) / l, uy = (f.y - tw.y) / l; this.emit('beam', { ...from, x2: tw.x + ux * L, y2: tw.y + uy * L, type: s.type }); for (const g of [...this.foes]) { const a = (g.x - tw.x) * ux + (g.y - tw.y) * uy, o = Math.abs((g.x - tw.x) * uy - (g.y - tw.y) * ux); if (a > 0 && a < L && o < 0.75) this.strike(tw, g, dmg, crit); } }
-    else if (s.kind === 'sweep') { const half = (s.arc * Math.PI) / 360; this.emit('sweep', { ...from, aim: tw.aim, half, rad: this.rangeOf(tw), type: s.type }); for (const g of list) if (angle(Math.atan2(g.y - tw.y, g.x - tw.x), tw.aim) <= half) this.strike(tw, g, dmg, crit); }
+    else if (kind === 'spike') { const { x, y } = f; this.emit('spike', { x, y }); this.later.push({ t: 0.16, tw, run: () => { const g = f.hp > 0 ? f : this.foes.find((q) => q.hp > 0 && Math.hypot(q.x - x, q.y - y) < 1); if (!g) return; this.emit('splash', { x: g.x, y: g.y, rad: 0, type: s.type }); this.strike(tw, g, dmg, crit); } }); }
+    else if (kind === 'sweep') { const half = (this.arcOf(tw) * Math.PI) / 360; this.emit('sweep', { ...from, aim: tw.aim, half, rad: this.rangeOf(tw), type: s.type }); for (const g of list) if (angle(Math.atan2(g.y - tw.y, g.x - tw.x), tw.aim) <= half) this.strike(tw, g, dmg, crit); }
     else if (kind === 'gun') [0, 1].forEach((i) => this.later.push({ t: 0.02 + i * 0.16, tw, run: () => { const g = [list[i], f, ...list].find((q) => q && q.hp > 0); if (g) { this.emit('gun', from); this.shots.push({ ...from, f: g, tw, dmg: dmg * 0.8, crit, type: s.type, rad: 0, v: 16, z: 1 }); } } }));
     else if (kind === 'charge') { this.runs.push({ d: Math.min(this.map.cells.length - 1, f.d + 2.5), left: 9 + tw.rank, v: 1, rush: s.rush || s.late?.rush || 0, seen: new Set(), tw, dmg: dmg * (1 + (s.elan || 0) * tw.elan), crit }); tw.elan = 0; this.emit('gallop', from); }
     else if (s.kind === 'hook') { const fish = this.fishing(tw); this.emit('hook', { ...from, x2: f.x, y2: f.y, fish, rad: s.spot }); this.later.push({ t: 0.2, tw, run: () => {
@@ -233,7 +236,7 @@ export class Battle {
   // actif : le héros quitte sa place, fonce en ligne droite sur l'ennemi le plus proche de ta base, puis revient. Renvoie la raison si c'est impossible
   useActive(t, i = 0) {
     const a = t.s.actives[i]; if (!a) return 'Ce héros n\'a pas d\'actif.'; if (t.frozen) return 'Il est gelé : va le libérer.'; if (t.stolen) return 'Son ombre est volée.'; if (t.dash) return 'Il est déjà en pleine action.'; if (t.loads[i] > 0) return `Encore ${Math.ceil(t.loads[i])} s.`;
-    const wall = a.kind === 'rampart', f = wall ? this.inSight(t).filter((g) => !g.b.fly).sort((p, q) => q.d - p.d)[0] : this.foes.filter((g) => g.hp > 0 && g.d > 0).sort((p, q) => p.shield - q.shield || q.d - p.d)[0]; if (!f) return wall ? 'Aucun ennemi au sol dans sa zone.' : 'Aucun ennemi pour l\'instant.';
+    const wall = a.kind === 'rampart', near = a.kind === 'glaciate', f = near ? this.inSight(t)[0] : wall ? this.inSight(t).filter((g) => !g.b.fly).sort((p, q) => q.d - p.d)[0] : this.foes.filter((g) => g.hp > 0 && g.d > 0).sort((p, q) => p.shield - q.shield || q.d - p.d)[0]; if (!f) return wall ? 'Aucun ennemi au sol dans sa zone.' : near ? 'Aucun ennemi dans sa zone.' : 'Aucun ennemi pour l\'instant.';
     const name = `${t.s.name.split(' ')[0]} : ${a.name} !`; if (a.kind) { t.loads[i] = a.cd; t.act = 0.28; this.emit('power', { x: t.x, y: t.y, name, kind: a.kind }); this[a.kind](t, a, f); return null; }
     t.loads[i] = a.cd; t.dash = { x: t.x, y: t.y, f, tx: f.x, ty: f.y, seen: new Set(), dmg: this.dmgOf(t) * a.mul, crit: this.r() < (t.s.crit || 0), wait: 0, back: false }; this.emit('dash', { x: t.x, y: t.y, name }); return null;
   }
@@ -242,6 +245,7 @@ export class Battle {
     const L = this.foes.filter((g) => g.hp > 0 && g.d > 0), n = (g) => L.filter((q) => Math.hypot(q.x - g.x, q.y - g.y) < a.radius).length, f = L.sort((p, q) => p.shield - q.shield || n(q) - n(p) || q.hp - p.hp)[0], x = f.x, y = f.y, dmg = this.dmgOf(t);
     this.emit('whale', { x, y, form: t.s.form }); this.later.push({ t: 0.75, tw: t, run: () => { this.emit('crash', { x, y, cold: 1 }); for (const g of [...this.foes]) if (g.hp > 0 && Math.hypot(g.x - x, g.y - y) < a.radius) { this.strike(t, g, dmg * a.mul, false); if (g.hp > 0 && !g.shield) this.shatter(t, g, dmg); } } });
   }
+  glaciate(t, a) { const rad = this.rangeOf(t); this.emit('glaciate', { x: t.x, y: t.y, rad }); for (const g of this.foes) if (g.hp > 0 && g.d > 0 && !g.shield && Math.hypot(g.x - t.x, g.y - t.y) <= rad) { this.slowDown(g, a.slow * (g.b.boss ? 0.4 : 1), a.secs); g.rimed = 1; this.emit('ice', { x: g.x, y: g.y }); } }
   midnight(t, a) { this.halt = Math.max(this.halt, a.secs); this.emit('halt', { x: t.x, y: t.y }); }
   runDash(t, dt) {
     const c = t.dash; if (c.wait > 0) { c.wait -= dt; return; } if (!c.back && c.f.hp > 0) { c.tx = c.f.x; c.ty = c.f.y; }
@@ -298,7 +302,7 @@ export class Battle {
     for (const f of [...this.foes]) {
       if (f.hp <= 0) continue; f.hit = Math.max(0, f.hit - dt); if (f.burnT > 0) { f.burnT -= dt; if (!f.shield) { if (this.drip(f, f.burn * dt, f.burnBy)) continue; } else f.burnT = 0; }
       if (still) continue; if (f.b.boss) this.bossMech(f, dt); if (f.b.heal) { f.cd -= dt; if (f.cd <= 0) { f.cd = 3; for (const g of this.foes) if (g.hp > 0 && !g.b.boss && Math.hypot(g.x - f.x, g.y - f.y) < 2.5) g.hp = Math.min(g.max, g.hp + g.max * f.b.heal); this.emit('heal', { x: f.x, y: f.y }); if (f.b.numb && (f.casts = (f.casts || 0) + 1) % 2 === 0) { const t = this.towers.filter((u) => !u.frozen && !u.stolen && !u.dash && !u.s.immune && Math.hypot(u.x - f.x, u.y - f.y) < 3.2).sort((p, q) => Math.hypot(p.x - f.x, p.y - f.y) - Math.hypot(q.x - f.x, q.y - f.y))[0]; if (t) { t.numb = f.b.numb; this.emit('numb', { x: f.x, y: f.y, x2: t.x, y2: t.y }); } } } }
-      f.slowT -= dt; if (f.slowT <= 0) f.slow = 0; if (f.jolt > 0) { f.jolt -= dt; continue; } if (f.root > 0) { f.root -= dt; continue; } if (f.stun > 0) { f.stun -= dt; continue; } if (f.iced > 0) { f.iced -= dt; continue; } f.brandT = Math.max(0, (f.brandT || 0) - dt); if (this.held(f)) continue;
+      f.glaceT = Math.max(0, (f.glaceT || 0) - dt); f.slowT -= dt; if (f.slowT <= 0) f.slow = 0; if (f.jolt > 0) { f.jolt -= dt; continue; } if (f.root > 0) { f.root -= dt; continue; } if (f.stun > 0) { f.stun -= dt; continue; } if (f.iced > 0) { f.iced -= dt; continue; } f.brandT = Math.max(0, (f.brandT || 0) - dt); if (this.held(f)) continue;
       f.d += f.b.speed * (1 - f.slow) * (f.shield ? 0.35 : 1) * (this.spins.length && this.spun(f) ? 3 : 1) * (f.rush > 0 ? 3.5 : 1) * dt; const [nx, ny] = this.pos(f.d); f.dx = nx - f.x; f.x = nx; f.y = ny;
       if (this.god && f.d >= this.map.cells.length - 1) { if (f.b.boss) f.d = 0; else { f.hp = 0; if (f.owner) f.owner.stolen = 0; } continue; }
       if (f.d >= this.map.cells.length - 1) { f.hp = 0; f.out = 1; const h = f.b.boss ? this.hearts : Math.min(f.b.hurt, this.hearts); /* un boss prend toutes les vies */ this.hearts -= h; this.lost += h; if (f.owner) f.owner.stolen = 0; this.emit('leak', { x: f.x, y: f.y, v: h }); if (f.b.boss) this.escaped = f.key; }

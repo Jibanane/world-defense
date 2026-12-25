@@ -44,10 +44,10 @@ export function stats(h, { grip = false } = {}) {
   const b = D.HEROES[h.key], t = D.TRAITS[h.trait] || {}, its = D.GEAR ? Object.values(h.eq).map(item).filter(Boolean) : []; const eq = (k) => its.reduce((a, i) => a + itemPower(i, k), 0);
   const off = Object.fromEntries((b.passives || []).filter((p) => h.form < p[2]).flatMap((p) => p.slice(3)).map((k) => [k, 0])); // passifs pas encore débloqués par l'évolution
   // Azimut : l'attaque dépend de la forme, et change en combat à la 2e
-  const kind = b.kinds?.[h.form] || b.kind, late = b.gallop && h.form === 1 ? { rank: b.gallop, kind: b.kind, rush: b.rush } : null;
+  const own = b.par?.[h.form] || {}, kind = own.kind || b.kinds?.[h.form] || b.kind, late = own.late || (b.gallop && h.form === 1 ? { rank: b.gallop, kind: b.kind, rush: b.rush, say: 'gallop', gift: 'débloque le Galop' } : null);
   return { ...b, ...off, kind, late, ...(b.spot && { spot: b.spot[h.form] }), actives: (b.actives || []).filter((a) => h.form >= a.form), id: h.id, key: h.key, form: h.form, trait: h.trait, max: t.solo ? 1 : b.max || 3, name: b.names[h.form],
-    dmg: b.dmg * (1 + 0.08 * (h.lvl - 1)) * D.FORM_MUL[h.form] * (0.85 + 0.3 * h.pot[0]) * (1 + (t.dmg || 0) + eq('dmg')) * (grip && !t.immune ? 0.6 : 1),
-    rate: b.rate * (0.9 + 0.2 * h.pot[1]) * (1 + (t.rate || 0) + eq('rate')), range: b.range * (0.95 + 0.1 * h.pot[2]) * (1 + 0.05 * h.form) * (1 + (t.range || 0) + eq('range')),
+    dmg: b.dmg * (own.force || 1) * (1 + 0.08 * (h.lvl - 1)) * D.FORM_MUL[h.form] * (0.85 + 0.3 * h.pot[0]) * (1 + (t.dmg || 0) + eq('dmg')) * (grip && !t.immune ? 0.6 : 1),
+    rate: b.rate * (own.pace || 1) * (0.9 + 0.2 * h.pot[1]) * (1 + (t.rate || 0) + eq('rate')), range: b.range * (own.reach || 1) * (0.95 + 0.1 * h.pot[2]) * (1 + 0.05 * h.form) * (1 + (t.range || 0) + eq('range')),
     cost: Math.round(b.cost * (1 + (t.cost || 0))), crit: (b.crit || 0) + (t.crit || 0) + eq('crit'), boss: t.boss, orb: (t.orb || 0) + (t.gold || 0),
     income: b.income && b.income * (1 + 0.02 * (h.lvl - 1)) * [1, 1.25, 1.6][h.form] * (0.9 + 0.2 * h.pot[0]) * (1 + (t.gold || 0) + (t.dmg || 0)), immune: t.immune, grip: grip && !t.immune, noFreeze: its.some((i) => i.noFreeze) || !!{ ...b, ...off }.noFreeze, nightEye: its.some((i) => i.nightEye) };
 }
