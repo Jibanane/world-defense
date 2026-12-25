@@ -11,14 +11,14 @@ const listeners = []; export const onSave = (f) => listeners.push(f);
 export const uid = () => (S.uid = (S.uid || 0) + 1);
 
 export function fresh() {
-  S = { v: 1, uid: 0, gold: 300, gems: 300, dice: 3, crystals: 3, cubes: 0, cores: 0, ws: 0, wsMiss: 0, wsv: 2, pityM: 0, auto: {}, sort: 'rar', ess: { braise: 0, givre: 0, sylve: 0, foudre: 0, ombre: 0 }, seals: { givre: 0, eclipse: 0 }, parts: {}, daily: null, pond: 0, fishNo: 0, heroes: [], items: [], team: [], story: 0, rush: null, best: 0, pity: 0, eclipseWins: 0, dex: {}, seen: {}, sound: true };
+  S = { v: 1, uid: 0, gold: 300, gems: 300, dice: 3, crystals: 3, cubes: 0, cores: 0, ws: 0, wsMiss: 0, wsv: 2, pityM: 0, auto: {}, sort: 'rar', ess: { braise: 0, givre: 0, sylve: 0, foudre: 0, ombre: 0 }, seals: { givre: 0, eclipse: 0 }, parts: {}, daily: null, pond: 0, fishNo: 0, heroes: [], items: [], team: [], story: 0, rush: null, best: 0, tops: 0, pity: 0, eclipseWins: 0, dex: {}, seen: {}, sound: true };
   for (const k of ['tison', 'mousse', 'neve']) { const h = newHero(k); h.trait = null; h.pot = [0.5, 0.5, 0.5]; S.heroes.push(h); S.team.push(h.id); }
   return S;
 }
 const read = (k) => { try { const j = JSON.parse(localStorage.getItem(k)); return j?.v === 1 ? j : null; } catch { return null; } }; // première visite, ou stockage indisponible
 // une sauvegarde d'avant la 0.3 comptait 8 World Stages
 // avant la 0.9.3, un dé relançait aussi les traits : autant de cristaux de trait que de dés gardés
-function adopt(j) { fresh(); if (!j) return; S = { ...S, ...j }; if (j.crystals == null) S.crystals = Math.max(3, j.dice || 0); if (!j.wsv) { S.wsv = 2; S.ws = (j.ws || 0) >= 8 ? D.STAGES : Math.floor(((j.ws || 0) * D.STAGES) / 8); } }
+function adopt(j) { fresh(); if (!j) return; S = { ...S, ...j }; if (j.crystals == null) S.crystals = Math.max(3, j.dice || 0); if (!j.wsv) { S.wsv = 2; S.ws = (j.ws || 0) >= 8 ? D.STAGES : Math.floor(((j.ws || 0) * D.STAGES) / 8); } const r = S.rush; if (r?.event && !testing && !D.LIVE.includes(r.event.type)) { r.event = null; r.calm = 0; } }
 const mode = (v) => { try { if (v == null) return localStorage.getItem(MODE); localStorage.setItem(MODE, v); } catch { return null; } };
 export const hasAdmin = () => testing || !!read(TEST);
 export function load() { const t = read(TEST), m = mode(); testing = !!t && m !== 'normal'; adopt(testing ? t : read(KEY)); return S; }
@@ -102,7 +102,7 @@ export function sources(mat) {
   if (mat === 'couronne') return [[`Défi : ${D.DUELS.couronne.name}`, '×1', '100 %', { to: 'duel', k: 'couronne' }]];
   if (mat === 'sceau') return [['World Rush : battre un World Boss', '×1', '100 %', { to: 'rush' }], [`World Stage 5 : ${W.stages[4].name}`, '×1', S.ws >= D.STAGES ? pc(SEAL_ODDS) : '100 % la 1re fois', ws(5)]];
   if (mat === 'gold') return [[`World Stage ${far} : ${W.stages[far - 1].name}`, `+${35 + STAGE[far - 1].lvl * 9}`, '100 %', ws(far)], ['World Rush, de plus en plus en montant', `+${35 + (S.rush?.level || 1) * 9}`, '100 %', { to: 'rush' }], ['Vendre des héros', 'selon la rareté', '100 %', { to: 'team' }]];
-  const T = D.TYPES[mat].name, ev = Object.values(D.EVENTS).find((e) => e.type === mat); return [[`World Stage ${far}, avec un héros ${T}`, far === D.STAGES ? '+4' : '+2', '100 %', ws(far)], [`World Rush, avec un héros ${T}`, '1 ou 2', 'Un type au hasard dans l\'équipe', { to: 'rush' }], ev && [`World Rush : battre ${D.ENEMIES[ev.boss].name}`, '+8', '100 %', { to: 'rush' }]].filter(Boolean);
+  const T = D.TYPES[mat].name, ev = D.LIVE.map((k) => D.EVENTS[k]).find((e) => e.type === mat); return [[`World Stage ${far}, avec un héros ${T}`, far === D.STAGES ? '+4' : '+2', '100 %', ws(far)], [`World Rush, avec un héros ${T}`, '1 ou 2', 'Un type au hasard dans l\'équipe', { to: 'rush' }], ev && [`World Rush : battre ${D.ENEMIES[ev.boss].name}`, '+8', '100 %', { to: 'rush' }]].filter(Boolean);
 }
 // Narwenn du Lac Pris finit la partie 1 seule (les personnages Argent sont permis) : un poisson gelé vient au pied de la montagne, et y reste jusqu'à ce qu'on le prenne
 const lure = (n) => { const h = alone(); if (n === 1 && h?.key === 'narwenn' && h.form === 1 && !part('poisson') && !S.pond) { S.pond = 1; S.fishNo = Math.floor(R() * 5); } };
@@ -181,7 +181,7 @@ const add = (log, k, n) => { S[k] += n; log[k] = (log[k] || 0) + n; };
 const addEss = (log, t, n) => { S.ess[t] += n; log.ess[t] = (log.ess[t] || 0) + n; };
 const addPart = (log, k, n = 1) => { S.parts[k] = part(k) + n; log.parts[k] = (log.parts[k] || 0) + n; };
 // un sceau d'event : seulement dans les niveaux « villages » d'un monde, et plus souvent dans ceux des World Stages
-const maybeSeal = (log, odds) => { if (R() < odds) { const t = pick(Object.keys(D.EVENTS)); S.seals[t]++; log.seals.push(t); } };
+const maybeSeal = (log, odds) => { if (R() < odds) { const t = pick(D.LIVE); S.seals[t]++; log.seals.push(t); } };
 const blank = () => ({ xp: [], items: [], ess: {}, parts: {}, seals: [], ups: [], notes: [] });
 
 // fin forcée d'un event, pour la console dev
@@ -191,6 +191,8 @@ export function devEndEvent(won) { const r = S.rush, type = r.event.type, log = 
 export const HEARTS = 5; // les vies de chaque niveau, partout. Dans le World Rush, elles reviennent au niveau suivant, et chaque grand bol de soupe en ajoute
 export const rushHearts = (r = S.rush) => HEARTS + (r ? r.boons.reduce((a, b) => a + (D.BOONS[b].hearts || 0), 0) : 0);
 const lostTo = (log, b) => { if (b.escaped) log.notes.push(`${D.ENEMIES[b.escaped].name} a franchi la porte et pris toutes tes vies.`); };
+// le sommet de cette montagne, si sa récompense n'a pas encore été gagnée
+export const summitNext = (level) => { const n = Math.ceil(level / D.PER_MOUNTAIN); return n > (S.tops || 0) ? n * D.PER_MOUNTAIN : 0; };
 export const startLevels = () => { const top = Math.floor(S.best / 2 / D.VILLAGE_EVERY) * D.VILLAGE_EVERY; return top >= D.VILLAGE_EVERY ? [1, top + 1] : [1]; };
 export function startRush(level = 1) { S.rush = { level, boons: [], event: null, calm: 0, village: false, seed: Math.floor(R() * 1e6), offerBoons: null, earned: 0 }; save(); }
 export const hpScale = (level) => 1.25 * 1.1 ** (level - 1) * (1 + Math.max(0, level - 4) * 0.05);
@@ -209,9 +211,10 @@ export function rushResult(b) {
   else if (duel === 'rotation') addPart(log, 'boule');
   else if (r.event) { const type = r.event.type; if (wasBoss) { eventRewards(type, log); log.eventWon = type; r.event = null; r.calm = 0; } else { const o = advanceEvent(r.event, used); if (o) log.offer = { type, ...o }; } }
   else r.calm++;
+  if (r.level === summitNext(r.level)) { S.tops = r.level / D.PER_MOUNTAIN; add(log, 'gems', D.GEMS.summit); log.summit = r.level; }
   S.best = Math.max(S.best, r.level); r.level++;
   if ((r.level - 1) % D.VILLAGE_EVERY === 0) { r.village = true; r.offerBoons = shuffle(Object.keys(D.BOONS)).slice(0, 3); }
-  if (!r.event && r.level > 6 && r.calm >= 3 && R() < 0.3) { r.event = startEvent(R() < 0.5 ? 'givre' : 'eclipse'); log.eventStart = r.event.type; }
+  if (!r.event && r.level > 6 && r.calm >= 3 && R() < 0.3) { r.event = startEvent(pick(D.LIVE)); log.eventStart = r.event.type; }
   save(); return log;
 }
 export function useSeal(type) { if (!S.rush || S.rush.event || S.seals[type] < 1) return false; S.seals[type]--; S.rush.event = startEvent(type); save(); return true; }

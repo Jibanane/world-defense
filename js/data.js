@@ -60,7 +60,7 @@ export const HEROES = {
   minuit: { names: ['Minuit', 'Minuit Coucou', 'Minuit des Douze Coups'], type: 'ombre', rar: 'mythique', kind: 'echo', dmg: 50, rate: 0.9, range: 4.4, cost: 135, echo: 0.6, twelve: 12, back: 2.5,
     passives: [['Écho', 'Une seconde après chaque coup, le même coup se rejoue à 60 % des dégâts.', 0], ['Douze coups', 'Son 12e coup sonne minuit : il frappe cinq fois plus fort.', 1, 'twelve'], ['Retard', 'Au 12e coup, la cible recule de 2,5 cases sur le sentier. Un boss recule de 0,5 case.', 2, 'back']],
     actives: [{ name: 'Retour à minuit', kind: 'midnight', form: 2, cd: 60, secs: 3, text: 'Minuit arrête le temps pendant 3 s, sauf pour tes héros et toi. Même les World Boss s\'arrêtent.' }], text: 'Une horloge qui a refusé de sonner la fin du monde. Depuis, elle rejoue la même seconde.' },
-  nox: { names: ['Nox', 'Nox Demi-Lune', 'Nox Totalité'], type: 'ombre', rar: 'exclusif', kind: 'splash', dmg: 46, rate: 0.7, range: 4.4, cost: 115, radius: 1.3, crit: 0.15, text: 'Un morceau d\'éclipse tombé sur la montagne. Ne s\'obtient que dans le World Event de l\'Éclipse.' },
+  nox: { names: ['Nox', 'Nox Demi-Lune', 'Nox Totalité'], type: 'ombre', rar: 'exclusif', kind: 'splash', dmg: 46, rate: 0.7, range: 4.4, cost: 115, radius: 1.3, crit: 0.15, text: 'Un morceau d\'éclipse tombé sur la montagne. Ne s\'obtient que dans le World Event de l\'Éclipse, qui reviendra plus tard.' },
 };
 export const ATTACK = { bolt: 'Cible unique', splash: 'Explosion', chain: 'Rebonds', pierce: 'Ligne', slam: 'Cercle autour de lui', aura: 'Cible unique et soutien', storm: 'Foudre en zone', charge: 'Charge sur le sentier', gun: 'Deux coups de pistolet', sweep: 'Souffle', spike: 'Pic de glace', halo: 'Auréole', hook: 'Coup de ligne', lance: 'Charge en ligne droite', echo: 'Cible unique, deux fois', farm: 'Rapporte des Éclats' };
 // les passifs d'un héros : les siens, puis ce que son attaque fait toute seule
@@ -89,7 +89,7 @@ export const DAILY = [
 ];
 export const DAILY_BONUS = { gems: 500, gold: 500, dice: 5, crystals: 5, cubes: 2 };
 // Gemmes d'une victoire, doublées la première fois. mini : Vieux Roc et les boss de défi. boss : Hivernale, Astreval. Les World Stages en donnent `stage` de plus
-export const GEMS = { level: 40, mini: 80, boss: 80, stage: 20 };
+export const GEMS = { level: 40, mini: 80, boss: 80, stage: 20, summit: 1500 }; // summit : une seule fois par sommet du World Rush (niveaux 40, 80…)
 // World Stages : une chance pour les dés, une autre pour les cristaux de trait, une dernière pour un verrou au World Boss
 export const STAGE_DROP = { odds: 0.2, max: 3 };
 // Le vieux pêcheur du ponton, qui sort si Narwenn du Lac Pris est dans l'équipe. pond : le poisson est là, have : on l'a déjà
@@ -171,12 +171,14 @@ export const EVENTS = {
     how: ['De temps en temps, un de tes héros gèle.', 'Marche sur lui pour le dégeler.'], more: 'Plus tu avances, plus il en gèle.',
     hazard: 'De temps en temps, un héros gèle. Marche sur lui pour le dégeler.',
     bossHow: ['Deux fois, Hivernale s\'enferme dans la glace.', 'Allume les 3 torches pour la briser. Elles changent de place à chaque fois.'] },
-  eclipse: { name: 'L\'Éclipse', boss: 'astreval', type: 'ombre', want: 'foudre', color: '#fcd34d', games: 3, seal: 'Sceau d\'Éclipse', rushOnly: true,
+  eclipse: { name: 'L\'Éclipse', boss: 'astreval', type: 'ombre', want: 'foudre', color: '#fcd34d', games: 3, seal: 'Sceau d\'Éclipse', rushOnly: true, off: true, // en pause : seule la console dev peut le lancer. Enlever `off` suffit à le remettre partout
     intro: 'Le soleil disparaît pour 3 parties, puis Astreval vient réclamer les ombres.',
     hazard: 'Dans le noir, tes héros voient moins loin. Ta lanterne rend leur portée à ceux qui sont près de toi.',
     grip: 'Sans ombre', gripText: 'DMG −40 % tant que l\'event dure, ou jusqu\'à une offrande réussie.',
     bossText: 'Astreval vole l\'ombre d\'un héros et la fait marcher contre toi. Abats-la pour libérer le héros.' },
 };
+
+export const LIVE = Object.keys(EVENTS).filter((k) => !EVENTS[k].off); // les events que le jeu peut lancer
 
 export const BOONS = {
   force: { name: 'Bras lourds', text: 'DMG +15 %', dmg: 0.15 },
