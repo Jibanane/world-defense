@@ -52,6 +52,8 @@ export function makeWaves(level, seed, boss, turn = level, count = WAVES) {
 
 export const LANTERN = 3.2; // portée de ta lanterne
 export const LANTERN_HITS = 6; // lucioles qu'il faut pour abattre l'ennemi le plus faible : 2 rotations de 3, à tous les niveaux
+export const LANTERN_BOSS = 0.1; // ce qu'il reste de ses dégâts contre les boss et les mini-boss : les battre, c'est le travail des héros
+export const AUTO_EVERY = 0.35; // secondes entre deux améliorations automatiques
 const WEAKEST = Math.min(...Object.values(ENEMIES).map((e) => e.hp));
 export const SPIN = 2.4; // rayon où une boule du Maître de la Rotation accélère les ennemis
 // les scènes de fin de défi : le boss vaincu et le héros se parlent, puis l'artéfact reste au sol. 0 : le héros, 1 : le boss
@@ -104,6 +106,9 @@ export class Battle {
     this.said.add(key(u)); this.emit('talk', { a: tw, b: u, lines: TALKS[key(u)] });
   }
   upgrade(tw) { const c = rankCost(tw); if (tw.rank >= RANK_MAX || this.mana < c) return false; this.mana -= c; tw.spent += c; tw.rank++; this.ranked = (this.ranked || 0) + 1; if (tw.s.late?.rank === tw.rank) this.status(tw, 'gallop'); this.emit('rank', { x: tw.x, y: tw.y, type: tw.s.type }); return true; }
+  // gestion des unités : l'amélioration la moins chère d'abord. `auto` les achète une par une, dès qu'il y a assez d'Éclats
+  cheapest() { return this.towers.filter((t) => t.rank < RANK_MAX).sort((a, b) => rankCost(a) - rankCost(b) || a.rank - b.rank)[0] || null; }
+  upgradeAll() { let n = 0; for (let t = this.cheapest(); t && this.upgrade(t); t = this.cheapest()) n++; return n; }
   recall(tw) { this.towers = this.towers.filter((t) => t !== tw); this.mana += Math.round(tw.spent * 0.7); this.emit('recall', { x: tw.x, y: tw.y, type: tw.s.type }); }
   callWave() { if (this.wave < this.waves.length - 1 && !this.q.length) { this.mana += Math.round(Math.min(this.rest, 8) * 2); this.rest = 0; } }
   rangeOf(tw, rank = tw.rank) { const lit = this.o.event !== 'eclipse' || tw.s.nightEye || tw.s.immune || Math.hypot(tw.x - this.me.x, tw.y - this.me.y) < 3.6; return tw.s.range * (1 + this.mods.range) * (1 + 0.07 * (rank - 1)) * (lit ? 1 : 0.6) * (tw.wide > 0 ? 1.2 : 1); }
@@ -120,7 +125,7 @@ export class Battle {
   }
   hurt(f, dmg, type, tw, crit) {
     if (f.hp <= 0) return; if (f.shield) { this.emit('block', { x: f.x, y: f.y, n: f.n }); return; }
-    const e = effect(type, f.type); let v = dmg * e; if ((f.b.boss || f.mini) && tw?.s.boss) v *= 1 + tw.s.boss; if (f.stun > 0) v *= 1.5; if (f.brandT > 0) v *= 1 + f.brand;
+    const e = effect(type, f.type); let v = dmg * e; if ((f.b.boss || f.mini) && type === 'guide') v *= LANTERN_BOSS; if ((f.b.boss || f.mini) && tw?.s.boss) v *= 1 + tw.s.boss; if (f.stun > 0) v *= 1.5; if (f.brandT > 0) v *= 1 + f.brand;
     f.hp -= v; f.hit = 0.12; if (tw) { tw.dealt += v; this.tally[tw.s.id].dmg += v; } else if (type === 'guide') this.tally.me.dmg += v; this.emit('hit', { x: f.x, y: f.y, v, e, crit, type, big: f.b.boss });
     if (f.hp <= 0) this.kill(f, tw);
   }
@@ -252,6 +257,7 @@ export class Battle {
     if (this.master && !still) { const m = this.master; m.cd -= dt; if (this.wave >= 0 && m.cd <= 0) { m.cd = 13; this.throwSpin(m); } if (this.foes.some((f) => f.b.mech === 'spin')) this.master = null; } for (const s of this.spins) s.air -= dt;
     if (!still && this.wave < this.waves.length - 1 && !this.q.length) { if (!this.foes.length && this.wave >= 0) this.rest = Math.min(this.rest, 5); this.rest -= dt; if (this.rest <= 0) { this.wave++; this.q = this.waves[this.wave].map((e) => ({ ...e })); this.rest = 13; this.k = waveHp(this.wave); this.emit('wave', { n: this.wave + 1 }); for (const t of this.towers) if (t.s.tip && !t.frozen && !t.stolen) this.gain(t); } }
     if (!still) for (const e of this.q) e.t -= dt; while (this.q.length && this.q[0].t <= 0) { const e = this.q.shift(); this.spawn(e.key, -0.5, e.mini ? { mini: e.mini } : {}, e.k); }
+    this.autoT = Math.max(0, (this.autoT || 0) - dt); if (this.auto && !this.scene && this.autoT <= 0) { const t = this.cheapest(); if (t && this.upgrade(t)) this.autoT = AUTO_EVERY; }
     // le joueur : marche, ramasse, délivre, allume
     const me = this.me; let vx = me.ix || 0, vy = me.iy || 0; if (vx || vy) me.tx = null; else if (me.tx != null) { vx = me.tx - me.x; vy = me.ty - me.y; if (Math.hypot(vx, vy) < 0.12) { me.tx = null; vx = vy = 0; } }
     const l = Math.hypot(vx, vy); me.move = l > 0; if (l) { const st = Math.min(5 * dt, me.tx != null ? l : 9); me.x = Math.max(0, Math.min(this.map.w - 1, me.x + vx / l * st)); me.y = Math.max(ROW0 - 0.3, Math.min(ROW1 + 0.3, me.y + vy / l * st)); if (Math.abs(vx) > 0.05) me.dx = Math.sign(vx); }
