@@ -6,6 +6,26 @@
 //   Retouche trop petite : réécrire la phrase concernée, sans nouvelle ligne.
 // stars : les vedettes debout sur la crête. { hero, form }, { foe } ou { ico }, puis name et text.
 export const PATCHES = [
+  { version: '1.3.0', date: '26 décembre 2026', name: 'La Soupe du soir', theme: { sky: ['#1d1638', '#e07a4a'], land: '#8fae62', shade: '#4a3f4a', color: '#ffb35a' },
+    stars: [
+      { ico: 'heart', color: '#ffb35a', name: 'La Soupe du soir', text: 'Au village, chaque bol cache une carte. Tu n\'en bois qu\'un.' },
+    ],
+    news: [
+      'Les cartes du World Rush et la Soupe du soir ne font plus qu\'un. À chaque village, la marmite te propose quatre cartes, et tu en choisis une.',
+      'Au village après le niveau 50, les habitants te remercient. À la sortie, tu choisis : continuer plus haut, ou repartir du niveau 1.',
+      'Passe la souris sur un équipement porté pour voir ses stats et ses passifs. Un équipement Mythique dit à quel héros il est réservé.',
+    ],
+    better: [
+      'Les bols de soupe sont devenus des cartes. Il y en a toujours deux parmi les quatre, avec un autre bonus et un malus.',
+      'Tu choisis aussi ta carte de départ parmi quatre. Il n\'y a plus de choix au milieu de la montée.',
+      'Bras lourds et Vent dans le dos sont un peu plus forts, car tu prends moins de cartes en tout.',
+      'Si tu quittes le village sans boire ta soupe, le choix s\'ouvre avant de repartir.',
+      'Une run déjà commencée garde ses cartes et ses bols.',
+      'Les sous-titres sont bien plus petits.',
+    ], fixes: [
+      { in: '1.2.1', text: 'La scène à la fin du niveau 50 se joue à vitesse normale, même si le combat était en ×2 ou ×3. On a le temps de lire.' },
+      { in: '1.2.1', text: 'Un panneau ouvert ne cache plus les sous-titres.' },
+    ], small: [] },
   { version: '1.2.6', date: '25 décembre 2026', name: 'La vie au village', theme: { sky: ['#2a1a4a', '#e8925a'], land: '#a9c46a', shade: '#5a4a4a', color: '#ffb35a' },
     stars: [
       { ico: 'team', color: '#ffb35a', name: 'Ton équipe au village', text: 'Tes héros se promènent, se saluent et se courent après.' },

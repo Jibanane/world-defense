@@ -18,7 +18,9 @@ export function fresh() {
 const read = (k) => { try { const j = JSON.parse(localStorage.getItem(k)); return j?.v === 1 ? j : null; } catch { return null; } }; // première visite, ou stockage indisponible
 // une sauvegarde d'avant la 0.3 comptait 8 World Stages
 // avant la 0.9.3, un dé relançait aussi les traits : autant de cristaux de trait que de dés gardés
-function adopt(j) { fresh(); if (!j) return; S = { ...S, ...j, seals: { ...S.seals, ...j.seals } }; if (!j.gearv) regear(); for (const h of S.heroes) if (h.trait && !D.TRAITS[h.trait]) h.trait = 'chasseur'; S.candles = S.candles.filter((k) => D.CANDLES[k]); if (!D.CANDLES[S.candle]) S.candle = null; /* un trait ou une bougie que cette version ne connaît pas */ if (j.crystals == null) S.crystals = Math.max(3, j.dice || 0); if (!j.wsv) { S.wsv = 2; S.ws = (j.ws || 0) >= 8 ? D.STAGES : Math.floor(((j.ws || 0) * D.STAGES) / 8); } const r = S.rush; if (r?.mods) { const ok = (k) => D.MODS[k]; r.mods = r.mods.filter(ok); if (r.offerMods && !r.offerMods.every(ok)) dealMods(r); } if (r?.event && !testing && !D.LIVE.includes(r.event.type)) { r.event = null; r.calm = 0; } if (r && (r.event || r.omen) && questing(r)) hush(r); /* un World Event venu par erreur pendant une quête d'Azimut : la run reprend sans lui */ }
+// une run d'avant la 1.3 : les bols de soupe étaient à part. Ils deviennent des cartes, et un bol pas encore choisi devient un choix de carte. `boons` reste, vide, pour une ancienne version ouverte sur un autre appareil
+function oldSoup(r) { if (!r || !('offerBoons' in r || r.boons?.length)) return; r.mods = [...(r.mods || []), ...(r.boons || []).flatMap((k) => (k === 'guide' ? ['phare', 'phare'] : [k]))]; if (r.offerBoons) dealMods(r); r.boons = []; delete r.offerBoons; }
+function adopt(j) { fresh(); if (!j) return; S = { ...S, ...j, seals: { ...S.seals, ...j.seals } }; if (!j.gearv) regear(); for (const h of S.heroes) if (h.trait && !D.TRAITS[h.trait]) h.trait = 'chasseur'; S.candles = S.candles.filter((k) => D.CANDLES[k]); if (!D.CANDLES[S.candle]) S.candle = null; /* un trait ou une bougie que cette version ne connaît pas */ if (j.crystals == null) S.crystals = Math.max(3, j.dice || 0); if (!j.wsv) { S.wsv = 2; S.ws = (j.ws || 0) >= 8 ? D.STAGES : Math.floor(((j.ws || 0) * D.STAGES) / 8); } const r = S.rush; oldSoup(r); if (r?.mods) { const ok = (k) => D.MODS[k]; r.mods = r.mods.filter(ok); if (r.offerMods && !r.offerMods.every(ok)) dealMods(r); } if (r?.event && !testing && !D.LIVE.includes(r.event.type)) { r.event = null; r.calm = 0; } if (r && (r.event || r.omen) && questing(r)) hush(r); /* un World Event venu par erreur pendant une quête d'Azimut : la run reprend sans lui */ }
 // avant la 1.0, l'équipement avait d'autres emplacements : chaque objet gardé devient une pièce de la même rareté
 function regear() { S.gearv = 2; for (const h of S.heroes) h.eq = {}; S.items = S.items.map((it) => makeItem({ arme: 'tete', armure: 'torse', relique: 'bottes' }[it.slot] || 'tete', D.ITEM_PRICE[it.rar] ? it.rar : 'legendaire', it.noFreeze ? 'givre' : 'sentier', it.id)); }
 const mode = (v) => { try { if (v == null) return localStorage.getItem(MODE); localStorage.setItem(MODE, v); } catch { return null; } };
@@ -228,17 +230,17 @@ const blank = () => ({ xp: [], items: [], ess: {}, parts: {}, seals: [], ups: []
 export function devEndEvent(won) { const r = S.rush, type = r.event.type, log = blank(); log.level = r.level; if (won) { log.result = 'win'; log.eventWon = type; add(log, 'gems', gemsOf(D.EVENTS[type].boss)); eventRewards(type, log, r.event.last); (r.scars ||= []).push({ type, from: Math.max(1, r.level - D.EVENTS[type].games), to: r.level }); } else { log.result = 'over'; log.notes.push(`${D.ENEMIES[D.EVENTS[type].boss].name} a franchi la porte et pris toutes tes vies.`); S.best = Math.max(S.best, r.level - 1); S.rush = null; } r.event = null; r.calm = 0; save(); return log; }
 
 // ---------- World Rush ----------
-export const HEARTS = 5; // les vies de chaque niveau, partout. Dans le World Rush, elles reviennent au niveau suivant, et chaque grand bol de soupe en ajoute
-export const rushHearts = (r = S.rush) => HEARTS + (r ? r.boons.reduce((a, b) => a + (D.BOONS[b].hearts || 0), 0) + (r.mods || []).reduce((a, m) => a + (D.MODS[m].hearts || 0), 0) : 0);
+export const HEARTS = 5; // les vies de chaque niveau, partout. Dans le World Rush, elles reviennent au niveau suivant, et certaines cartes en ajoutent ou en enlèvent
+export const rushHearts = (r = S.rush) => HEARTS + (r ? (r.mods || []).reduce((a, m) => a + (D.MODS[m].hearts || 0), 0) : 0);
 const lostTo = (log, b) => { if (b.escaped) log.notes.push(`${D.ENEMIES[b.escaped].name} a franchi la porte et pris toutes tes vies.`); };
 // le sommet de cette montagne, si sa récompense n'a pas encore été gagnée
 export const summitNext = (level) => { const n = Math.ceil(level / D.PER_MOUNTAIN); return n > (S.tops || 0) ? n * D.PER_MOUNTAIN : 0; };
 export const startLevels = () => { const top = Math.floor(S.best / 2 / D.VILLAGE_EVERY) * D.VILLAGE_EVERY; return top >= D.VILLAGE_EVERY ? [1, top + 1] : [1]; };
-export function startRush(level = 1) { S.rush = { level, from: level, boons: [], event: null, calm: 0, village: false, seed: Math.floor(R() * 1e6), offerBoons: null, earned: 0 }; dealMods(); save(); }
-// les modifieurs : trois cartes au départ, puis tous les 5 niveaux, entre deux villages. Toujours au moins un bonus et un malus
+export function startRush(level = 1) { S.rush = { level, from: level, boons: [], event: null, calm: 0, village: false, seed: Math.floor(R() * 1e6), earned: 0 }; dealMods(); save(); }
+// les modifieurs : quatre cartes au départ, puis à la Soupe du soir de chaque village. Deux bols copieux, un autre bonus et un malus
 // une lanterne éteinte et les cartes de lanterne ne se croisent jamais dans la même run
-export function dealMods(r = S.rush) { r.mods ||= []; const n = (k) => r.mods.filter((m) => m === k).length, lit = r.mods.some((m) => D.MODS[m].lamp), ok = (k, m) => n(k) < (m.more || m.once ? 1 : D.MOD_MAX) && !(m.lamp && n('noir')) && !(m.dark && lit);
-  const left = shuffle(Object.keys(D.MODS).filter((k) => ok(k, D.MODS[k]))), good = left.find((k) => !D.MODS[k].more), bad = left.find((k) => D.MODS[k].more); r.offerMods = left.length < 3 ? null : shuffle([...new Set([good, bad, ...left].filter(Boolean))].slice(0, 3)); }
+export function dealMods(r = S.rush) { r.mods ||= []; const n = (k) => r.mods.filter((m) => m === k).length, lit = r.mods.some((m) => D.MODS[m].lamp), ok = (k, m) => n(k) < (m.bowl ? Infinity : m.more || m.once ? 1 : D.MOD_MAX) && !(m.lamp && n('noir')) && !(m.dark && lit);
+  const left = shuffle(Object.keys(D.MODS).filter((k) => ok(k, D.MODS[k]))), of = (f) => left.filter((k) => f(D.MODS[k])), first = [...of((m) => m.bowl).slice(0, 2), ...of((m) => !m.bowl && !m.more).slice(0, 1), ...of((m) => m.more).slice(0, 1)]; r.offerMods = shuffle([...new Set([...first, ...left])].slice(0, 4)); }
 export function takeMod(k) { const r = S.rush; if (!r?.offerMods?.includes(k)) return false; r.mods.push(k); r.offerMods = null; save(); return true; }
 // la bougie magique que donne un World Event, une seule fois
 function winCandle(log, type) { const k = Object.keys(D.CANDLES).find((c) => D.CANDLES[c].won === type); if (k && !S.candles.includes(k)) { log.candle = k; S.candles.push(k); } }
@@ -258,7 +260,7 @@ const court = (list) => list.map((s) => ({ ...s, dmg: s.dmg * (1 + (s.type === '
 // la toute dernière reste à la portée d'une équipe de Mythiques qui n'ont pas fini d'évoluer. Au niveau 50 la lanterne est éteinte : les ennemis ont bien moins de vie, et on part avec plus d'Éclats
 const LAST_PURSE = 200, eventHp = (ev, level) => (!ev ? 1 : ev.last ? (bossTurn(ev) ? 0.42 : 0.92) : 1.12 + 0.004 * Math.min(45, level));
 export function rushBattle() {
-  const r = S.rush, duel = rushDuel(), Q = D.DUELS[duel], ev = duel ? null : r.event, boss = Q ? Q.boss : bossTurn(ev) ? D.EVENTS[ev.type].boss : r.level % 10 === 0 && !ev ? 'roc' : null; const mods = {}; for (const b of r.boons) for (const [k, v] of Object.entries(D.BOONS[b])) if (typeof v === 'number') mods[k] = (mods[k] || 0) + v; for (const m of r.mods || []) if (!D.MODS[m].team) for (const [k, v] of Object.entries(D.MODS[m])) if (typeof v === 'number') mods[k] = (mods[k] || 0) + v;
+  const r = S.rush, duel = rushDuel(), Q = D.DUELS[duel], ev = duel ? null : r.event, boss = Q ? Q.boss : bossTurn(ev) ? D.EVENTS[ev.type].boss : r.level % 10 === 0 && !ev ? 'roc' : null; const mods = {}; for (const m of r.mods || []) if (!D.MODS[m].team) for (const [k, v] of Object.entries(D.MODS[m])) if (typeof v === 'number') mods[k] = (mods[k] || 0) + v;
   const seed = r.seed + r.level * 37; return { mode: 'rush', seed, level: r.level, hp: hpScale(r.level) * climb(r.level) * eventHp(ev, r.level), waves: onTrail(r) ? addPassers(makeWaves(r.level, seed, boss, undefined, undefined, 0, ev?.type === 'givre' && ev.game === 2 ? D.GUARD : null), seed) : makeWaves(r.level, seed, boss, undefined, undefined, 0, ev?.type === 'givre' && ev.game === 2 ? D.GUARD : null), team: modTeam(court(team().map((h) => ({ ...stats(h, { grip: gripped(ev, h) }), iced: !!ev?.iced?.includes(h.id) }))), r), hearts: rushHearts(r), event: ev?.type, cold: 1 + Math.min(2, Math.floor(r.level / 20)), weak: ev ? bossHp(ev) * (ev.last ? 0.5 : 1) : 1, boss, crown: ev?.type === 'givre' && ev.last && !!bossTurn(ev), mods: ev?.last && bossTurn(ev) ? { ...mods, mana: (mods.mana || 0) + LAST_PURSE } : mods, candle: S.candle, omen: !ev && !duel ? r.omen : undefined, ...(ev?.type === 'givre' && { frost: ev.last ? D.LAST_FROST[Math.min(ev.game, 4)] : { ...D.FROST[Math.min(ev.game, 4)], n: D.FROST[Math.min(ev.game, 4)].n + (r.level > 30 ? 1 : 0) }, last: ev.last, chill: victim(ev), meet: boss === 'hivernale', torches: D.TORCHES }), biome: Q?.theme === 'desert' ? 3 : D.biomeAt(r.level), duel, theme: Q?.theme };
 }
 // le chemin du deuxième défi d'Azimut : il est seul depuis le départ, et il lui manque la Boule en métal
@@ -270,7 +272,7 @@ const hush = (r) => { r.event = null; r.omen = null; r.calm = 0; };
 function fall(r) {
   const at = Math.floor((r.level - 1) / D.VILLAGE_EVERY) * D.VILLAGE_EVERY + 1; if (at === 1 || !r) return 0; const ev = r.event, first = ev && r.level - ev.game; r.lock = Math.max(r.lock || 0, r.level);
   if (ev && at >= first) { ev.game = at - first; ev.iced = ev.iced.slice(0, ev.game > 2 ? 1 : 0); ev.pick = null; } else { r.event = null; r.calm = 0; } const quest = questing({ ...r, level: at }); if (quest) { r.event = null; r.duelFrom = 0; } /* seul, la Reine est imbattable ; et le Maître attend au même endroit */ r.omen = !quest && D.placeOf(at) === D.LAST - 1 ? 'givre' : null; r.offerMods = null;
-  r.level = at; r.village = true; r.offerBoons = null; return at;
+  r.level = at; r.village = true; return at;
 }
 // une quête d'Azimut est en cours : pas de choix, on revient au village
 const trial = (r) => { const h = alone(); return h?.key === 'azimut' && (r.solo == null || r.solo === h.key) && (h.form === D.DUELS.monture.form ? r.level < 11 : h.form === D.DUELS.rotation.form && !part('boule')); };
@@ -289,8 +291,7 @@ export function rushResult(b) {
   else r.calm++;
   if (r.level === summitNext(r.level)) { S.tops = r.level / D.PER_MOUNTAIN; add(log, 'gems', D.GEMS.summit); log.summit = r.level; }
   S.best = Math.max(S.best, r.level); r.level++;
-  if ((r.level - 1) % D.VILLAGE_EVERY === 0) { r.village = true; r.offerBoons = shuffle(Object.keys(D.BOONS)).slice(0, 3); }
-  if ((r.level - 1) % D.VILLAGE_EVERY === 2 && r.level - (r.from || 1) >= D.VILLAGE_EVERY && r.level > (r.lock || 0)) dealMods(r);
+  if ((r.level - 1) % D.VILLAGE_EVERY === 0) { r.village = true; dealMods(r); }
   // sous le sommet, la dernière Longue Nuit vient toujours : aucun autre event ne commence s'il risque de la croiser
   const p = D.placeOf(r.level); if (questing(r)) hush(r); else if (!r.event && p === D.LAST - 1) r.omen = 'givre'; else if (p === D.LAST) { r.omen = null; r.event ||= begin('givre'); if (r.event.type === 'givre' && !r.event.game) r.event.last = true; }
   else if (!r.event && !r.omen && r.level > 6 && lastFar(p) && r.calm >= 3 && R() < 0.3) { const type = pick(D.LIVE); if (type === 'givre') r.omen = type; /* la brume passe d'abord, l'event vient au niveau suivant */ else { r.event = begin(type); log.eventStart = type; } }
@@ -300,7 +301,9 @@ const lastFar = (p) => p < D.LAST - 6 || p > D.LAST + 4;
 export const onQuest = () => questing(S.rush);
 export const sealShut = () => !!S.rush && (onQuest() || !lastFar(D.placeOf(S.rush.level))); // trop près de la dernière Longue Nuit, ou en plein défi d'Azimut : les sceaux ne se brisent plus
 export function useSeal(type) { if (!S.rush || S.rush.event || sealShut() || S.seals[type] < 1) return false; S.seals[type]--; S.rush.event = begin(type); S.rush.omen = null; save(); return true; }
-export function takeBoon(k) { const r = S.rush; if (!r?.offerBoons?.includes(k)) return; r.boons.push(k); r.offerBoons = null; save(); }
+// le village juste après un sommet, et le World Event qu'on y a battu
+export const pastSummit = (r = S.rush) => !!r && r.level > 1 && (r.level - 1) % D.PER_MOUNTAIN === 0;
+export const savedFrom = (r = S.rush) => (pastSummit(r) && r.scars?.find((z) => z.to === r.level - 1)?.type) || null;
 export function leaveVillage() { S.rush.village = false; save(); }
 export function giveUp() { S.best = Math.max(S.best, S.rush.level - 1); S.rush = null; save(); }
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };

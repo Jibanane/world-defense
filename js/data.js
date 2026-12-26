@@ -233,21 +233,17 @@ export const EVENTS = {
 
 export const LIVE = Object.keys(EVENTS).filter((k) => !EVENTS[k].off); // les events que le jeu peut lancer
 
-export const BOONS = {
-  force: { name: 'Bras lourds', text: 'DMG +15 %', dmg: 0.15 },
-  vent: { name: 'Vent dans le dos', text: 'SPA −11 %', rate: 0.12 },
-  vue: { name: 'Air pur', text: 'RNG +8 %', range: 0.08 },
-  sac: { name: 'Sac plein', text: '+40 Éclats au départ', mana: 40 },
-  aimant: { name: 'Lanterne aimantée', text: 'Tu ramasses les Éclats de plus loin, et ils valent +25 %', orb: 0.25, reach: 1.2 },
-  guide: { name: 'Guide armé', text: 'Ta lanterne frappe 50 % plus fort', guide: 0.5 },
-  coeur: { name: 'Grand bol de soupe', text: '2 cœurs de plus à chaque niveau', hearts: 2 },
-};
-
-// Les modifieurs du World Rush. Trois cartes, une à prendre, et l'effet dure jusqu'à la fin de la run.
-// Un bonus se reprend jusqu'à MOD_MAX fois et ses effets s'ajoutent, un malus ne se prend qu'une fois.
+// Les modifieurs du World Rush. Quatre cartes, une à prendre, au départ de la run puis à la Soupe du soir de chaque village. L'effet dure jusqu'à la fin de la run.
+// Un bonus se reprend jusqu'à MOD_MAX fois et ses effets s'ajoutent, un malus ne se prend qu'une fois. bowl : un bol copieux, sans limite, il y en a toujours deux sur les quatre
 // more : récompenses en plus, seulement pour les malus. team : l'effet change les héros. lamp : une carte de lanterne. Les autres clés vont dans `mods` du combat
 export const MOD_MAX = 3;
 export const MODS = {
+  force: { name: 'Bras lourds', icon: 'dmg', text: 'Tes héros font 18 % de DMG en plus.', bowl: true, dmg: 0.18 },
+  vent: { name: 'Vent dans le dos', icon: 'spa', text: 'Tes héros attaquent 14 % plus vite.', bowl: true, rate: 0.14 },
+  vue: { name: 'Air pur', icon: 'rng', text: 'La RNG de tes héros monte de 8 %.', bowl: true, range: 0.08 },
+  sac: { name: 'Sac plein', icon: 'shard', text: 'Tu commences chaque niveau avec 40 Éclats de plus.', bowl: true, mana: 40 },
+  aimant: { name: 'Lanterne aimantée', icon: 'shard', text: 'Tu ramasses les Éclats de plus loin, et ils valent 25 % de plus.', bowl: true, orb: 0.25, reach: 1.2 },
+  coeur: { name: 'Grand bol de soupe', icon: 'heart', text: 'Tu as 2 cœurs de plus à chaque niveau.', bowl: true, hearts: 2 },
   pierres: { name: 'Chute de pierres', icon: 'dmg', text: 'De temps en temps, un rocher tombe sur l\'ennemi le plus avancé.', rocks: 1 },
   ristourne: { name: 'Ristourne', icon: 'upgrade', text: 'Améliorer un héros coûte 8 % moins cher.', team: true, cut: 0.08 },
   epargne: { name: 'Petites économies', icon: 'shard', text: 'À chaque vague, tu gagnes 4 % des Éclats que tu as gardés, 15 au maximum.', save: 0.04 },

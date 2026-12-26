@@ -26,6 +26,10 @@ const hintOf = (h) => {
   if (h.form > 1) return null; if (HINTS[h.key]) return HINTS[h.key][h.form]; const n = HEROES[h.key].names[h.form], cap = FORM_CAP[h.form];
   return h.lvl < cap ? `${n} a encore des choses à apprendre. Au niveau ${cap}, on en reparle.` : `Il ne manque plus grand-chose à ${n} pour évoluer. Regarde sa fiche dans la tente.`;
 };
+// après le sommet, chacun te remercie de l'avoir sauvé du World Event
+const THANKS = {
+  givre: { rosalie: 'La Longue Nuit est finie. Tu nous as tous sauvés, merci.', bastien: 'Ma porte a dégelé ce matin. Sans toi, on serait encore sous la glace. Merci.', lison: 'Tu as battu la Reine ! Pour de vrai ! Merci, merci, merci !', ubald: 'Je ne pensais plus revoir le soleil sur le Col. Merci à toi et à tes héros.' },
+};
 const any = (L) => L[Math.floor(Math.random() * L.length)];
 // trois habitants par village, un par maison. Toujours les mêmes au même village
 export function folkOf(level, spots) {
@@ -40,7 +44,8 @@ export function folkStep(p, dt, me, busy) {
 export const folkSprite = (p) => build(FOLK[p.k].art, 0);
 export const folkWho = (p) => ({ name: FOLK[p.k].name, color: FOLK[p.k].color });
 // une phrase, sans répéter la dernière. Souvent un conseil sur un héros de l'équipe qui peut encore évoluer
-export function folkLine(p, team) {
+export function folkLine(p, team, saved) {
+  const thanks = !p.thanked && THANKS[saved]?.[p.k]; if (thanks) { p.thanked = true; return (p.last = thanks); }
   const H = team.map(hintOf).filter((t) => t && t !== p.last), free = FOLK[p.k].lines.filter((t) => !p.said.includes(t)); if (!free.length) p.said = [];
   const own = free.length ? free : FOLK[p.k].lines.filter((t) => t !== p.last), tip = H.length && (p.tips || 0) < 2 && (p.said.length ? Math.random() < 0.65 : Math.random() < 0.35);
   const text = tip ? any(H) : any(own); p.tips = tip ? (p.tips || 0) + 1 : 0; if (!tip) p.said.push(text); return (p.last = text);
