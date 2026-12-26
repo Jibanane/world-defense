@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>World Defense</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0d0b1e"><meta name="description" content="A pixel art tower defense where you walk on the battlefield.">
+<link rel="icon" href="images/pic-192.png"><link rel="stylesheet" href="style.css"></head>
+<body><canvas id="cv"></canvas><canvas id="over"></canvas>
+<header id="top"></header><main id="ui"></main><nav id="nav"></nav><div id="modal"></div><div id="toasts" role="status"></div>
+<script type="module">
+// la langue choisie dans les réglages du son, sinon celle du navigateur
+let lang = null; try { lang = localStorage.getItem('wd-lang'); } catch { /* stockage bloqué */ }
+if (lang !== 'fr' && lang !== 'en') lang = /^fr\b/i.test(navigator.language) ? 'fr' : 'en';
+document.documentElement.lang = lang; import(`./${lang}/main.js`);
+</script></body></html>

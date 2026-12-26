@@ -143,3 +143,10 @@ Ajouter un World Event : une entrée dans `EVENTS` et `EXCLUSIVE` (`data.js`), s
 - **0.10.3, app iOS** : racine à `100vh` en `display-mode` standalone ou fullscreen (sinon iOS laisse une bande de 59 pt en bas), fenêtres calées sur `--sat` et `--sab` en portrait.
 - **Icône** : `images/pic-192.png`, `pic-512.png` et `pic-masque-480.png` (marge pour les ronds d'Android), dessin de 32 pixels de côté. Changer le nom du fichier à chaque nouvelle icône, sinon les téléphones gardent l'ancienne.
 - **Mini boss** : `MINIS` (`data.js`), ajouté par `makeWaves` à la fin de la dernière vague quand le niveau n'a pas de boss. Vie : 340 x `miniHp(niveau)`. Il prend 3 vies s'il passe et n'est pas un `boss` : récompenses et mécaniques inchangées.
+
+## Version itch.io
+
+- `npm install` une fois, puis `npm run itch` : écrit `dist/world-defense-itch-X.Y.Z.zip`, à envoyer sur itch.io. Le ZIP contient le jeu en anglais et en français. Il suit la langue du navigateur, et un bouton dans les réglages du son permet d'en changer.
+- `outils/itch/en.json` : les textes anglais, rangés par texte français. Un texte ajouté ou modifié dans le jeu reste en français tant qu'il n'y est pas : la commande affiche la liste de ceux qui manquent.
+- `outils/itch/patches.en.txt` : le patchnote anglais, seulement la dernière version. À réécrire à chaque mise à jour envoyée sur itch.io.
+- Cette version n'a ni la console dev, ni la mise à jour en direct (`js/live.js`).

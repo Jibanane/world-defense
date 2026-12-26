@@ -6,6 +6,11 @@
   "scripts": {
     "start": "npx http-server . -p 8080 -c-1",
     "bot": "node test/bot.mjs 6",
-    "version": "0.11.0"
+    "version": "0.11.0",
+    "itch": "node outils/itch/build.mjs"
+  },
+  "devDependencies": {
+    "acorn": "^8.0.0",
+    "acorn-walk": "^8.0.0"
   }
 }

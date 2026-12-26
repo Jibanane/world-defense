@@ -1,0 +1,16 @@
+[
+  { version: '1.4.0', date: 'December 26, 2026', name: 'The Blue Flame', theme: { sky: ['#141a44', '#5fa8e0'], land: '#cfe3f5', shade: '#5a6fa8', color: '#8fdcff' },
+    stars: [
+      { ico: 'b_givre', color: '#8fdcff', name: 'The Blue Flame', text: 'When the Queen falls, the ice around your lantern shatters. Look closely at the flame.' },
+    ],
+    news: [
+      'When the Queen falls at the end of the last Long Night, the ice around your lantern shatters, and its flame turns blue.',
+      'Barnabé, a villager with a touch of magic, comes to see you in the village after your first magic candle. He shows you what it does on a dummy.',
+      'Finish the tutorial to earn 500 gems and Nestegg. If you already did it, you can replay it from the Help.',
+    ],
+    better: [
+      'The camera is much farther away in villages.',
+      'The mist of the Long Night surrounds the foot of the mountain and turns with it.',
+      'Your first candle lights up on its own, and your lantern flame takes its color.',
+    ], fixes: [], small: [] },
+]
