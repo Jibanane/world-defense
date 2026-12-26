@@ -17,7 +17,6 @@ export const PATCHES = [
     ],
     better: [
       'La caméra est bien plus loin dans les villages.',
-      'La boss de la Longue Nuit s\'appelle maintenant la Reine, partout.',
       'La brume de la Longue Nuit entoure le pied de la montagne et tourne avec elle.',
       'Ta première bougie s\'allume toute seule, et la flamme de ta lanterne prend sa couleur.',
     ], fixes: [
