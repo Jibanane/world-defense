@@ -6,6 +6,23 @@
 //   Retouche trop petite : réécrire la phrase concernée, sans nouvelle ligne.
 // stars : les vedettes debout sur la crête. { hero, form }, { foe } ou { ico }, puis name et text.
 export const PATCHES = [
+  { version: '1.4.0', date: '26 décembre 2026', name: 'La flamme bleue', theme: { sky: ['#141a44', '#5fa8e0'], land: '#cfe3f5', shade: '#5a6fa8', color: '#8fdcff' },
+    stars: [
+      { ico: 'b_givre', color: '#8fdcff', name: 'La flamme bleue', text: 'Quand la Reine tombe, la glace de ta lanterne éclate. Regarde bien la flamme.' },
+    ],
+    news: [
+      'Quand la Reine tombe à la fin de la dernière Longue Nuit, la glace de ta lanterne éclate, et sa flamme devient bleue.',
+      'Barnabé, un villageois un peu sorcier, vient te voir au village après ta première bougie magique. Il te montre son effet sur un mannequin.',
+      'Finis le tutoriel pour gagner 500 gemmes et Pécule. Si tu l\'as déjà fait, tu peux le refaire depuis l\'Aide.',
+    ],
+    better: [
+      'La caméra est bien plus loin dans les villages.',
+      'La boss de la Longue Nuit s\'appelle maintenant la Reine, partout.',
+      'La brume de la Longue Nuit entoure le pied de la montagne et tourne avec elle.',
+      'Ta première bougie s\'allume toute seule, et la flamme de ta lanterne prend sa couleur.',
+    ], fixes: [
+      { in: '1.3.0', text: 'Dans le menu et sur la montagne, ton personnage passe derrière les nuages qui sont devant lui.' },
+    ], small: [] },
   { version: '1.3.0', date: '26 décembre 2026', name: 'La Soupe du soir', theme: { sky: ['#1d1638', '#e07a4a'], land: '#8fae62', shade: '#4a3f4a', color: '#ffb35a' },
     stars: [
       { ico: 'heart', color: '#ffb35a', name: 'La Soupe du soir', text: 'Au village, chaque bol cache une carte. Tu n\'en bois qu\'un.' },

@@ -142,9 +142,14 @@ export const ENEMY_ART = {
   hivernale: E({ c: '#e6f7ff', i: '#7cc7ee', b: '#2c5f9e', d: '#173a6b', s: '#d7e6f5', k: '#081326', p: '#c4b5fd', w: '#ffffff' }, ['..c......c..', '..cc...c.cc.', '...cc..cc.cc', '...cic.cicci', '....ciiciiii', '....wwwwwwww', '...wwwssssss', '...wwskksssw', '..www.sikkss', '..ww..ssssss', '..ww...sskkk', '.cww.bbbbbbb', 'cicbbbbibbib', 'ciibbdbbibib', '.is.dbbbbiic', '.ss.dbbbbbib', '....dbbbbbib', '...ddbibbbbb', '...dbbiibbbb', '..ddbbibbibb', '..dbbbbbiibb', '.cdbbbbbbibb', 'cccwwcwwwcww'], [[-3, 6, ['.i.', 'ici', '.i.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.']]]),
   astreval: E({ k: '#0d0a1f', d: '#241a47', y: '#fcd34d', o: '#f59e0b', w: '#fffbeb', v: '#6d28d9', r: '#fb7185', p: '#c4b5fd' }, ['y......y.....', '.y..y..yy...y', '..yy.yyyyyyyy', '...yyoooooooo', '.yyookkkkkkkk', '..yokkkkkkkkk', 'yyyokkkkkkkkk', '..yokrrrkkkkk', '..yokkrrrkkkk', 'yyyokkkkkkkkk', '..yokkkkwkwkw', '.yyookkkkwkwk', '...yyoooookkk', '..yy.yyyyyyyy', 'dd..vvddddddd', 'dddvvddyddddd', 'dddddddydddyd', '.dd.dddydddyy', 'pd..ddddddyyw', 'pp..dddddddyy', '....ddpdddddd', '...dddddddpdd', '...ddddpddddd', '....d.ddd.ddd', '......d...d..']),
 };
-export const GUIDE_ART = { pal: { n: '#b45309', h: '#5a3420', s: '#f6cfa8', k: '#14131c', r: '#ef4444', g: '#2f7a5f', y: '#f5c542', b: '#7c4a24', a: '#cbd5e1', w: '#fffbe0', p: '#3b4a72' }, forms: [
-  { h: ['...nnnn', '.nnnnnn', '...hsss', '...sksk', '...ssss', '..rrrrr', '..ggggg', '.sggygg', '..ggggg', '...pp..', '...kk..'], add: [[-1, 5, ['bb', 'bb', 'bb', 'bb']], [12, 5, ['.a', 'aya', 'ayw', 'aya']]] },
+export const GUIDE_ART = { pal: { n: '#b45309', h: '#5a3420', s: '#f6cfa8', k: '#14131c', r: '#ef4444', g: '#2f7a5f', y: '#f5c542', b: '#7c4a24', a: '#cbd5e1', w: '#fffbe0', p: '#3b4a72', f: '#f5c542' }, forms: [
+  { h: ['...nnnn', '.nnnnnn', '...hsss', '...sksk', '...ssss', '..rrrrr', '..ggggg', '.sggygg', '..ggggg', '...pp..', '...kk..'], add: [[-1, 5, ['bb', 'bb', 'bb', 'bb']], [12, 5, ['.a', 'afa', 'afw', 'afa']]] },
+  // la lanterne levée à hauteur des yeux : il la regarde
+  { h: [''], add: [[0, 0, ['...nnnnnnn...', '.nnnnnnnnnnn.', '...hsssssh...', '...ssksksk...', '...sssssss..s', '..rrrrrrrrrgg', '..ggggggggg..', '.sggygggygg..', '..ggggggggg..', '...pp...pp...', '...kk...kk...']], [-1, 5, ['bb', 'bb', 'bb', 'bb']], [12, 0, ['.a', 'afa', 'afw', 'afa']]] },
 ] };
+// flame : la couleur de sa flamme. up : 1 quand il lève la lanterne
+const guides = new Map();
+export function guideArt(flame = null, up = 0) { const k = `${flame}.${up}`; if (!guides.has(k)) guides.set(k, build(flame ? { forms: [{ ...GUIDE_ART.forms[up], pal: { ...GUIDE_ART.pal, f: flame, w: '#ffffff' } }] } : GUIDE_ART, flame ? 0 : up)); return guides.get(k); }
 
 // assemble un dessin : miroir, ajouts, ombre du côté droit, contour
 const cache = new Map();

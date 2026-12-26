@@ -1,6 +1,6 @@
 {
- "version": "1.3.0",
- "build": "3056f951368b",
+ "version": "1.4.0",
+ "build": "456baea6a3c2",
  "files": [
   "index.html",
   "style.css",
@@ -25,6 +25,7 @@
   "js/fullscreen.js",
   "js/icons.js",
   "js/live.js",
+  "js/mage.js",
   "js/main.js",
   "js/music.js",
   "js/patches.js",

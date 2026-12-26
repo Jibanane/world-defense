@@ -131,7 +131,7 @@ export function sources(mat) {
   if (mat === 'couronne') return [[`Défi : ${D.DUELS.couronne.name}`, '×1', '100 %', { to: 'duel', k: 'couronne' }]];
   if (mat === 'sceau') return [['World Rush : battre un World Boss', '×1', '100 %', { to: 'rush' }], [`World Stage 5 : ${W.stages[4].name}`, '×1', P.ws >= D.STAGES ? pc(SEAL_ODDS) : '100 % la 1re fois', ws(5)]];
   if (mat === 'gold') return [[`World Stage ${far} : ${W.stages[far - 1].name}`, `+${35 + STAGE[far - 1].lvl * 9}`, '100 %', ws(far)], ['World Rush, de plus en plus en montant', `+${35 + (S.rush?.level || 1) * 9}`, '100 %', { to: 'rush' }], ['Vendre des héros', 'selon la rareté', '100 %', { to: 'team' }]];
-  const T = D.TYPES[mat].name, ev = D.LIVE.map((k) => D.EVENTS[k]).find((e) => e.type === mat); return [[`World Stage ${far}, avec un héros ${T}`, far === D.STAGES ? '+4' : '+2', '100 %', ws(far)], [`World Rush, avec un héros ${T}`, '1 ou 2', 'Un type au hasard dans l\'équipe', { to: 'rush' }], ev && [`World Rush : battre ${D.ENEMIES[ev.boss].name}`, '+8', '100 %', { to: 'rush' }]].filter(Boolean);
+  const T = D.TYPES[mat].name, ev = D.LIVE.map((k) => D.EVENTS[k]).find((e) => e.type === mat); return [[`World Stage ${far}, avec un héros ${T}`, far === D.STAGES ? '+4' : '+2', '100 %', ws(far)], [`World Rush, avec un héros ${T}`, '1 ou 2', 'Un type au hasard dans l\'équipe', { to: 'rush' }], ev && [`World Rush : battre ${D.called(ev.boss)}`, '+8', '100 %', { to: 'rush' }]].filter(Boolean);
 }
 // Narwenn du Lac Pris finit la partie 1 seule (les personnages Trésor sont permis) : un poisson gelé vient au pied de la montagne, et y reste jusqu'à ce qu'on le prenne
 const lure = (n) => { const h = alone(); if (!S.world && n === 1 && h?.key === 'narwenn' && h.form === 1 && !part('poisson') && !S.pond) { S.pond = 1; S.fishNo = Math.floor(R() * 5); } };
@@ -243,7 +243,13 @@ export function dealMods(r = S.rush) { r.mods ||= []; const n = (k) => r.mods.fi
   const left = shuffle(Object.keys(D.MODS).filter((k) => ok(k, D.MODS[k]))), of = (f) => left.filter((k) => f(D.MODS[k])), first = [...of((m) => m.bowl).slice(0, 2), ...of((m) => !m.bowl && !m.more).slice(0, 1), ...of((m) => m.more).slice(0, 1)]; r.offerMods = shuffle([...new Set([...first, ...left])].slice(0, 4)); }
 export function takeMod(k) { const r = S.rush; if (!r?.offerMods?.includes(k)) return false; r.mods.push(k); r.offerMods = null; save(); return true; }
 // la bougie magique que donne un World Event, une seule fois
-function winCandle(log, type) { const k = Object.keys(D.CANDLES).find((c) => D.CANDLES[c].won === type); if (k && !S.candles.includes(k)) { log.candle = k; S.candles.push(k); } }
+function winCandle(log, type) { const k = Object.keys(D.CANDLES).find((c) => D.CANDLES[c].won === type); if (k && !S.candles.includes(k)) { log.candle = k; S.candles.push(k); S.candle ||= k; } }
+// la bougie que Barnabé n'a pas encore expliquée
+export const newCandle = () => S.candles.find((k) => D.CANDLES[k]?.won && !S.seen[`mage-${k}`]) || null;
+// les cadeaux du tutoriel fini, une seule fois
+export const TUTO_GEMS = 500;
+export const tutoGift = () => !S.seen.tutoGift;
+export function takeTutoGift() { if (S.seen.tutoGift) return null; const h = newHero('pecule'); S.seen.tutoGift = 1; S.gems += TUTO_GEMS; S.heroes.push(h); if (S.team.length < 5) S.team.push(h.id); save(); return h; }
 export function setCandle(k) { if (!S.candles.includes(k)) return false; S.candle = S.candle === k ? null : k; save(); return true; }
 export const moreLoot = (r = S.rush) => (r?.mods || []).reduce((a, m) => a + (D.MODS[m].more || 0), 0);
 // ce que les modifieurs changent aux héros, pour ce combat seulement

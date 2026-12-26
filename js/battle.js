@@ -152,7 +152,7 @@ export class Battle {
   kill(f, tw) {
     if (f.mini) this.felled = f.b.key; if (f.b.ko) { this.fall(f); this.kills++; return; } this.kills++; if (tw) this.tally[tw.s.id].kills++; else this.tally.me.kills++; const v = f.b.orb * (1 + this.mods.orb) * (1 + (tw?.s.orb || 0)) * (this.lamp ? 1 + this.mods.glean + (this.o.candle === 'or' ? 1 : 0) : 1); for (const t of this.towers) if (t.s.souls && t.souls < 20 && Math.hypot(t.x - f.x, t.y - f.y) <= this.rangeOf(t)) t.souls++; if (v) this.orbs.push({ x: f.x, y: f.y, v, t: 0 });
     if (f.iced > 0 && f.frosted) this.shatter(f.frosted.tw, f, f.frosted.dmg); this.emit('die', { x: f.x, y: f.y, type: f.type, big: f.b.boss, boss: f.b.boss && !f.owner && !f.b.ko ? f.key : null }); if (f.owner) { f.owner.stolen = 0; this.emit('free', { x: f.owner.x, y: f.owner.y, type: f.owner.s.type }); }
-    if (f.b.boss) { this.beaten.add(f.key); this.fell = { x: Math.max(1, Math.min(this.map.w - 2, f.x)), y: f.y }; this.spins = []; this.master = null; }
+    if (f.b.boss) { this.beaten.add(f.key); if (this.lampIce != null) { this.lampIce = null; this.blue = true; this.emit('thaw', { x: this.me.x, y: this.me.y }); } this.fell = { x: Math.max(1, Math.min(this.map.w - 2, f.x)), y: f.y }; this.spins = []; this.master = null; }
     if (f.b.boss) for (const g of this.foes) if (g !== f && g.owner) { g.hp = 0; g.owner.stolen = 0; }
   }
   strike(tw, f, dmg, crit) {
@@ -269,10 +269,10 @@ export class Battle {
     const k = SCENES[this.o.duel] ? this.o.duel : this.o.crown ? 'glaces' : null, Q = SCENES[k]; if (!Q || !this.beaten.has(Q.boss)) return true;
     if (!this.scene) {
       for (const t of this.towers) t.frozen = 0; const at = this.fell, near = (t) => Math.hypot(t.x - at.x, t.y - at.y), hero = this.towers.filter((t) => t.s.key === Q.hero).sort((a, b) => near(a) - near(b))[0] || null;
-      this.scene = { k, t: 0, queen: { ...at, foe: Q.boss, lines: Q.lines }, hero, from: hero && { x: hero.x, y: hero.y }, max: Q.lines.reduce((a, [, x]) => a + lineTime(x) * 0.9, 1.5) }; this.emit('scene', {});
+      const lead = k === 'glaces' && this.blue ? 3.8 : 0; /* d'abord il regarde sa flamme, puis la Reine parle */ this.scene = { k, t: 0, lead, queen: { ...at, foe: Q.boss, lines: Q.lines }, hero, from: hero && { x: hero.x, y: hero.y }, max: Q.lines.reduce((a, [, x]) => a + lineTime(x) * 0.9, 1.5) + lead };
     }
     // le boss reste là où il est tombé, le héros vient se placer à sa droite
-    const s = this.scene, me = this.me; s.t += dt; if (s.hero) { const q = Math.min(1, s.t / 1.1), e = q * q * (3 - 2 * q); s.hero.x = s.from.x + (this.fell.x + 2.7 - s.from.x) * e; s.hero.y = s.from.y + (this.fell.y - s.from.y) * e; s.hero.face = -1; } if (s.t < s.max) return false;
+    const s = this.scene, me = this.me; s.t += dt; if (s.lead && s.t > 0.55 && !s.up) { s.up = 1; this.emit('lift', {}); } if (s.t < s.lead) return false; if (!s.said) { s.said = 1; this.emit('scene', {}); } if (s.hero) { const q = Math.min(1, s.t / 1.1), e = q * q * (3 - 2 * q); s.hero.x = s.from.x + (this.fell.x + 2.7 - s.from.x) * e; s.hero.y = s.from.y + (this.fell.y - s.from.y) * e; s.hero.face = -1; } if (s.t < s.max) return false;
     if (!this.relic) { const side = s.hero ? 1.35 : me.x < this.fell.x ? 1.7 : -1.7; this.relic = { x: this.fell.x + side, y: this.fell.y + (s.hero ? 0.7 : 0.3), key: RELICS[k], t: 0, x0: this.fell.x, y0: this.fell.y }; this.emit('relic', this.relic); } this.relic.t += dt; if (this.relic.t < 1.5) return false;
     if (Math.hypot(this.relic.x - me.x, this.relic.y - me.y) < 0.9) { this.got = this.relic.key; this.emit('got', { x: me.x, y: me.y }); return true; } return this.relic.t > 60;
   }
@@ -316,7 +316,7 @@ export class Battle {
     if (!still) for (const e of this.q) e.t -= dt; while (this.q.length && this.q[0].t <= 0) { const e = this.q.shift(); this.spawn(e.key, -0.5, e.mini ? { mini: e.mini } : e.b ? { b: e.b } : {}, e.k); }
     this.autoT = Math.max(0, (this.autoT || 0) - dt); if (!this.wait && !this.scene && this.autoT <= 0) { const t = this.cheapest(true); if (t && this.upgrade(t)) this.autoT = AUTO_EVERY; }
     // le joueur : marche, ramasse, délivre, allume
-    const me = this.me; let vx = me.ix || 0, vy = me.iy || 0; if (vx || vy) me.tx = null; else if (me.tx != null) { vx = me.tx - me.x; vy = me.ty - me.y; if (Math.hypot(vx, vy) < 0.12) { me.tx = null; vx = vy = 0; } }
+    const me = this.me; let vx = me.ix || 0, vy = me.iy || 0; if (this.scene && this.scene.t < this.scene.lead) { vx = vy = 0; me.tx = null; } if (vx || vy) me.tx = null; else if (me.tx != null) { vx = me.tx - me.x; vy = me.ty - me.y; if (Math.hypot(vx, vy) < 0.12) { me.tx = null; vx = vy = 0; } }
     const l = Math.hypot(vx, vy); me.move = l > 0; if (l) { const st = Math.min(5 * dt, me.tx != null ? l : 9); me.x = Math.max(0, Math.min(this.map.w - 1, me.x + vx / l * st)); me.y = Math.max(ROW0 - 0.3, Math.min(ROW1 + 0.3, me.y + vy / l * st)); if (Math.abs(vx) > 0.05) me.dx = Math.sign(vx); }
     for (const o of this.orbs) { o.t += dt; const q = Math.hypot(o.x - me.x, o.y - me.y), reach = 1.7 + this.mods.reach; if (o.t > 0.25 && q < reach) { o.x += (me.x - o.x) * Math.min(1, dt * 12); o.y += (me.y - o.y) * Math.min(1, dt * 12); if (q < 0.5) { o.got = 1; this.picked = (this.picked || 0) + o.v; this.mana += o.v; this.emit('orb', { x: me.x, y: me.y, v: o.v }); } } else if (o.t > 9) { o.got = 1; this.mana += o.v * 0.4; } }
     this.orbs = this.orbs.filter((o) => !o.got);

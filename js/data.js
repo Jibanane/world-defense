@@ -83,7 +83,7 @@ export const PARTS = {
   poisson: { name: 'Poisson gelé', many: 'Poissons gelés', color: '#7ff0ff', hint: 'Le vieux pêcheur sait où en trouver un.' },
   boule: { name: 'Boule en métal', many: 'Boules en métal', color: '#c9d3ea', duel: 'rotation', hint: 'Quelqu\'un en fait tourner dans le désert.' },
   couronne: { name: 'Couronne de la Reine', many: 'Couronnes de la Reine', color: '#ffd84a', duel: 'couronne', hint: 'La reine ne la donnera qu\'à quelqu\'un de sa famille.' },
-  sceau: { name: 'Sceau Mythique', many: 'Sceaux Mythiques', color: '#ff5d8f', from: 'Chaque World Boss du World Rush en donne un. Hivernale en lâche parfois un au World Stage 5.' },
+  sceau: { name: 'Sceau Mythique', many: 'Sceaux Mythiques', color: '#ff5d8f', from: 'Chaque World Boss du World Rush en donne un. La Reine en lâche parfois un au World Stage 5.' },
 };
 // Les quêtes du jour : une de chaque groupe, tirée avec la date. La même pour tout le monde. `go` : la page où elle se fait
 export const DAILY = [
@@ -195,7 +195,7 @@ export const ENEMIES = {
   roc: { name: 'Vieux Roc', type: 'sylve', hp: 900, speed: 0.55, orb: 60, hurt: 6, boss: true, mech: 'roc' },
   monture: { name: 'Bouquetin sauvage', type: 'sylve', hp: 540, speed: 0.5, orb: 60, hurt: 6, boss: true, mech: 'galop' },
   rotation: { name: 'Maître de la Rotation', type: 'foudre', hp: 1000, speed: 0.4, orb: 0, hurt: 99, boss: true, mech: 'spin' },
-  hivernale: { name: 'Hivernale', type: 'givre', hp: 2300, speed: 0.42, orb: 0, hurt: 99, boss: true, mech: 'givre' },
+  hivernale: { name: 'La Reine', type: 'givre', hp: 2300, speed: 0.42, orb: 0, hurt: 99, boss: true, mech: 'givre' },
   garde: { name: 'Garde des Glaces', type: 'givre', hp: 620, speed: 0.5, orb: 0, hurt: 99 },
   astreval: { name: 'Astreval', type: 'ombre', hp: 2700, speed: 0.4, orb: 0, hurt: 99, boss: true, mech: 'eclipse' },
 };
@@ -218,12 +218,14 @@ export const TORCHES = 5; // dans le World Rush, la Reine en a plus que dans l'h
 // World Events. Un event = une gêne pendant le combat et un World Boss. S'il a un `grip`, il a aussi une emprise sur les héros et un type demandé en offrande.
 // how, more, bossHow : sa fenêtre courte, une image et une phrase par ligne
 // Pour en ajouter un : une entrée ici, sa gêne dans battle.js (hazard) et son décor dans render.js (THEMES).
+// le nom d'un ennemi au milieu d'une phrase
+export const called = (k) => ENEMIES[k].name.replace(/^La /, 'la ');
 export const EVENTS = {
   givre: { name: 'La Longue Nuit', boss: 'hivernale', type: 'givre', color: '#7dd3fc', games: 4, seal: 'Sceau de Givre',
     how: ['De temps en temps, un de tes héros gèle.', 'Marche sur lui pour le dégeler.'], more: 'Plus tu avances, plus il en gèle.',
     hazard: 'De temps en temps, un héros gèle. Marche sur lui pour le dégeler.',
     rush: ['Au 3e niveau, un Garde des Glaces t\'attend. En tombant, il gèle un de tes héros jusqu\'à la fin.', 'Au 5e niveau, la Reine descend elle-même.'],
-    bossHow: ['Deux fois, Hivernale s\'enferme dans la glace.', 'Allume toutes les torches pour la briser. Elles changent de place à chaque fois.'] },
+    bossHow: ['Deux fois, la Reine s\'enferme dans la glace.', 'Allume toutes les torches pour la briser. Elles changent de place à chaque fois.'] },
   eclipse: { name: 'L\'Éclipse', boss: 'astreval', type: 'ombre', want: 'foudre', color: '#fcd34d', games: 3, seal: 'Sceau d\'Éclipse', rushOnly: true, off: true, // en pause : seule la console dev peut le lancer. Enlever `off` suffit à le remettre partout
     intro: 'Le soleil disparaît pour 3 parties, puis Astreval vient réclamer les ombres.',
     hazard: 'Dans le noir, tes héros voient moins loin. Ta lanterne rend leur portée à ceux qui sont près de toi.',
@@ -296,10 +298,10 @@ export const WORLDS = [{
   name: 'Le Col d\'Hivernale', event: 'givre', unit: 'hivernelle', part: 'cristal', look: 0, sky: 'givre',
   // node : le camp de la montagne où se joue le World Stage
   // les World Stages reprennent les 5 derniers camps de l'histoire, fortifiés
-  stages: [{ name: 'La forêt engloutie', node: 6, text: 'La neige a recouvert toute la forêt.' }, { name: 'Le lac hurlant', node: 7, text: 'La horde traverse le lac gelé.' }, { name: 'Le refuge hanté', village: true, node: 8, text: 'Les ennemis se sont installés dans le refuge.' }, { name: 'La dernière crête', node: 9, text: 'L\'armée d\'Hivernale garde le chemin du trône.' }, { name: 'Le trône d\'Hivernale', node: 10, waves: 3, boss: 'hivernale', text: 'Hivernale t\'attend au sommet, en pleine tempête.' }],
+  stages: [{ name: 'La forêt engloutie', node: 6, text: 'La neige a recouvert toute la forêt.' }, { name: 'Le lac hurlant', node: 7, text: 'La horde traverse le lac gelé.' }, { name: 'Le refuge hanté', village: true, node: 8, text: 'Les ennemis se sont installés dans le refuge.' }, { name: 'La dernière crête', node: 9, text: 'L\'armée de la Reine garde le chemin du trône.' }, { name: 'Le trône de la Reine', node: 10, waves: 3, boss: 'hivernale', text: 'La Reine t\'attend au sommet, en pleine tempête.' }],
   stops: [
     { name: 'Le ponton', text: 'Tu attaches ta barque au ponton. Le sentier commence ici.' }, { name: 'Les barrières', village: true, text: 'Les villageois ont barré le chemin avant de partir.' }, { name: 'Première gelée', text: 'L\'herbe a gelé pendant la nuit.' }, { name: 'Le pont suspendu', text: 'Le pont est vieux, mais il tient encore.' }, { name: 'Vieux Roc', text: 'Un colosse de pierre barre la route.', boss: 'roc' },
-    { name: 'La forêt blanche', text: 'Il neige depuis des jours sur la forêt.' }, { name: 'Le lac pris', text: 'Le lac a gelé. Tu peux le traverser à pied, et les ennemis aussi.' }, { name: 'Le refuge vide', village: true, text: 'Le feu est encore chaud, mais il n\'y a plus personne.' }, { name: 'La crête', text: 'Des traces de pas montent vers le sommet.' }, { name: 'Hivernale', text: 'La reine est assise sur son trône, tout en haut.', boss: 'hivernale' },
+    { name: 'La forêt blanche', text: 'Il neige depuis des jours sur la forêt.' }, { name: 'Le lac pris', text: 'Le lac a gelé. Tu peux le traverser à pied, et les ennemis aussi.' }, { name: 'Le refuge vide', village: true, text: 'Le feu est encore chaud, mais il n\'y a plus personne.' }, { name: 'La crête', text: 'Des traces de pas montent vers le sommet.' }, { name: 'La Reine', text: 'La Reine est assise sur son trône, tout en haut.', boss: 'hivernale' },
   ],
 }];
 export const STORY_EVENT_FROM = 3; // l'event commence à cette partie

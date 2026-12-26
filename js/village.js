@@ -13,6 +13,10 @@ const FOLK = {
   ubald: { name: 'Ubald', color: '#b5c98a', art: { pal: { c: '#5d6b4a', d: '#434e36', s: '#e2b48c', k: '#14131c', w: '#eef0f5', g: '#7a6a52', b: '#3a2a1c', h: '#a47148' }, forms: [{ h: ['...ccc', '..cccc', 'dddddd', '..ssss', '..sskk', '..wsss', '..wwww', '..gwww', '.gggww', '.sgggw', '..gggg', '..gggg', '..gggg', '..bb..'], add: [[11, 2, ['hh.', '..h', '..h', '.h.', '.h.', '.h.', '.h.', '.h.', '.h.', '.h.', '.h.', '.h.']]] }] },
     lines: ['Je gardais des moutons là-haut, avant que le Col ne gèle.', 'Mes genoux me disent qu\'il va neiger. Ils se trompent une fois sur deux.', 'Sur l\'autel, un sceau brisé fait venir un World Event. Ne fais pas ça si tes héros sont fatigués.', 'J\'ai connu la Reine quand elle était petite. Elle avait déjà froid aux mains.'] },
 };
+// il ne vit pas au village : il y passe quand ta lanterne change (mage.js)
+const GUEST = { barnabe: { name: 'Barnabé', color: '#a99bff', art: { pal: { v: '#5a48a0', d: '#40327a', y: '#ffcf40', c: '#c3c8d8', s: '#ecc39c', k: '#14131c', w: '#eef0f7', b: '#3a2a1c', h: '#8a5f3a', f: '#8fdcff', l: '#ffffff' }, forms: [{ h: ['.....v', '....vv', '....vv', '...vvy', '...vvv', '.ddddd', '..csss', '..csks', '..csss', '...www', '..vwww', '.vvwww', '.vvvww', '.svvvw', '..vvvv', '..dvvv', '..vvvv', '...bb.'], add: [[12, 3, ['.f.', 'flf', '.l.', 'hhh', '.h.', '.h.', '.h.', '.h.', '.h.', '.h.', '.h.', '.h.', '.h.', '.h.']]] }] },
+  lines: ['Une bougie, ça retient tout ce qui coule dessus. Même le froid.', 'Les gens d\'ici me trouvent un peu bizarre. Ils viennent quand même me voir quand ils ont mal aux dents.', 'J\'ai essayé de rallumer le soleil, une fois. Il pleuvait trop.', 'Prends soin de ta lanterne. Il n\'y en a pas deux comme elle.'] } };
+const who = (k) => FOLK[k] || GUEST[k];
 // ce que les habitants savent sur l'évolution des héros de l'équipe : une ligne par forme
 const HINTS = {
   azimut: ['Un bouquetin sauvage traîne vers le niveau 10. Si Azimut y va sans les autres, il se laissera peut-être approcher.', 'Passé le niveau 20, un homme fait tourner des boules de métal dans le sable. Il n\'attend qu\'Azimut, et personne d\'autre.'],
@@ -36,18 +40,18 @@ export function folkOf(level, spots) {
   const L = Object.keys(FOLK), n = Math.floor(level / 5); return spots.map(([x, y], i) => ({ k: L[(n + i) % L.length], x, y, dx: i % 2 ? -1 : 1, said: [], hinted: null, bob: i * 1.7 }));
 }
 // un habitant fait quelques pas autour de chez lui, et s'arrête pour te regarder quand tu es là
-export function folkStep(p, dt, me, busy) {
+export function folkStep(p, dt, me, busy, speed = 1.05) {
   p.home ??= { x: p.x, y: p.y }; p.t = (p.t ?? 1 + Math.random() * 3) - dt; p.moving = false; if (busy) { p.go = null; if (Math.abs(me.x - p.x) > 0.3) p.dx = Math.sign(me.x - p.x); return; }
   if (!p.go) { if (p.t > 0) return; if (Math.random() < 0.25) { p.dx = -p.dx; p.t = 1 + Math.random() * 2; return; } p.go = { x: Math.max(X0, Math.min(X1, p.home.x + (Math.random() - 0.5) * 4.4)), y: p.home.y + Math.random() * 1.1 }; }
-  const d = dist(p, p.go), s = 1.05 * dt; if (d <= s) { p.x = p.go.x; p.y = p.go.y; p.go = null; p.t = 1.5 + Math.random() * 4; return; } if (Math.abs(p.go.x - p.x) > 0.05) p.dx = Math.sign(p.go.x - p.x); p.x += ((p.go.x - p.x) / d) * s; p.y += ((p.go.y - p.y) / d) * s; p.moving = true; p.step = (p.step || 0) + dt;
+  const d = dist(p, p.go), s = speed * dt; if (d <= s) { p.x = p.go.x; p.y = p.go.y; p.go = null; p.t = 1.5 + Math.random() * 4; return; } if (Math.abs(p.go.x - p.x) > 0.05) p.dx = Math.sign(p.go.x - p.x); p.x += ((p.go.x - p.x) / d) * s; p.y += ((p.go.y - p.y) / d) * s; p.moving = true; p.step = (p.step || 0) + dt;
 }
-export const folkSprite = (p) => build(FOLK[p.k].art, 0);
-export const folkWho = (p) => ({ name: FOLK[p.k].name, color: FOLK[p.k].color });
+export const folkSprite = (p) => build(who(p.k).art, 0);
+export const folkWho = (p) => ({ name: who(p.k).name, color: who(p.k).color });
 // une phrase, sans répéter la dernière. Souvent un conseil sur un héros de l'équipe qui peut encore évoluer
 export function folkLine(p, team, saved) {
   const thanks = !p.thanked && THANKS[saved]?.[p.k]; if (thanks) { p.thanked = true; return (p.last = thanks); }
-  const H = team.map(hintOf).filter((t) => t && t !== p.last), free = FOLK[p.k].lines.filter((t) => !p.said.includes(t)); if (!free.length) p.said = [];
-  const own = free.length ? free : FOLK[p.k].lines.filter((t) => t !== p.last), tip = H.length && (p.tips || 0) < 2 && (p.said.length ? Math.random() < 0.65 : Math.random() < 0.35);
+  const H = team.map(hintOf).filter((t) => t && t !== p.last), free = who(p.k).lines.filter((t) => !p.said.includes(t)); if (!free.length) p.said = [];
+  const own = free.length ? free : who(p.k).lines.filter((t) => t !== p.last), tip = H.length && FOLK[p.k] && (p.tips || 0) < 2 && (p.said.length ? Math.random() < 0.65 : Math.random() < 0.35);
   const text = tip ? any(H) : any(own); p.tips = tip ? (p.tips || 0) + 1 : 0; if (!tip) p.said.push(text); return (p.last = text);
 }
 
@@ -94,7 +98,7 @@ export class Crew {
   }
 }
 // les petites bulles au-dessus des têtes
-const EMO = { coeur: ['#ff5d7a', ['.x.x.', 'xxxxx', 'xxxxx', '.xxx.', '..x..']], note: ['#5b46c2', ['..xx.', '..x.x', '..x..', 'xxx..', 'xx...']], surprise: ['#e0502e', ['..x..', '..x..', '..x..', '.....', '..x..']], points: ['#4a4268', ['.....', '.....', 'x.x.x', '.....', '.....']] };
+const EMO = { coeur: ['#ff5d7a', ['.x.x.', 'xxxxx', 'xxxxx', '.xxx.', '..x..']], note: ['#5b46c2', ['..xx.', '..x.x', '..x..', 'xxx..', 'xx...']], surprise: ['#e0502e', ['..x..', '..x..', '..x..', '.....', '..x..']], question: ['#3f7fc4', ['.xxx.', 'x...x', '...x.', '..x..', '.....', '..x..']], points: ['#4a4268', ['.....', '.....', 'x.x.x', '.....', '.....']] };
 export function drawEmo(v, X, Y, e) {
   const [col, rows] = EMO[e.k], up = Math.min(1, (e.max - e.t) * 7), y = Math.round(Y - 6 * up), x = Math.round(X); v.g.globalAlpha = Math.min(1, e.t * 5) * up;
   v.R(x - 6, y - 10, 11, 11, '#14131c'); v.R(x - 5, y - 11, 9, 13, '#14131c'); v.R(x - 5, y - 10, 9, 11, '#fff6dc'); v.R(x - 1, y + 1, 2, 2, '#fff6dc'); rows.forEach((r, j) => [...r].forEach((c, i) => { if (c === 'x') v.R(x - 3 + i, y - 7 + j, 1, 1, col); })); v.g.globalAlpha = 1;

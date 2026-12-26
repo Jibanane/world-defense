@@ -8,13 +8,13 @@
 //   next   pour une étape à `done` : ce que fait « Suivant » si l'élément encadré n'est pas là
 //   live   le joueur a tout l'écran et le combat avance (pas de voile, bulle en haut). 'still' : tout l'écran, mais le combat attend
 //   enter  à l'ouverture de l'étape ; yes / no : les boutons d'une question
-export function createTuto({ S, save, screen, go, modal, battle, view, touch, sfx, music, img, guide, start, letGo, over }) {
+export function createTuto({ S, save, screen, go, modal, battle, view, touch, sfx, music, img, guide, start, letGo, over, gift }) {
   const $ = (s) => document.querySelector(s), seen = (e) => { const r = e?.getBoundingClientRect(); return r && r.width && r.height ? r : null; };
   const tap = touch ? 'Touche' : 'Clique sur', on = (k) => () => screen() === k, hero = () => battle().B?.towers[0];
   const spot = () => { const w = hero(), { BV } = battle(); if (!w || !BV) return null; const [x, y] = BV.ledge.at(w.x, w.y), k = view.s; return { left: (x - 15) * k, right: (x + 15) * k, top: (y - 27) * k, bottom: (y + 5) * k }; };
   let from = null; // où le joueur était quand on lui a demandé de marcher
   const STEPS = [
-    { at: 'home', title: () => (S().story || S().best ? 'Content de te revoir !' : 'Bienvenue dans World Defense !'), text: 'Je te montre le jeu en deux minutes. Tu peux passer quand tu veux.', yes: 'C\'est parti' },
+    { at: 'home', title: () => (S().story || S().best ? 'Content de te revoir !' : 'Bienvenue dans World Defense !'), text: 'Je te montre le jeu en deux minutes. Tu peux passer quand tu veux.', prize: true, yes: 'C\'est parti' },
     { at: 'home', el: '.menu [data-a=play]', title: 'Jouer', text: `Il y a deux modes de jeu. ${tap} «\u00a0Jouer\u00a0» pour les voir.`, done: on('play'), next: () => go('play') },
     { at: 'play', el: '.side[data-side=rush] .in', title: 'World Rush', text: 'Une montagne sans fin. Tu montes de niveau en niveau, avec des villages pour souffler et des World Events qui changent les règles.' },
     { at: 'play', el: '.side[data-side=story] .in', title: 'Histoire', text: `Dix parties jusqu'au World Boss, puis les World Stages, plus durs. ${tap} «\u00a0Histoire\u00a0».`, done: on('story'), next: () => go('story') },
@@ -33,7 +33,7 @@ export function createTuto({ S, save, screen, go, modal, battle, view, touch, sf
     { at: 'team', el: '#nav [data-a=defis]', title: 'Quêtes', text: `${tap} «\u00a0Quêtes\u00a0» pour gagner des gemmes.`, done: on('defis'), next: () => go('defis') },
     { at: 'defis', el: '.dq', title: 'Les quêtes du jour', text: 'Trois quêtes par jour, avec des gemmes. Quand les trois sont finies, tu ouvres le Coffre du jour.' },
     { at: 'defis', el: '.qtabs [data-a=dduel]', title: 'Les défis', text: 'Des combats spéciaux, pour faire évoluer certains héros. Garde-les pour plus tard.' },
-    { at: 'defis', title: 'Et maintenant, un combat !', text: 'On joue la première partie de l\'Histoire ensemble ?', yes: 'Combattre', no: 'Plus tard' },
+    { at: 'defis', title: 'Et maintenant, un combat !', text: 'On joue la première partie de l\'Histoire ensemble ?', prize: true, yes: 'Combattre', no: 'Plus tard' },
     { at: 'battle', enter: start, el: '.hud .mana', title: 'Les Éclats', text: 'Ils servent à poser et à améliorer tes héros. Tu en gagnes à chaque ennemi battu.' },
     { at: 'battle', live: 'still', el: '.hud .card', title: 'Pose un héros', text: touch ? 'Glisse ce héros sur la montagne, tout près du sentier.' : 'Glisse ce héros sur la montagne, tout près du sentier, ou clique sur lui puis sur la montagne.', done: () => !!hero() },
     { at: 'battle', live: true, enter: () => { letGo(); from = null; }, title: 'Marche', text: touch ? 'Pose ton doigt sur la montagne et glisse. Ta lanterne attaque toute seule l\'ennemi le plus proche.' : 'Avance avec ZQSD ou les flèches. Ta lanterne attaque toute seule l\'ennemi le plus proche.', done: () => { const m = battle().B.me; from ||= { x: m.x, y: m.y }; return Math.hypot(m.x - from.x, m.y - from.y) > 1.6; } },
@@ -43,14 +43,14 @@ export function createTuto({ S, save, screen, go, modal, battle, view, touch, sf
     { at: 'battle', title: 'À toi de jouer !', text: 'Pose d\'autres héros et défends ton camp. Pour revoir ce tutoriel, ouvre l\'aide, en haut du menu.', yes: 'Terminer' },
   ];
   let box = null, i = -1, S0 = null, picked = false, missing = 0, raf = 0, entered = 0, shown = '';
-  const nextStep = () => { S0 = null; i++; if (i >= STEPS.length) return stop(); const s = STEPS[i]; if (i === STEPS.findIndex((q) => q.enter === start)) start(); else { if (s.at !== screen()) { if (s.at === 'battle') return stop(); go(s.at); } s.enter?.(); } S0 = s; missing = 0; shown = ''; entered = performance.now(); paint(); };
+  const nextStep = () => { S0 = null; i++; if (i >= STEPS.length) { stop(); return gift.give(); } const s = STEPS[i]; if (i === STEPS.findIndex((q) => q.enter === start)) start(); else { if (s.at !== screen()) { if (s.at === 'battle') return stop(); go(s.at); } s.enter?.(); } S0 = s; missing = 0; shown = ''; entered = performance.now(); paint(); };
   function stop() {
     if (!box) return; cancelAnimationFrame(raf); removeEventListener('keydown', keys, true); document.removeEventListener('click', watch, true); box.remove(); box = null; S0 = null; document.body.classList.remove('tuto'); S().seen.tuto = 1; save(); over();
   }
   // le texte de la bulle. Elle n'est réécrite que si l'étape change
   function paint() {
     const s = S0, wait = s.done && !missing, k = `${i} ${!!missing}`; if (k === shown) return; shown = k; const b = box.querySelector('.tu-say'), t = typeof s.title === 'function' ? s.title() : s.title;
-    b.innerHTML = `<div class="tu-top">${img(guide(), 2)}<div><h3>${t}</h3><p>${s.text}</p></div></div><div class="tu-bar"><i style="width:${(100 * (i + 1)) / STEPS.length}%"></i></div><div class="row"><button data-tu="${s.no ? 'stop' : 'skip'}">${s.no || (i === STEPS.length - 1 ? '' : 'Passer le tutoriel')}</button><span class="grow"></span>${wait ? '' : `<button class="go" data-tu="next">${s.yes || 'Suivant'}</button>`}</div>`;
+    b.innerHTML = `<div class="tu-top">${img(guide(), 2)}<div><h3>${t}</h3><p>${s.text}</p></div></div>${s.prize ? gift.html() : ''}<div class="tu-bar"><i style="width:${(100 * (i + 1)) / STEPS.length}%"></i></div><div class="row"><button data-tu="${s.no ? 'stop' : 'skip'}">${s.no || (i === STEPS.length - 1 ? '' : 'Passer le tutoriel')}</button><span class="grow"></span>${wait ? '' : `<button class="go" data-tu="next">${s.yes || 'Suivant'}</button>`}</div>`;
     if (i === STEPS.length - 1) b.querySelector('[data-tu=skip]').remove(); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); (b.querySelector('.go') || b).focus({ preventScroll: true });
   }
   // le rectangle à encadrer : la réunion de tous les éléments, sauf pour les listes où seul le premier compte
