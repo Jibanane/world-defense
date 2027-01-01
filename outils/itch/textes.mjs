@@ -1,4 +1,4 @@
-// Trouve les textes du jeu dans son code, et les remplace par leur traduction (en.json : français → anglais).
+// Trouve les textes du jeu dans son code, et les remplace par leur traduction (langues/xx.json, rangée par texte français).
 // Dans un texte à trous, {0}, {1}… sont les ${…} du code, dans l'ordre. Une traduction peut les déplacer, en enlever, ou écrire son propre ${…}.
 import * as acorn from 'acorn'; import * as walk from 'acorn-walk';
 
@@ -28,9 +28,9 @@ function pieces(src) {
   });
   return L;
 }
-const hasWord = (k) => /[A-Za-zÀ-ÿ]{2}/.test(k.replace(/\{\d+\}|&\w+;/g, ''));
+const hasWord = (k) => /[A-Za-zÀ-ÿ]{2}|\d à \d/.test(k.replace(/\{\d+\}|&\w+;/g, ''));
 // un texte français oublié : une phrase, ou un mot avec un accent ou une majuscule
-export const looksFrench = (k) => hasWord(k) && !['au', 'de', 'Jouer en français', 'WebGL refusé'].includes(k) && /[éèêàçùîôûÉÀ«»]|\b(le|la|les|un|une|des|du|de|et|ton|ta|tes|pour|dans|sur|au|niveau|héros|est)\b/i.test(k) && !/^(\.|#|\[|--)|px|var\(|void main/.test(k);
+export const looksFrench = (k) => hasWord(k) && !['au', 'de', 'WebGL refusé'].includes(k) && /[éèêàçùîôûÉÀ«»]|\b(le|la|les|un|une|des|du|de|et|ton|ta|tes|pour|dans|sur|au|niveau|contre|avec|sans|vers|qui|que|héros|est)\b/i.test(k) && !/^(\.|#|\[|--)|px|var\(|void main/.test(k);
 
 export function translate(src, dict, used, missing) {
   const list = pieces(src);
