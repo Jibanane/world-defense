@@ -1294,5 +1294,6 @@
  "An open page also darkens the top bar.": "Открытая страница теперь затемняет и верхнюю панель.",
  "In a village tent, you can close a window by clicking outside it, and the hero page stays where you were.": "В шатре деревни окно закрывается щелчком рядом с ним, а страница героя остаётся на том же месте.",
  "The tutorial no longer gets stuck if your hero has left the screen.": "Обучение больше не зависает, если герой ушёл за край экрана.",
- "Leaving a battle that is already over now gives you its result.": "Если выйти из уже законченного боя, его результат теперь засчитывается."
+ "Leaving a battle that is already over now gives you its result.": "Если выйти из уже законченного боя, его результат теперь засчитывается.",
+ "The banner is a little less tall.": "Баннер стал чуть ниже."
 }

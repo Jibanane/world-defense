@@ -1294,5 +1294,6 @@
  "An open page also darkens the top bar.": "打开页面时，顶部栏也会变暗。",
  "In a village tent, you can close a window by clicking outside it, and the hero page stays where you were.": "在村庄的帐篷里，点击窗口外侧即可关闭窗口，英雄页面会停在原来的位置。",
  "The tutorial no longer gets stuck if your hero has left the screen.": "英雄离开屏幕时，教程不会再卡住。",
- "Leaving a battle that is already over now gives you its result.": "离开已经结束的战斗时，现在会正常结算结果。"
+ "Leaving a battle that is already over now gives you its result.": "离开已经结束的战斗时，现在会正常结算结果。",
+ "The banner is a little less tall.": "卡池图的高度略微降低了。"
 }

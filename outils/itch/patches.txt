@@ -1,5 +1,5 @@
 [
-  { version: '1.4.2', date: 'December 26, 2026', name: 'The Blue Flame', theme: { sky: ['#141a44', '#5fa8e0'], land: '#cfe3f5', shade: '#5a6fa8', color: '#8fdcff' },
+  { version: '1.4.3', date: 'December 26, 2026', name: 'The Blue Flame', theme: { sky: ['#141a44', '#5fa8e0'], land: '#cfe3f5', shade: '#5a6fa8', color: '#8fdcff' },
     stars: [
       { ico: 'b_givre', color: '#8fdcff', name: 'The Blue Flame', text: 'When the Queen falls, the ice around your lantern shatters. Look closely at the flame.' },
     ],
@@ -13,6 +13,7 @@
       'The mist of the Long Night surrounds the foot of the mountain and turns with it.',
       'Your first candle lights up on its own, and your lantern flame takes its color.',
     ], fixes: [], small: [
+      { version: '1.4.3', items: ['The banner is a little less tall.'] },
       { version: '1.4.2', items: [
         'On the Play screen, both mountains are fully visible, at the same size, and they no longer move when the mouse passes over the top buttons.',
         'Hover over your resources, at the top left, to see what they are for.',

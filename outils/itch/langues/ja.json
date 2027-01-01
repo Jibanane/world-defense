@@ -1294,5 +1294,6 @@
  "An open page also darkens the top bar.": "ページを開くと、上のバーも暗くなります。",
  "In a village tent, you can close a window by clicking outside it, and the hero page stays where you were.": "村のテントでは、外側をクリックすると窓が閉じ、ヒーローのページは見ていた位置のまま残ります。",
  "The tutorial no longer gets stuck if your hero has left the screen.": "ヒーローが画面の外に出ても、チュートリアルが止まらなくなりました。",
- "Leaving a battle that is already over now gives you its result.": "すでに終わった戦闘をやめても、結果がきちんと反映されます。"
+ "Leaving a battle that is already over now gives you its result.": "すでに終わった戦闘をやめても、結果がきちんと反映されます。",
+ "The banner is a little less tall.": "バナーの高さが少し低くなりました。"
 }
