@@ -16,4 +16,4 @@ writeFileSync(P('dist/pc/app/package.json'), JSON.stringify({ name: 'world-defen
 writeFileSync(P('dist/pc/icone.ico'), await pngToIco(P('images/pic-192.png')));
 const [dir] = await packager({ dir: P('dist/pc/app'), out: P('dist/pc'), name: 'World Defense', platform, arch: 'x64', electronVersion: '45.8.3', icon: P('dist/pc/icone.ico'), asar: true, overwrite: true, quiet: true, win32metadata: { FileDescription: 'World Defense', ProductName: 'World Defense' } });
 for (const f of readdirSync(`${dir}/locales`)) if (!/^(en-US|fr|de|es|ru|zh-CN|ja|ko)\.pak$/.test(f)) rmSync(`${dir}/locales/${f}`);
-if (platform === 'win32') { const zip = `world-defense-pc-${version}.zip`; execFileSync('zip', ['-qr', P(`dist/${zip}`), '.'], { cwd: dir }); console.log(`dist/${zip}`); } else console.log(dir);
+if (platform === 'win32') { const zip = 'world-defense.zip'; execFileSync('zip', ['-qr', P(`dist/${zip}`), '.'], { cwd: dir }); console.log(`dist/${zip}`); } else console.log(dir);

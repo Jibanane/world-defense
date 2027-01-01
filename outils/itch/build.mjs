@@ -77,7 +77,7 @@ html[data-l=ko] body { word-break: keep-all; overflow-wrap: anywhere; } html[dat
 `);
 writeFileSync(new URL('index.html', out), swap(read(here('index.html')), '@LANGS@', JSON.stringify(Object.fromEntries(Object.entries(LANGS).map(([l, L]) => [l, L.html || l]))), 'index.html'));
 cpSync(here('pc.js'), new URL('pc.js', out));
-const zip = `world-defense-itch-${version}.zip`; execFileSync('zip', ['-qr', `../${zip}`, '.'], { cwd: fileURLToPath(out) }); console.log(`dist/${zip}`);
+const zip = 'world-defense-navigateur.zip'; execFileSync('zip', ['-qr', `../${zip}`, '.'], { cwd: fileURLToPath(out) }); console.log(`dist/${zip}`);
 // npm run itch -- --complet : l'envoi automatique s'arrête ici tant que la version n'est pas traduite en entier, patchnote compris
 const old = !read(here('patches.txt')).includes(`version: '${version}'`); if (old) console.log(`Le patchnote anglais (patches.txt) n'a pas la ${version}.`);
 if (process.argv.includes('--complet') && (missing.size || todos || old)) { console.log('Traduction incomplète : rien ne sera envoyé.'); process.exit(3); }

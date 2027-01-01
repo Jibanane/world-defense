@@ -39,7 +39,7 @@ jobs:
           unzip -qo /tmp/butler.zip -d /tmp/butler && chmod +x /tmp/butler/butler
           v=$(node -p "require('./package.json').version")
           /tmp/butler/butler push dist/itch "$PAGE:jeu" --userversion "$v"
-          /tmp/butler/butler push "dist/pc/World Defense-win32-x64" "$PAGE:pc-windows" --userversion "$v"
+          /tmp/butler/butler push "dist/pc/World Defense-win32-x64" "$PAGE:pc" --userversion "$v"
       - name: Mettre à jour les versions PC déjà installées
         if: steps.jeu.outputs.pret == 'oui'
         env:
