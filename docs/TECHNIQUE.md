@@ -146,9 +146,9 @@ Ajouter un World Event : une entrée dans `EVENTS` et `EXCLUSIVE` (`data.js`), s
 
 ## Version itch.io
 
-- `npm install` une fois, puis `npm run itch` : écrit `dist/world-defense-itch-X.Y.Z.zip`, à envoyer sur itch.io. Le ZIP contient le jeu en anglais et en français. Il suit la langue du navigateur, et un bouton dans les réglages du son permet d'en changer.
-- `outils/itch/en.json` : les textes anglais, rangés par texte français. Un texte ajouté ou modifié dans le jeu reste en français tant qu'il n'y est pas : la commande affiche la liste de ceux qui manquent.
-- `outils/itch/patches.en.txt` : le patchnote anglais, seulement la dernière version. À réécrire à chaque mise à jour envoyée sur itch.io.
+- `npm install` une fois, puis `npm run itch` : écrit `dist/world-defense-itch-X.Y.Z.zip`, à envoyer sur itch.io. Le ZIP contient le jeu dans les langues de `outils/itch/langues.mjs`. Il suit la langue du navigateur, et un bouton à l'accueil permet d'en changer.
+- `outils/itch/langues/*.json` : les textes de chaque langue, rangés par texte français. Un texte ajouté ou modifié dans le jeu s'affiche en anglais, ou en français, tant qu'il n'y est pas : la commande affiche la liste de ceux qui manquent.
+- `outils/itch/patches.txt` : le patchnote anglais, seulement la dernière version. À réécrire à chaque mise à jour envoyée sur itch.io.
 - Version Windows : `npm run itch:pc` après `npm run itch`, écrit `dist/world-defense-windows-X.Y.Z.zip` (Electron, `outils/itch/pc/`). La partie est gardée dans `%APPDATA%/World Defense` : remplacer le dossier du jeu ne l'efface pas.
 - `outils/itch/pc.js` : dans le navigateur sous Windows, propose d'installer cette version et copie la partie ; dans la version Windows, propose de la coller. Ses textes sont dans ce fichier, dans chaque langue. Le lien suppose que la page itch.io s'appelle `world-defense`.
 - Cette version n'a ni la console dev, ni la mise à jour en direct (`js/live.js`).
