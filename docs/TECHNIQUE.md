@@ -153,6 +153,6 @@ Ajouter un World Event : une entrée dans `EVENTS` et `EXCLUSIVE` (`data.js`), s
 - `outils/itch/patches.txt` : le patchnote en anglais, seulement la dernière version. Les autres langues le traduisent dans leur `xx.json`, rangé par texte anglais. À réécrire à chaque mise à jour envoyée sur itch.io.
 - Ajouter une langue : une ligne dans `outils/itch/langues.mjs` et un fichier dans `langues/`. Jersey 15 n'a que l'alphabet latin : les autres écritures ont leur police dans `outils/itch/polices/` (Fusion Pixel et Galmuri, licence OFL), avec tous leurs caractères.
 - Les retouches de mise en page propres aux langues sont à la fin de `build.mjs`.
-- Version Windows : `npm run itch:pc` après `npm run itch`, écrit `dist/world-defense-windows-X.Y.Z.zip` (Electron, `outils/itch/pc/`). La partie est gardée dans `%APPDATA%/World Defense` : remplacer le dossier du jeu ne l'efface pas.
-- `outils/itch/pc.js` : dans le navigateur sous Windows, propose d'installer cette version et copie la partie ; dans la version Windows, propose de la coller. Ses textes sont dans ce fichier, dans chaque langue. Le lien suppose que la page itch.io s'appelle `world-defense`.
+- Version PC (Windows) : `npm run itch:pc` après `npm run itch`, écrit `dist/world-defense-pc-X.Y.Z.zip` (Electron, `outils/itch/pc/`). La partie est gardée dans `%APPDATA%/World Defense` : remplacer le dossier du jeu ne l'efface pas.
+- `outils/itch/pc.js` : dans le navigateur sous Windows, propose d'installer cette version et copie la partie ; dans la version PC, propose de la coller. Ses textes sont dans ce fichier, dans chaque langue. Le lien suppose que la page itch.io s'appelle `world-defense`.
 - Cette version n'a ni la console dev, ni la mise à jour en direct (`js/live.js`).
