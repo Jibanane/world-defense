@@ -1,0 +1,15 @@
+{
+  // Le petit serveur des comptes Discord. Rien de secret ici : DISCORD_SECRET et BOT_TOKEN se collent dans Cloudflare.
+  "name": "world-defense",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  // sans identifiant : Cloudflare crée la base au premier envoi
+  "d1_databases": [{ "binding": "DB", "database_name": "world-defense" }],
+  "vars": {
+    "CLIENT_ID": "",
+    "GUILD_ID": "",
+    "ROLE_ID": "",
+    // les pages qui ont le droit de parler au serveur
+    "ORIGINS": "https://jibanane.github.io https://html-classic.itch.zone https://html.itch.zone"
+  }
+}
