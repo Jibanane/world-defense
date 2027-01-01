@@ -1,0 +1,16 @@
+{
+  // Le petit serveur des comptes Discord. Rien de secret ici : DISCORD_SECRET et BOT_TOKEN se collent dans Cloudflare.
+  "name": "world-defense",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  // la base de données, créée par Cloudflare au premier envoi. Ne jamais renommer ni retirer Comptes : les comptes seraient perdus
+  "durable_objects": { "bindings": [{ "name": "COMPTES", "class_name": "Comptes" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Comptes"] }],
+  "vars": {
+    "CLIENT_ID": "1588700207086964860",
+    "GUILD_ID": "1588560741756313672",
+    "ROLE_ID": "1588701488388243540",
+    // les pages qui ont le droit de parler au serveur
+    "ORIGINS": "https://jibanane.github.io https://html-classic.itch.zone https://html.itch.zone"
+  }
+}

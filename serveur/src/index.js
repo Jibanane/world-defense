@@ -1,0 +1,144 @@
+// Le serveur des comptes : relier son compte Discord, recevoir le rôle « Vérifié », montrer son profil à ses amis.
+// On garde l'identifiant Discord, le pseudo, l'avatar et le profil du jeu, rien d'autre. Le jeton de Discord n'est jamais enregistré.
+//
+// La connexion : le jeu tire une clé au hasard et ouvre /login avec son empreinte. Après Discord, la page donne un code.
+// Il faut la clé ET le code pour ouvrir la session. Un lien envoyé par un inconnu ne suffit donc pas à lui donner un compte.
+import { DurableObject } from 'cloudflare:workers';
+import { cleanProfile } from './profile.js';
+
+const DAY = 86400000, SESSION = 180 * DAY, LOGIN = 10 * 60000, MAX_FRIENDS = 100, TRIES = 5;
+const SCHEMA = [
+  'CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY, pid TEXT NOT NULL UNIQUE, code TEXT NOT NULL UNIQUE, name TEXT NOT NULL, avatar TEXT, profile TEXT, seen INTEGER NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, player TEXT NOT NULL, until INTEGER NOT NULL)',
+  'CREATE INDEX IF NOT EXISTS sessions_player ON sessions (player)',
+  'CREATE TABLE IF NOT EXISTS logins (state TEXT PRIMARY KEY, challenge TEXT NOT NULL UNIQUE, origin TEXT NOT NULL, code TEXT, player TEXT, role TEXT, tries INTEGER NOT NULL DEFAULT 0, until INTEGER NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS friends (a TEXT NOT NULL, b TEXT NOT NULL, PRIMARY KEY (a, b))',
+];
+// la base vit dans un seul objet durable : Cloudflare la crée avec le serveur, sans droit ni réglage en plus
+const open = (ctx) => {
+  const { sql } = ctx.storage, run = (q, a) => sql.exec(q, ...a).toArray();
+  const ask = (q, a = []) => ({ q, a, bind: (...b) => ask(q, b), first: async () => run(q, a)[0] ?? null, all: async () => ({ results: run(q, a) }), run: async () => { run(q, a); } });
+  for (const q of SCHEMA) run(q, []); return { prepare: (q) => ask(q), batch: async (L) => ctx.storage.transactionSync(() => { for (const x of L) run(x.q, x.a); }) };
+};
+
+const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 signes, sans ceux qui se confondent
+const word = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => ABC[b & 31]).join('');
+const hex = (u) => [...new Uint8Array(u)].map((b) => b.toString(16).padStart(2, '0')).join('');
+const secret = () => hex(crypto.getRandomValues(new Uint8Array(32)));
+const sha = async (t) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+class Stop extends Error { constructor(status, code) { super(code); this.status = status; } }
+
+const origins = (env) => env.ORIGINS.split(/\s+/).filter(Boolean);
+const json = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
+
+function page(title, body, { status = 200, script = '', headers = {} } = {}) {
+  const nonce = secret();
+  return new Response(`<!DOCTYPE html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>World Defense</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#15122b;color:#fff6dc;font:20px/1.4 system-ui,sans-serif;text-align:center}main{padding:28px;max-width:440px;background:#2a2550;box-shadow:0 0 0 4px #0d0b1e,0 0 0 8px #6a5fae}h1{margin:0 0 10px;font-size:28px;color:#ffcf40}p{margin:8px 0}b{display:block;margin:16px 0;padding:12px;background:#0d0b1e;font:700 38px/1 monospace;letter-spacing:6px;user-select:all}</style><main><h1>${title}</h1>${body}</main>${script ? `<script nonce="${nonce}">${script}</script>` : ''}</html>`, {
+    status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-frame-options': 'DENY', 'content-security-policy': `default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; frame-ancestors 'none'; base-uri 'none'`, ...headers },
+  });
+}
+
+// ---------- Discord ----------
+const api = (env) => env.DISCORD_API || 'https://discord.com/api/v10';
+const UA = { 'user-agent': 'DiscordBot (https://jibanane.github.io/world-defense/, 1.0)' };
+// 'ok' : il a le rôle. 'absent' : il n'est pas sur le serveur. 'error' : rôle mal réglé, ou Discord ne répond pas
+async function role(env, id, method = 'PUT') {
+  if (!env.BOT_TOKEN || !env.GUILD_ID || !env.ROLE_ID) return 'error';
+  try {
+    const r = await fetch(`${api(env)}/guilds/${env.GUILD_ID}/members/${id}/roles/${env.ROLE_ID}`, { method, headers: { ...UA, authorization: `Bot ${env.BOT_TOKEN}` } });
+    if (r.ok) return 'ok'; const e = await r.json().catch(() => ({})); if (e.code === 10007) return 'absent'; // 10007 : membre inconnu
+    console.error('role', r.status, e.code); return 'error';
+  } catch (e) { console.error('role', e.message); return 'error'; }
+}
+async function whoIs(env, code, redirect) {
+  const r = await fetch(`${api(env)}/oauth2/token`, { method: 'POST', headers: { ...UA, authorization: `Basic ${btoa(`${env.CLIENT_ID}:${env.DISCORD_SECRET}`)}` }, body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: redirect }) });
+  if (!r.ok) { console.error('token', r.status); return null; } const { access_token: t } = await r.json();
+  const u = await fetch(`${api(env)}/users/@me`, { headers: { ...UA, authorization: `Bearer ${t}` } }); if (!u.ok) { console.error('me', u.status); return null; } return u.json();
+}
+
+// ---------- la connexion ----------
+async function login(url, env) {
+  const c = url.searchParams.get('c') || '', origin = url.searchParams.get('o') || ''; if (!/^[0-9a-f]{64}$/.test(c) || !origins(env).includes(origin)) return page('Lien incomplet', '<p>Relance la connexion depuis le jeu.</p>', { status: 400 });
+  if (!env.CLIENT_ID || !env.DISCORD_SECRET) return page('Pas encore prêt', '<p>La connexion Discord n\'est pas encore ouverte.</p>', { status: 503 });
+  const state = secret(), now = Date.now();
+  await env.DB.batch([env.DB.prepare('DELETE FROM logins WHERE until < ? OR challenge = ?').bind(now, c), env.DB.prepare('DELETE FROM sessions WHERE until < ?').bind(now), env.DB.prepare('INSERT INTO logins (state, challenge, origin, until) VALUES (?, ?, ?, ?)').bind(await sha(state), c, origin, now + LOGIN)]);
+  const to = new URL(env.DISCORD_AUTHORIZE || 'https://discord.com/oauth2/authorize'); to.search = new URLSearchParams({ response_type: 'code', client_id: env.CLIENT_ID, scope: 'identify', redirect_uri: `${url.origin}/callback`, state });
+  return new Response(null, { status: 302, headers: { location: to.href, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'set-cookie': `wd=${state}; Path=/callback; Max-Age=600; HttpOnly; SameSite=Lax${url.protocol === 'https:' ? '; Secure' : ''}` } });
+}
+async function callback(req, url, env) {
+  const state = url.searchParams.get('state') || '', code = url.searchParams.get('code'), mine = /(?:^|;\s*)wd=([0-9a-f]{64})/.exec(req.headers.get('cookie') || '')?.[1];
+  const again = '<p>Ferme cet onglet et relance la connexion depuis le jeu.</p>'; if (!mine || mine !== state) return page('Connexion expirée', again, { status: 400 });
+  const key = await sha(state), L = await env.DB.prepare('SELECT * FROM logins WHERE state = ? AND until > ? AND player IS NULL').bind(key, Date.now()).first(); if (!L) return page('Connexion expirée', again, { status: 400 });
+  if (!code) return page('Connexion annulée', '<p>Rien n\'a été relié. Tu peux fermer cet onglet.</p>');
+  const u = await whoIs(env, code, `${url.origin}/callback`); if (!u?.id) return page('Discord n\'a pas répondu', again, { status: 502 });
+  const name = String(u.global_name || u.username).slice(0, 32), avatar = /^[\w]{1,64}$/.test(u.avatar || '') ? u.avatar : null, now = Date.now();
+  await env.DB.prepare('INSERT INTO players (id, pid, code, name, avatar, seen) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET name = excluded.name, avatar = excluded.avatar, seen = excluded.seen').bind(u.id, word(12), word(10), name, avatar, now).run();
+  const got = await role(env, u.id), pass = word(6); await env.DB.prepare('UPDATE logins SET code = ?, player = ?, role = ? WHERE state = ?').bind(pass, u.id, got, key).run();
+  // le jeu reçoit le code tout seul s'il est encore là ; sinon on le recopie
+  return page(`Bonjour ${esc(name)} !`, `<p>Retourne dans le jeu. S'il te demande un code, recopie celui-ci :</p><b>${pass}</b><p>Ne le donne à personne.</p>`, { script: `try{window.opener&&window.opener.postMessage({wd:'code',code:${JSON.stringify(pass)}},${JSON.stringify(L.origin)})}catch(e){}`, headers: { 'set-cookie': 'wd=; Path=/callback; Max-Age=0' } });
+}
+async function token(body, env) {
+  const key = String(body.key || ''), code = String(body.code || '').toUpperCase().replace(/\s/g, ''); if (!/^[0-9a-f]{64}$/.test(key)) throw new Stop(400, 'cle');
+  // l'essai se compte avant de comparer : lancer des essais en même temps ne sert à rien
+  const L = await env.DB.prepare('UPDATE logins SET tries = tries + 1 WHERE challenge = ? AND until > ? AND player IS NOT NULL AND tries < ? RETURNING *').bind(await sha(key), Date.now(), TRIES).first();
+  if (!L) throw new Stop(410, 'expire'); if (L.code !== code) throw new Stop(403, 'code');
+  if (!(await env.DB.prepare('DELETE FROM logins WHERE state = ? RETURNING state').bind(L.state).first())) throw new Stop(410, 'expire');
+  const t = secret(); await env.DB.prepare('INSERT INTO sessions (hash, player, until) VALUES (?, ?, ?)').bind(await sha(t), L.player, Date.now() + SESSION).run();
+  return { token: t, role: L.role };
+}
+
+// ---------- le compte ----------
+const show = (p) => ({ pid: p.pid, name: p.name, profile: p.profile ? JSON.parse(p.profile) : null, seen: p.seen });
+async function me(req, env) {
+  const t = /^Bearer ([0-9a-f]{64})$/.exec(req.headers.get('authorization') || '')?.[1]; if (!t) throw new Stop(401, 'session');
+  const p = await env.DB.prepare('SELECT players.*, sessions.hash FROM sessions JOIN players ON players.id = sessions.player WHERE sessions.hash = ? AND sessions.until > ?').bind(await sha(t), Date.now()).first(); if (!p) throw new Stop(401, 'session'); return p;
+}
+async function home(p, env) {
+  const { results } = await env.DB.prepare('SELECT players.* FROM friends JOIN players ON players.id = friends.b WHERE friends.a = ? ORDER BY players.seen DESC').bind(p.id).all();
+  return { me: { ...show(p), code: p.code, avatar: p.avatar ? `https://cdn.discordapp.com/avatars/${p.id}/${p.avatar}.png?size=64` : null }, friends: results.map(show) };
+}
+async function befriend(p, body, env) {
+  const code = String(body.code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), o = code.length === 10 && (await env.DB.prepare('SELECT * FROM players WHERE code = ?').bind(code).first());
+  if (!o) throw new Stop(404, 'inconnu'); if (o.id === p.id) throw new Stop(400, 'soi'); if (await env.DB.prepare('SELECT 1 FROM friends WHERE a = ? AND b = ?').bind(p.id, o.id).first()) return { friend: show(o), already: true };
+  const { n } = await env.DB.prepare('SELECT MAX((SELECT COUNT(*) FROM friends WHERE a = ?1), (SELECT COUNT(*) FROM friends WHERE a = ?2)) AS n').bind(p.id, o.id).first(); if (n >= MAX_FRIENDS) throw new Stop(409, 'plein');
+  const add = env.DB.prepare('INSERT OR IGNORE INTO friends (a, b) VALUES (?, ?)'); await env.DB.batch([add.bind(p.id, o.id), add.bind(o.id, p.id)]); return { friend: show(o) };
+}
+async function forget(p, env) {
+  await role(env, p.id, 'DELETE'); const q = (s, ...a) => env.DB.prepare(s).bind(...a);
+  await env.DB.batch([q('DELETE FROM friends WHERE a = ?1 OR b = ?1', p.id), q('DELETE FROM sessions WHERE player = ?', p.id), q('DELETE FROM logins WHERE player = ?', p.id), q('DELETE FROM players WHERE id = ?', p.id)]); return { ok: true };
+}
+
+async function body(req) {
+  const t = await req.text(); if (t.length > 4000) throw new Stop(413, 'trop long'); try { const j = JSON.parse(t || '{}'); if (j && typeof j === 'object' && !Array.isArray(j)) return j; } catch { /* réponse en dessous */ } throw new Stop(400, 'json');
+}
+async function route(req, url, env) {
+  const r = `${req.method} ${url.pathname}`; if (r === 'POST /token') return token(await body(req), env);
+  const p = await me(req, env), friend = /^DELETE \/friends\/([A-Z0-9]{12})$/.exec(r)?.[1];
+  if (r === 'GET /me') return home(p, env);
+  if (r === 'PUT /me') { const f = cleanProfile(await body(req)); if (!f) throw new Stop(400, 'profil'); await env.DB.prepare('UPDATE players SET profile = ?, seen = ? WHERE id = ?').bind(JSON.stringify(f), Date.now(), p.id).run(); return { ok: true }; }
+  if (r === 'DELETE /me') return forget(p, env);
+  if (r === 'POST /role') return { role: await role(env, p.id) };
+  if (r === 'POST /code') { const code = word(10); await env.DB.prepare('UPDATE players SET code = ? WHERE id = ?').bind(code, p.id).run(); return { code }; } // l'ancien lien ne marche plus
+  if (r === 'POST /friends') return befriend(p, await body(req), env);
+  if (friend) { await env.DB.prepare('DELETE FROM friends WHERE (a = ?1 AND b = (SELECT id FROM players WHERE pid = ?2)) OR (b = ?1 AND a = (SELECT id FROM players WHERE pid = ?2))').bind(p.id, friend).run(); return { ok: true }; }
+  if (r === 'POST /logout') { await env.DB.prepare('DELETE FROM sessions WHERE hash = ?').bind(p.hash).run(); return { ok: true }; }
+  throw new Stop(404, 'adresse');
+}
+
+async function answer(req, env) {
+  const url = new URL(req.url), origin = req.headers.get('origin'), ok = origin && origins(env).includes(origin);
+  const cors = (res) => { if (ok) { res.headers.set('access-control-allow-origin', origin); res.headers.append('vary', 'origin'); } return res; };
+  if (req.method === 'OPTIONS') return cors(new Response(null, { status: 204, headers: { 'access-control-allow-methods': 'GET, POST, PUT, DELETE', 'access-control-allow-headers': 'authorization, content-type', 'access-control-max-age': '86400' } }));
+  try {
+    if (req.method === 'GET' && url.pathname === '/login') return await login(url, env);
+    if (req.method === 'GET' && url.pathname === '/callback') return await callback(req, url, env);
+    if (req.method === 'GET' && url.pathname === '/') return page('World Defense', '<p>Le serveur des comptes est en marche.</p>');
+    return cors(json(await route(req, url, env)));
+  } catch (e) { if (!(e instanceof Stop)) console.error(e.stack || e); return cors(json({ error: e instanceof Stop ? e.message : 'serveur' }, e.status || 500)); }
+}
+export class Comptes extends DurableObject {
+  constructor(ctx, env) { super(ctx, env); this.all = { ...env, DB: open(ctx) }; }
+  fetch(req) { return answer(req, this.all); }
+}
+export default { fetch: (req, env) => env.COMPTES.get(env.COMPTES.idFromName('tous')).fetch(req) };

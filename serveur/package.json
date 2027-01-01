@@ -1,0 +1,7 @@
+{
+  "name": "world-defense-serveur",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy", "test": "node test/serveur.mjs" },
+  "devDependencies": { "wrangler": "^4.45.0" }
+}
