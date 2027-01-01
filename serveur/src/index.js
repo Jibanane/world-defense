@@ -3,6 +3,7 @@
 //
 // La connexion : le jeu tire une clé au hasard et ouvre /login avec son empreinte. Après Discord, la page donne un code.
 // Il faut la clé ET le code pour ouvrir la session. Un lien envoyé par un inconnu ne suffit donc pas à lui donner un compte.
+import { DurableObject } from 'cloudflare:workers';
 import { cleanProfile } from './profile.js';
 
 const DAY = 86400000, SESSION = 180 * DAY, LOGIN = 10 * 60000, MAX_FRIENDS = 100, TRIES = 5;
@@ -13,7 +14,12 @@ const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS logins (state TEXT PRIMARY KEY, challenge TEXT NOT NULL UNIQUE, origin TEXT NOT NULL, code TEXT, player TEXT, role TEXT, tries INTEGER NOT NULL DEFAULT 0, until INTEGER NOT NULL)',
   'CREATE TABLE IF NOT EXISTS friends (a TEXT NOT NULL, b TEXT NOT NULL, PRIMARY KEY (a, b))',
 ];
-let ready = null; const schema = (db) => (ready ||= db.batch(SCHEMA.map((q) => db.prepare(q))).catch((e) => { ready = null; throw e; }));
+// la base vit dans un seul objet durable : Cloudflare la crée avec le serveur, sans droit ni réglage en plus
+const open = (ctx) => {
+  const { sql } = ctx.storage, run = (q, a) => sql.exec(q, ...a).toArray();
+  const ask = (q, a = []) => ({ q, a, bind: (...b) => ask(q, b), first: async () => run(q, a)[0] ?? null, all: async () => ({ results: run(q, a) }), run: async () => { run(q, a); } });
+  for (const q of SCHEMA) run(q, []); return { prepare: (q) => ask(q), batch: async (L) => ctx.storage.transactionSync(() => { for (const x of L) run(x.q, x.a); }) };
+};
 
 const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 signes, sans ceux qui se confondent
 const word = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => ABC[b & 31]).join('');
@@ -120,17 +126,19 @@ async function route(req, url, env) {
   throw new Stop(404, 'adresse');
 }
 
-export default {
-  async fetch(req, env) {
-    const url = new URL(req.url), origin = req.headers.get('origin'), ok = origin && origins(env).includes(origin);
-    const cors = (res) => { if (ok) { res.headers.set('access-control-allow-origin', origin); res.headers.append('vary', 'origin'); } return res; };
-    if (req.method === 'OPTIONS') return cors(new Response(null, { status: 204, headers: { 'access-control-allow-methods': 'GET, POST, PUT, DELETE', 'access-control-allow-headers': 'authorization, content-type', 'access-control-max-age': '86400' } }));
-    try {
-      await schema(env.DB);
-      if (req.method === 'GET' && url.pathname === '/login') return await login(url, env);
-      if (req.method === 'GET' && url.pathname === '/callback') return await callback(req, url, env);
-      if (req.method === 'GET' && url.pathname === '/') return page('World Defense', '<p>Le serveur des comptes est en marche.</p>');
-      return cors(json(await route(req, url, env)));
-    } catch (e) { if (!(e instanceof Stop)) console.error(e.stack || e); return cors(json({ error: e instanceof Stop ? e.message : 'serveur' }, e.status || 500)); }
-  },
-};
+async function answer(req, env) {
+  const url = new URL(req.url), origin = req.headers.get('origin'), ok = origin && origins(env).includes(origin);
+  const cors = (res) => { if (ok) { res.headers.set('access-control-allow-origin', origin); res.headers.append('vary', 'origin'); } return res; };
+  if (req.method === 'OPTIONS') return cors(new Response(null, { status: 204, headers: { 'access-control-allow-methods': 'GET, POST, PUT, DELETE', 'access-control-allow-headers': 'authorization, content-type', 'access-control-max-age': '86400' } }));
+  try {
+    if (req.method === 'GET' && url.pathname === '/login') return await login(url, env);
+    if (req.method === 'GET' && url.pathname === '/callback') return await callback(req, url, env);
+    if (req.method === 'GET' && url.pathname === '/') return page('World Defense', '<p>Le serveur des comptes est en marche.</p>');
+    return cors(json(await route(req, url, env)));
+  } catch (e) { if (!(e instanceof Stop)) console.error(e.stack || e); return cors(json({ error: e instanceof Stop ? e.message : 'serveur' }, e.status || 500)); }
+}
+export class Comptes extends DurableObject {
+  constructor(ctx, env) { super(ctx, env); this.all = { ...env, DB: open(ctx) }; }
+  fetch(req) { return answer(req, this.all); }
+}
+export default { fetch: (req, env) => env.COMPTES.get(env.COMPTES.idFromName('tous')).fetch(req) };
