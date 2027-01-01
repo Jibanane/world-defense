@@ -48,6 +48,7 @@ rmSync(at('dist/'), { recursive: true, force: true }); mkdirSync(out, { recursiv
 for (const d of ['fonts', 'images']) cpSync(at(d), new URL(d, out), { recursive: true });
 cpSync(here('polices'), new URL('fonts', out), { recursive: true }); rmSync(new URL('images/partage.png', out), { force: true });
 
+let todos = 0; // textes qui manquent dans une langue au moins
 const files = readdirSync(at('js/')).filter((f) => f.endsWith('.js')).map((f) => [f, prepare(f, read(at(`js/${f}`)))]), missing = new Set();
 for (const l of Object.keys(LANGS)) {
   const dict = l === 'fr' ? {} : l === 'en' ? EN : { ...EN, ...words(l) }, used = new Set(), L = LANGS[l]; mkdirSync(new URL(`${l}/`, out));
@@ -58,7 +59,7 @@ for (const l of Object.keys(LANGS)) {
   }
   if (l === 'fr') continue;
   for (const k of Object.keys(l === 'en' ? EN : words(l))) if (!used.has(k)) console.log(`${l}, traduction inutile :`, k);
-  if (l !== 'en') { const own = words(l), todo = Object.keys(EN).filter((k) => used.has(k) && !(k in own)); if (todo.length) console.log(`${l}, ${todo.length} textes restés en anglais :\n${todo.map((k) => `  ${JSON.stringify(k)}: "",`).join('\n')}`); }
+  if (l !== 'en') { const own = words(l), todo = Object.keys(EN).filter((k) => used.has(k) && !(k in own)); todos += todo.length; if (todo.length) console.log(`${l}, ${todo.length} textes restés en anglais :\n${todo.map((k) => `  ${JSON.stringify(k)}: "",`).join('\n')}`); }
 }
 if (missing.size) console.log(`${missing.size} textes sans traduction, dans aucune langue :\n${[...missing].map((k) => `  ${JSON.stringify(k)}: "",`).join('\n')}`);
 
@@ -77,3 +78,6 @@ html[data-l=ko] body { word-break: keep-all; overflow-wrap: anywhere; } html[dat
 writeFileSync(new URL('index.html', out), swap(read(here('index.html')), '@LANGS@', JSON.stringify(Object.fromEntries(Object.entries(LANGS).map(([l, L]) => [l, L.html || l]))), 'index.html'));
 cpSync(here('pc.js'), new URL('pc.js', out));
 const zip = `world-defense-itch-${version}.zip`; execFileSync('zip', ['-qr', `../${zip}`, '.'], { cwd: fileURLToPath(out) }); console.log(`dist/${zip}`);
+// npm run itch -- --complet : l'envoi automatique s'arrête ici tant que la version n'est pas traduite en entier, patchnote compris
+const old = !read(here('patches.txt')).includes(`version: '${version}'`); if (old) console.log(`Le patchnote anglais (patches.txt) n'a pas la ${version}.`);
+if (process.argv.includes('--complet') && (missing.size || todos || old)) { console.log('Traduction incomplète : rien ne sera envoyé.'); process.exit(3); }

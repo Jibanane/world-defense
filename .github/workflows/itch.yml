@@ -1,0 +1,50 @@
+# À chaque changement de main : envoie le jeu et la version PC sur itch.io, et le jeu que les versions PC déjà installées viennent chercher.
+# Ne fait rien tant que la clé d'itch.io n'est pas dans les secrets du dépôt (BUTLER_API_KEY), ou que la version n'est pas traduite en entier.
+name: Envoyer sur itch.io
+on:
+  push:
+    branches: [main]
+    paths: ['js/**', 'fonts/**', 'images/**', 'style.css', 'package.json', 'outils/itch/**', '.github/workflows/itch.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: itch
+env:
+  PAGE: jibanane/world-defense
+jobs:
+  envoyer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - name: Fabriquer le jeu
+        id: jeu
+        run: |
+          code=0; npm run itch -- --complet || code=$?
+          if [ "$code" = 3 ]; then echo "::warning::Traduction incomplète, rien n'est envoyé. La liste est dans cette étape."; exit 0; fi
+          [ "$code" = 0 ] || exit "$code"
+          npm run itch:pc
+          echo "pret=oui" >> "$GITHUB_OUTPUT"
+      - name: Envoyer sur itch.io
+        if: steps.jeu.outputs.pret == 'oui'
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          if [ -z "$BUTLER_API_KEY" ]; then echo "::warning::Pas de clé BUTLER_API_KEY : rien n'est envoyé sur itch.io."; exit 0; fi
+          curl -fsSL --retry 3 -o /tmp/butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -qo /tmp/butler.zip -d /tmp/butler && chmod +x /tmp/butler/butler
+          v=$(node -p "require('./package.json').version")
+          /tmp/butler/butler push dist/itch "$PAGE:jeu" --userversion "$v"
+          /tmp/butler/butler push "dist/pc/World Defense-win32-x64" "$PAGE:pc-windows" --userversion "$v"
+      - name: Mettre à jour les versions PC déjà installées
+        if: steps.jeu.outputs.pret == 'oui'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view pc >/dev/null 2>&1 || gh release create pc --latest=false --title "Mise à jour de la version PC" --notes "Fichiers lus par la version PC du jeu. Pour jouer : https://jibanane.itch.io/world-defense"
+          gh release upload pc dist/jeu.gz --clobber
+          gh release upload pc dist/jeu.json --clobber
