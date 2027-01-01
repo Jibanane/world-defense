@@ -1,5 +1,5 @@
 [
-  { version: '1.4.1', date: 'December 26, 2026', name: 'The Blue Flame', theme: { sky: ['#141a44', '#5fa8e0'], land: '#cfe3f5', shade: '#5a6fa8', color: '#8fdcff' },
+  { version: '1.4.2', date: 'December 26, 2026', name: 'The Blue Flame', theme: { sky: ['#141a44', '#5fa8e0'], land: '#cfe3f5', shade: '#5a6fa8', color: '#8fdcff' },
     stars: [
       { ico: 'b_givre', color: '#8fdcff', name: 'The Blue Flame', text: 'When the Queen falls, the ice around your lantern shatters. Look closely at the flame.' },
     ],
@@ -13,6 +13,18 @@
       'The mist of the Long Night surrounds the foot of the mountain and turns with it.',
       'Your first candle lights up on its own, and your lantern flame takes its color.',
     ], fixes: [], small: [
+      { version: '1.4.2', items: [
+        'On the Play screen, both mountains are fully visible, at the same size, and they no longer move when the mouse passes over the top buttons.',
+        'Hover over your resources, at the top left, to see what they are for.',
+        'Clicking an artifact opens the list of places where you can find it. The small bubble no longer hides the rest of the page.',
+        'A Quit button in the main menu.',
+        'In battle, your lives and your modifiers have swapped places.',
+        'The banner is in the middle of the screen, and bigger on large screens.',
+        'The story mountain no longer shakes when you zoom, and neither does your character when they walk.',
+        'An open page also darkens the top bar.',
+        'In a village tent, you can close a window by clicking outside it, and the hero page stays where you were.',
+        'The tutorial no longer gets stuck if your hero has left the screen.',
+        'Leaving a battle that is already over now gives you its result.'] },
       { version: '1.4.1', items: ['Hivernelle\'s attacks are much more subtle on screen. Her damage and range do not change.'] },
     ] },
 ]
