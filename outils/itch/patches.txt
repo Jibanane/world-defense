@@ -1,5 +1,5 @@
 [
-  { version: '1.4.0', date: 'December 26, 2026', name: 'The Blue Flame', theme: { sky: ['#141a44', '#5fa8e0'], land: '#cfe3f5', shade: '#5a6fa8', color: '#8fdcff' },
+  { version: '1.4.1', date: 'December 26, 2026', name: 'The Blue Flame', theme: { sky: ['#141a44', '#5fa8e0'], land: '#cfe3f5', shade: '#5a6fa8', color: '#8fdcff' },
     stars: [
       { ico: 'b_givre', color: '#8fdcff', name: 'The Blue Flame', text: 'When the Queen falls, the ice around your lantern shatters. Look closely at the flame.' },
     ],
@@ -12,5 +12,7 @@
       'The camera is much farther away in villages.',
       'The mist of the Long Night surrounds the foot of the mountain and turns with it.',
       'Your first candle lights up on its own, and your lantern flame takes its color.',
-    ], fixes: [], small: [] },
+    ], fixes: [], small: [
+      { version: '1.4.1', items: ['Hivernelle\'s attacks are much more subtle on screen. Her damage and range do not change.'] },
+    ] },
 ]
