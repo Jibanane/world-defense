@@ -6,7 +6,7 @@
 //   Retouche trop petite : réécrire la phrase concernée, sans nouvelle ligne.
 // stars : les vedettes debout sur la crête. { hero, form }, { foe } ou { ico }, puis name et text.
 export const PATCHES = [
-  { version: '1.4.1', date: '26 décembre 2026', name: 'La flamme bleue', theme: { sky: ['#141a44', '#5fa8e0'], land: '#cfe3f5', shade: '#5a6fa8', color: '#8fdcff' },
+  { version: '1.4.2', date: '26 décembre 2026', name: 'La flamme bleue', theme: { sky: ['#141a44', '#5fa8e0'], land: '#cfe3f5', shade: '#5a6fa8', color: '#8fdcff' },
     stars: [
       { ico: 'b_givre', color: '#8fdcff', name: 'La flamme bleue', text: 'Quand la Reine tombe, la glace de ta lanterne éclate. Regarde bien la flamme.' },
     ],
@@ -22,6 +22,18 @@ export const PATCHES = [
     ], fixes: [
       { in: '1.3.0', text: 'Dans le menu et sur la montagne, ton personnage passe derrière les nuages qui sont devant lui.' },
     ], small: [
+      { version: '1.4.2', items: [
+        'Sur l\'écran Jouer, les deux montagnes se voient en entier, à la même taille, et elles ne bougent plus quand la souris passe sur les boutons du haut.',
+        'Passe la souris sur tes ressources, en haut à gauche, pour savoir à quoi elles servent.',
+        'Un clic sur un artéfact ouvre la liste des endroits où le trouver. La petite bulle ne cache plus le reste de la page.',
+        'Un bouton Quitter dans le menu principal.',
+        'En combat, tes vies et tes modifieurs ont échangé leur place.',
+        'La bannière est au milieu de l\'écran, et plus grande sur un grand écran.',
+        'La montagne de l\'histoire ne tremble plus quand tu zoomes, et ton personnage non plus quand il marche.',
+        'Une page ouverte assombrit aussi la barre du haut.',
+        'Dans la tente d\'un village, une fenêtre se referme en cliquant à côté, et la fiche reste là où tu étais.',
+        'Le tutoriel ne se bloque plus si ton héros est sorti de l\'écran.',
+        'Quitter un combat déjà terminé donne bien son résultat.'] },
       { version: '1.4.1', items: ['Les attaques d\'Hivernelle sont bien plus discrètes à l\'écran. Ses dégâts et sa portée ne changent pas.'] },
     ] },
   { version: '1.3.0', date: '26 décembre 2026', name: 'La Soupe du soir', theme: { sky: ['#1d1638', '#e07a4a'], land: '#8fae62', shade: '#4a3f4a', color: '#ffb35a' },

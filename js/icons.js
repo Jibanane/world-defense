@@ -100,6 +100,8 @@ export const ICONS = {
   sound: F({ a: '#dfe8f5', y: '#ffd76a' }, ['....a...y..', '...aa.y..y.', 'aaaaa..y.y.', 'aaaaa..y.y.', 'aaaaa..y.y.', '...aa.y..y.', '....a...y..']),
   mute: F({ a: '#7c88a6', r: '#ef4444' }, ['....a......', '...aa.r..r.', 'aaaaa..rr..', 'aaaaa..rr..', 'aaaaa.r..r.', '...aa......', '....a......']),
   help: M({ y: '#ffd76a' }, ['..yyy', '.yyyy', '.yy..', '....y', '....y', '.....', '....y']),
+  exit: F({ k: '#3a2018', d: '#8a5a2c', b: '#b98246', y: '#ffd76a', r: '#ff6b52', o: '#c23a2a' }, ['kkkkkk......', 'kddddk......', 'kdbbdk..r...', 'kdbbdk..rr..', 'kdbbdrrrrrr.', 'kdbydrrrrrro', 'kdbbdrrrrro.', 'kdbbdk..ro..', 'kdbbdk..o...', 'kddddk......', 'kkkkkk......']),
+  cards: F({ k: '#1c0f2c', a: '#7a3fd0', b: '#c095ff', w: '#f8e8bf', y: '#ffcf40', d: '#cfa968' }, ['...aaaaaa...', '...abbbba...', 'wwwwwwbba...', 'wddddwbba...', 'wdyydwbba...', 'wyyyywbba...', 'wdyydwbba...', 'wddddwaaa...', 'wddddw......', 'wwwwww......']),
   lock: F({ g: '#e6edf8', s: '#a9b8d0', h: '#ffe58a', y: '#f0b429', d: '#a86a16', k: '#2a1a10' }, ['...ggggg...', '..gg...gs..', '..g.....s..', '..g.....s..', '.hhhhhhhhh.', 'hyyyyyyyyyd', 'hyyykkkyyyd', 'hyyykkkyyyd', 'hyyyykyyyyd', 'hyyyykyyyyd', '.ddddddddd.']),
   star: M({ y: '#ffd84a', o: '#d98e1c' }, ['.....y', '.....y', '....yy', 'yyyyyy', '.yyyyy', '..yyyy', '..yyyo', '.yyo..', '.o....']),
   hand: F({ w: '#ffffff', a: '#c9d3ea', r: '#e0442e' }, ['rr...www....', 'rrwwwwwwwww.', 'rrwwwwwwwwww', 'rrwwwww.....', 'rrwwwwww....', 'rraaaa......']),

@@ -11,7 +11,7 @@
 export function createTuto({ S, save, screen, go, modal, battle, view, touch, sfx, music, img, guide, start, letGo, over, gift }) {
   const $ = (s) => document.querySelector(s), seen = (e) => { const r = e?.getBoundingClientRect(); return r && r.width && r.height ? r : null; };
   const tap = touch ? 'Touche' : 'Clique sur', on = (k) => () => screen() === k, hero = () => battle().B?.towers[0];
-  const spot = () => { const w = hero(), { BV } = battle(); if (!w || !BV) return null; const [x, y] = BV.ledge.at(w.x, w.y), k = view.s; return { left: (x - 15) * k, right: (x + 15) * k, top: (y - 27) * k, bottom: (y + 5) * k }; };
+  const spot = () => { const w = hero(), { BV } = battle(); if (!w || !BV) return null; const [x, y] = BV.ledge.at(w.x, w.y), k = view.s; if (x < 8 || x > view.LW - 8 || y < 20 || y > view.LH) return null; return { left: (x - 15) * k, right: (x + 15) * k, top: (y - 27) * k, bottom: (y + 5) * k }; };
   let from = null; // où le joueur était quand on lui a demandé de marcher
   const STEPS = [
     { at: 'home', title: () => (S().story || S().best ? 'Content de te revoir !' : 'Bienvenue dans World Defense !'), text: 'Je te montre le jeu en deux minutes. Tu peux passer quand tu veux.', prize: true, yes: 'C\'est parti' },
