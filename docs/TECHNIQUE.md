@@ -146,7 +146,11 @@ Ajouter un World Event : une entrée dans `EVENTS` et `EXCLUSIVE` (`data.js`), s
 
 ## Version itch.io
 
-- `npm install` une fois, puis `npm run itch` : écrit `dist/world-defense-itch-X.Y.Z.zip`, à envoyer sur itch.io. Le ZIP contient le jeu en anglais et en français. Il suit la langue du navigateur, et un bouton dans les réglages du son permet d'en changer.
-- `outils/itch/en.json` : les textes anglais, rangés par texte français. Un texte ajouté ou modifié dans le jeu reste en français tant qu'il n'y est pas : la commande affiche la liste de ceux qui manquent.
-- `outils/itch/patches.en.txt` : le patchnote anglais, seulement la dernière version. À réécrire à chaque mise à jour envoyée sur itch.io.
+- `npm install` une fois, puis `npm run itch` : écrit `dist/world-defense-itch-X.Y.Z.zip`, à envoyer sur itch.io. Le jeu y est en anglais, français, allemand, espagnol, russe, chinois simplifié, japonais et coréen. Il suit la langue du navigateur (l'anglais si elle n'y est pas). Le joueur en change avec le bouton en haut de l'accueil ou dans les réglages du son.
+- Le code du jeu reste en français : la commande remplace les textes dans une copie, un dossier par langue. Le site GitHub Pages n'est pas touché.
+- `outils/itch/langues/xx.json` : les textes d'une langue, rangés par texte français. `{0}`, `{1}` sont les valeurs que le jeu met dans la phrase, leur ordre peut changer.
+- Ajouter les textes d'une mise à jour : lancer `npm run itch`. La commande affiche les textes qui manquent, prêts à coller, et ceux qui ne servent plus. Un texte absent d'une langue s'affiche en anglais, ou en français s'il manque aussi en anglais.
+- `outils/itch/patches.txt` : le patchnote en anglais, seulement la dernière version. Les autres langues le traduisent dans leur `xx.json`, rangé par texte anglais. À réécrire à chaque mise à jour envoyée sur itch.io.
+- Ajouter une langue : une ligne dans `outils/itch/langues.mjs` et un fichier dans `langues/`. Jersey 15 n'a que l'alphabet latin : les autres écritures ont leur police dans `outils/itch/polices/` (Fusion Pixel et Galmuri, licence OFL), avec tous leurs caractères.
+- Les retouches de mise en page propres aux langues sont à la fin de `build.mjs`.
 - Cette version n'a ni la console dev, ni la mise à jour en direct (`js/live.js`).
