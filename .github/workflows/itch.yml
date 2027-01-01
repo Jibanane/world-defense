@@ -3,7 +3,7 @@
 name: Envoyer sur itch.io
 on:
   push:
-    branches: [main, claude/project-thread-u88naf] # la deuxième : le premier envoi, avant la fusion
+    branches: [main]
     paths: ['js/**', 'fonts/**', 'images/**', 'style.css', 'package.json', 'outils/itch/**', '.github/workflows/itch.yml']
   workflow_dispatch:
 permissions:
