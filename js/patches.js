@@ -6,7 +6,7 @@
 //   Retouche trop petite : réécrire la phrase concernée, sans nouvelle ligne.
 // stars : les vedettes debout sur la crête. { hero, form }, { foe } ou { ico }, puis name et text.
 export const PATCHES = [
-  { version: '1.4.2', date: '26 décembre 2026', name: 'La flamme bleue', theme: { sky: ['#141a44', '#5fa8e0'], land: '#cfe3f5', shade: '#5a6fa8', color: '#8fdcff' },
+  { version: '1.4.3', date: '26 décembre 2026', name: 'La flamme bleue', theme: { sky: ['#141a44', '#5fa8e0'], land: '#cfe3f5', shade: '#5a6fa8', color: '#8fdcff' },
     stars: [
       { ico: 'b_givre', color: '#8fdcff', name: 'La flamme bleue', text: 'Quand la Reine tombe, la glace de ta lanterne éclate. Regarde bien la flamme.' },
     ],
@@ -22,6 +22,7 @@ export const PATCHES = [
     ], fixes: [
       { in: '1.3.0', text: 'Dans le menu et sur la montagne, ton personnage passe derrière les nuages qui sont devant lui.' },
     ], small: [
+      { version: '1.4.3', items: ['La bannière est un peu moins haute.'] },
       { version: '1.4.2', items: [
         'Sur l\'écran Jouer, les deux montagnes se voient en entier, à la même taille, et elles ne bougent plus quand la souris passe sur les boutons du haut.',
         'Passe la souris sur tes ressources, en haut à gauche, pour savoir à quoi elles servent.',
