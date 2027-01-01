@@ -8,5 +8,5 @@
 // la langue choisie dans les réglages du son, sinon celle du navigateur
 let lang = null; try { lang = localStorage.getItem('wd-lang'); } catch { /* stockage bloqué */ }
 if (lang !== 'fr' && lang !== 'en') lang = /^fr\b/i.test(navigator.language) ? 'fr' : 'en';
-document.documentElement.lang = lang; import(`./${lang}/main.js`);
+document.documentElement.lang = lang; import(`./${lang}/main.js`); import('./pc.js');
 </script></body></html>

@@ -8,7 +8,7 @@ const swap = (s, a, b, f) => { if (!s.includes(a)) throw new Error(`${f} a chang
 
 rmSync(at('dist/'), { recursive: true, force: true }); for (const d of ['en/', 'fr/']) mkdirSync(new URL(d, out), { recursive: true });
 for (const d of ['fonts', 'images']) cpSync(at(d), new URL(d, out), { recursive: true });
-rmSync(new URL('images/partage.png', out), { force: true }); cpSync(at('style.css'), new URL('style.css', out)); cpSync(new URL('index.html', import.meta.url), new URL('index.html', out));
+rmSync(new URL('images/partage.png', out), { force: true }); cpSync(at('style.css'), new URL('style.css', out)); cpSync(new URL('index.html', import.meta.url), new URL('index.html', out)); cpSync(new URL('pc.js', import.meta.url), new URL('pc.js', out));
 
 const used = new Set(), missing = new Set();
 for (const f of readdirSync(at('js/')).filter((f) => f.endsWith('.js'))) {
