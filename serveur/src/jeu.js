@@ -6,8 +6,9 @@ export const HEROES = {
    "Tison des Forges",
    "Tison Phénix"
   ],
-  "rar": "Commun",
-  "color": 9741240
+  "rar": "Common",
+  "color": 9741240,
+  "type": "braise"
  },
  "mousse": {
   "names": [
@@ -15,8 +16,9 @@ export const HEROES = {
    "Grand Mousse",
    "Ancien Mousse"
   ],
-  "rar": "Commun",
-  "color": 9741240
+  "rar": "Common",
+  "color": 9741240,
+  "type": "sylve"
  },
  "neve": {
   "names": [
@@ -24,8 +26,9 @@ export const HEROES = {
    "Névé la Traqueuse",
    "Névé des Cimes"
   ],
-  "rar": "Commun",
-  "color": 9741240
+  "rar": "Common",
+  "color": 9741240,
+  "type": "givre"
  },
  "ampere": {
   "names": [
@@ -34,7 +37,8 @@ export const HEROES = {
    "Ampère Survolté"
   ],
   "rar": "Rare",
-  "color": 6333946
+  "color": 6333946,
+  "type": "foudre"
  },
  "suie": {
   "names": [
@@ -43,7 +47,8 @@ export const HEROES = {
    "Suie le Grand Faiseur"
   ],
   "rar": "Rare",
-  "color": 6333946
+  "color": 6333946,
+  "type": "ombre"
  },
  "cornaline": {
   "names": [
@@ -51,8 +56,9 @@ export const HEROES = {
    "Cornaline Marteau-Rouge",
    "Cornaline Cœur-de-Volcan"
   ],
-  "rar": "Épique",
-  "color": 15235577
+  "rar": "Epic",
+  "color": 15235577,
+  "type": "braise"
  },
  "vesper": {
   "names": [
@@ -60,8 +66,9 @@ export const HEROES = {
    "Vesper Lunaire",
    "Vesper Impératrice"
   ],
-  "rar": "Épique",
-  "color": 15235577
+  "rar": "Epic",
+  "color": 15235577,
+  "type": "sylve"
  },
  "aurore": {
   "names": [
@@ -69,8 +76,9 @@ export const HEROES = {
    "Aurore Boréale",
    "Aurore du Premier Matin"
   ],
-  "rar": "Légendaire",
-  "color": 16761395
+  "rar": "Legendary",
+  "color": 16761395,
+  "type": "givre"
  },
  "bourrask": {
   "names": [
@@ -78,8 +86,9 @@ export const HEROES = {
    "Bourrask Roi-Nuage",
    "Bourrask Couronne-Tonnerre"
   ],
-  "rar": "Légendaire",
-  "color": 16761395
+  "rar": "Legendary",
+  "color": 16761395,
+  "type": "foudre"
  },
  "pecule": {
   "names": [
@@ -87,8 +96,9 @@ export const HEROES = {
    "Pécule Marchand",
    "Pécule Roi du Magot"
   ],
-  "rar": "Épique",
-  "color": 15235577
+  "rar": "Epic",
+  "color": 15235577,
+  "type": "sylve"
  },
  "coffrin": {
   "names": [
@@ -96,8 +106,9 @@ export const HEROES = {
    "Coffrin Gueule-d'Or",
    "Coffrin Trésor Royal"
   ],
-  "rar": "Légendaire",
-  "color": 16761395
+  "rar": "Legendary",
+  "color": 16761395,
+  "type": "ombre"
  },
  "celestine": {
   "names": [
@@ -105,8 +116,9 @@ export const HEROES = {
    "Célestine Porte-Aurore",
    "Célestine Archange"
   ],
-  "rar": "Mythique",
-  "color": 16731486
+  "rar": "Mythic",
+  "color": 16731486,
+  "type": "foudre"
  },
  "hivernelle": {
   "names": [
@@ -115,7 +127,8 @@ export const HEROES = {
    "Hivernelle Reine des Glaces"
   ],
   "rar": "World Unit",
-  "color": 6285055
+  "color": 6285055,
+  "type": "givre"
  },
  "azimut": {
   "names": [
@@ -123,8 +136,9 @@ export const HEROES = {
    "Azimut des Alpages",
    "Azimut Plein-Nord"
   ],
-  "rar": "Mythique",
-  "color": 16731486
+  "rar": "Mythic",
+  "color": 16731486,
+  "type": "braise"
  },
  "isarn": {
   "names": [
@@ -132,8 +146,9 @@ export const HEROES = {
    "Isarn le Déserteur",
    "Isarn Dernier-Rempart"
   ],
-  "rar": "Mythique",
-  "color": 16731486
+  "rar": "Mythic",
+  "color": 16731486,
+  "type": "givre"
  },
  "narwenn": {
   "names": [
@@ -141,8 +156,9 @@ export const HEROES = {
    "Narwenn du Lac Pris",
    "Narwenn Grand-Large"
   ],
-  "rar": "Mythique",
-  "color": 16731486
+  "rar": "Mythic",
+  "color": 16731486,
+  "type": "givre"
  },
  "minuit": {
   "names": [
@@ -150,8 +166,9 @@ export const HEROES = {
    "Minuit Coucou",
    "Minuit des Douze Coups"
   ],
-  "rar": "Mythique",
-  "color": 16731486
+  "rar": "Mythic",
+  "color": 16731486,
+  "type": "ombre"
  },
  "nox": {
   "names": [
@@ -159,22 +176,27 @@ export const HEROES = {
    "Nox Demi-Lune",
    "Nox Totalité"
   ],
-  "rar": "Exclusif",
-  "color": 4184512
+  "rar": "Exclusive",
+  "color": 4184512,
+  "type": "ombre"
  }
 };
 export const TITLES = {
- "debut": "Petite lanterne",
- "compagnie": "Bonne compagnie",
- "mollets": "Mollets solides",
- "cordee": "Tête de cordée",
- "toit": "Sur le toit du monde",
- "givre": "Cœur de givre",
- "orage": "Tempête apprivoisée",
- "ultime": "Forme ultime",
- "chance": "Touché par la chance",
- "couronne": "Tête couronnée",
- "rotation": "Disciple de la Rotation",
- "flamme": "Flamme bleue",
- "complet": "Collection complète"
+ "debut": "New Face",
+ "lanterne": "Little Lantern",
+ "compagnie": "Good Company",
+ "mollets": "Strong Legs",
+ "cordee": "Lead Climber",
+ "toit": "On Top of the World",
+ "givre": "Heart of Frost",
+ "orage": "Storm Tamer",
+ "ultime": "Ultimate Form",
+ "chance": "Touched by Luck",
+ "couronne": "Crowned Head",
+ "rotation": "Disciple of the Rotation",
+ "flamme": "Blue Flame",
+ "complet": "Full Collection"
 };
+export const BACKS = ["depart","sapins","blanc","glacier","tempete","braise","givre","sylve","foudre","ombre"];
+export const TOP = 50;
+export const ICONS = ["rush","star","team","summon","check","crown","lock","scroll","upgrade","home","heart","mute","eye","partage","lantern","help","gold","braise","givre","sylve","foudre","ombre"];

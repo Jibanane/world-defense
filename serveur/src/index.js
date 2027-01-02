@@ -6,7 +6,7 @@
 // Depuis le salon de Discord (/verify), il n'y a pas de clé : le code est alors plus long, donc impossible à deviner.
 import { DurableObject } from 'cloudflare:workers';
 import { cleanHero, cleanProfile } from './profile.js';
-import { KINDS, NAMES, SIGNS, shared } from './salons.js';
+import { ICONS } from './jeu.js'; import { KINDS, NAMES, SIGNS, iconFile, shared } from './salons.js';
 
 const DAY = 86400000, SESSION = 180 * DAY, LOGIN = 10 * 60000, MAX_FRIENDS = 100, TRIES = 5, LONG = 12, GAME = 'https://jibanane.github.io/world-defense/';
 const SCHEMA = [
@@ -74,12 +74,12 @@ async function callback(req, url, env) {
   const state = url.searchParams.get('state') || '', code = url.searchParams.get('code'), mine = /(?:^|;\s*)wd=([0-9a-f]{64})/.exec(req.headers.get('cookie') || '')?.[1];
   const again = '<p>Ferme cet onglet et relance la connexion depuis le jeu.</p>'; if (!mine || mine !== state) return page('Connexion expirée', again, { status: 400 });
   const key = await sha(state), L = await env.DB.prepare('SELECT * FROM logins WHERE state = ? AND until > ? AND player IS NULL').bind(key, Date.now()).first(); if (!L) return page('Connexion expirée', again, { status: 400 });
-  if (!code) return page('Connexion annulée', '<p>Rien n\'a été relié. Tu peux fermer cet onglet.</p>');
+  const long = L.challenge.startsWith('discord:'); if (!code) return long ? page('Cancelled', '<p>Nothing was linked. You can close this tab.</p>') : page('Connexion annulée', '<p>Rien n\'a été relié. Tu peux fermer cet onglet.</p>');
   const u = await whoIs(env, code, `${url.origin}/callback`); if (!u?.id) return page('Discord n\'a pas répondu', again, { status: 502 });
   const name = String(u.global_name || u.username).slice(0, 32), avatar = /^[\w]{1,64}$/.test(u.avatar || '') ? u.avatar : null, now = Date.now();
   await env.DB.prepare('INSERT INTO players (id, pid, code, name, avatar, seen) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET name = excluded.name, avatar = excluded.avatar, seen = excluded.seen').bind(u.id, word(12), word(10), name, avatar, now).run();
-  const long = L.challenge.startsWith('discord:'), pass = word(long ? LONG : 6); await env.DB.prepare('UPDATE logins SET code = ?, player = ? WHERE state = ?').bind(long ? await sha(pass) : pass, u.id, key).run();
-  if (long) return page(`Bonjour ${esc(name)} !`, `<p>Pour relier le jeu, ouvre <strong>Profil</strong>, puis <strong>Amis</strong>, et entre ce code. Tu reçois le rôle « Vérifié » dès que le jeu l'accepte.</p><b class="l">${pass}</b><p><a href="${GAME}#code=${pass}">Ouvrir le jeu avec ce code</a></p><p>Il marche pendant dix minutes. Ne le donne à personne.</p>`, { headers: { 'set-cookie': 'wd=; Path=/callback; Max-Age=0' } });
+  const pass = word(long ? LONG : 6); await env.DB.prepare('UPDATE logins SET code = ?, player = ? WHERE state = ?').bind(long ? await sha(pass) : pass, u.id, key).run();
+  if (long) return page(`Hello ${esc(name)}!`, `<p>To link the game, open <strong>Profil</strong>, then <strong>Amis</strong>, and enter this code. You get your Discord role as soon as the game accepts it.</p><b class="l">${pass}</b><p><a href="${GAME}#code=${pass}">Open the game with this code</a></p><p>It works for ten minutes. Never share it with anyone.</p>`, { headers: { 'set-cookie': 'wd=; Path=/callback; Max-Age=0' } });
   // le jeu reçoit le code tout seul s'il est encore là ; sinon on le recopie
   return page(`Bonjour ${esc(name)} !`, `<p>Retourne dans le jeu. S'il te demande un code, recopie celui-ci :</p><b>${pass}</b><p>Ne le donne à personne.</p>`, { script: `try{window.opener&&window.opener.postMessage({wd:'code',code:${JSON.stringify(pass)}},${JSON.stringify(L.origin)})}catch(e){}`, headers: { 'set-cookie': 'wd=; Path=/callback; Max-Age=0' } });
 }
@@ -120,7 +120,7 @@ const say = (env, method, path, body) => fetch(`${api(env)}/channels/${path}`, {
 const PAUSE = 60000, PER_DAY = 8;
 async function share(p, b, env) {
   const kind = String(b.kind), q = (s, ...a) => env.DB.prepare(s).bind(...a), now = Date.now(); if (!rooms(env).includes(kind)) throw new Stop(404, 'ferme');
-  const prof = cleanProfile(b.profile || {}), m = shared(kind, p.id, prof, cleanHero(b.hero)); if (!m) throw new Stop(400, 'rien'); const what = kind === 'profil' ? `profil:${await sha(m.key)}` : m.key;
+  const prof = cleanProfile(b.profile || {}), m = shared(kind, p.id, prof, cleanHero(b.hero), await note(env, 'icons')); if (!m) throw new Stop(400, 'rien'); const what = kind === 'profil' ? `profil:${await sha(m.key)}` : m.key;
   if (await q('SELECT 1 FROM shares WHERE player = ? AND what = ?', p.id, what).first()) throw new Stop(409, 'deja');
   const last = await q('SELECT MAX(at) AS at, COUNT(*) AS n FROM shares WHERE player = ? AND at > ?', p.id, now - DAY).first(); if (last.n >= PER_DAY || last.at > now - PAUSE) throw new Stop(429, last.n >= PER_DAY ? 'assez' : 'attends');
   await q('INSERT INTO shares (player, what, at) VALUES (?, ?, ?)', p.id, what, now).run(); // noté avant l'envoi : deux appuis ne font qu'un message
@@ -148,14 +148,23 @@ async function search(env) {
 }
 let busy = 0;
 async function greet(all, base) {
-  if (!all.BOT_TOKEN || Date.now() < busy) return; busy = Date.now() + 60000; // au plus une vérification par minute
-  try { await search(all); } catch (e) { console.error('recherche', e.message); } const env = await placed(all);
+  if (!all.BOT_TOKEN || Date.now() < busy) return; busy = Date.now() + +(all.GREET_PAUSE ?? 60000); // au plus une vérification par minute
+  try { await search(all); } catch (e) { console.error('recherche', e.message); } const env = await placed(all); let icons = {}; try { icons = await paintIcons(env); } catch (e) { console.error('icônes', e.message); }
   for (const [k, sign] of Object.entries(SIGNS)) try {
-    const room = env[sign.room]; if (!room || (sign.needs && !env[sign.needs])) continue; const want = `${room}.${sign.v}.${base}`, old = await note(env, k); if (old?.want === want) continue;
+    const room = env[sign.room]; if (!room || (sign.needs && !env[sign.needs])) continue; const want = `${room}.${sign.v}.${base}.${Object.values(icons).join()}`, old = await note(env, k); if (old?.want === want) continue;
     if (sign.needs && !(await listen(env, base))) continue;
-    let r = old?.room === room ? await say(env, 'PATCH', `${room}/messages/${old.id}`, sign.body(base)) : null; if (!r || r.status === 404) r = await say(env, 'POST', `${room}/messages`, sign.body(base));
+    const body = sign.body(base, icons, env), same = old?.room === room; let r = same ? await say(env, 'PATCH', `${room}/messages/${old.id}`, { content: null, embeds: [], ...body }) : null, fresh = !r?.ok; // un message que Discord ne veut pas modifier est remplacé
+    if (fresh) { if (r) console.error(k, r.status, await r.text()); r = await say(env, 'POST', `${room}/messages`, body); if (r.ok && same) await say(env, 'DELETE', `${room}/messages/${old.id}`); }
     if (!r.ok) { console.error(k, r.status, await r.text()); continue; } await write(env, k, { want, room, id: (await r.json()).id });
   } catch (e) { console.error(k, e.message); }
+}
+// les petites icônes du jeu, rangées dans l'application Discord : seules celles qui manquent sont envoyées
+async function paintIcons(env) {
+  const old = (await note(env, 'icons')) || {}; if (ICONS.every((n) => old[n])) return old;
+  const go = (path, method, body) => fetch(`${api(env)}/applications/${env.CLIENT_ID}/emojis${path}`, { method, headers: { ...UA, authorization: `Bot ${env.BOT_TOKEN}`, 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
+  const a = await go('', 'GET'); if (!a.ok) throw new Error(a.status); const out = Object.fromEntries((await a.json()).items.filter((e) => e.name.startsWith('wd_')).map((e) => [e.name.slice(3), e.id]));
+  let left = 12; for (const n of ICONS) if (!out[n] && left-- > 0) { /* le reste au passage suivant : Cloudflare limite le nombre d'appels */ const f = await fetch(env.ICONS_FROM ? `${env.ICONS_FROM}/ico-${n}.png` : iconFile(n)); if (!f.ok) continue; const r = await go('', 'POST', { name: `wd_${n}`, image: `data:image/png;base64,${btoa(String.fromCharCode(...new Uint8Array(await f.arrayBuffer())))}` }); if (r.ok) out[n] = (await r.json()).id; else console.error('icône', n, r.status); }
+  await write(env, 'icons', out); return out;
 }
 // dit à Discord où envoyer les appuis sur un bouton. Discord vérifie l'adresse pendant l'appel : la clé doit être notée avant
 async function listen(env, base) {
@@ -169,8 +178,8 @@ async function press(req, env) {
   if (key && /^[0-9a-f]{128}$/i.test(sig)) ok = await crypto.subtle.verify('Ed25519', await crypto.subtle.importKey('raw', bytes(key), 'Ed25519', false, ['verify']), bytes(sig), new TextEncoder().encode(at + t));
   if (!ok) throw new Stop(401, 'signature'); const j = JSON.parse(t); if (j.type === 1) return { type: 1 };
   const tell = (content) => ({ type: 4, data: { content, flags: 64, allowed_mentions: { parse: [] } } }); // visible par la personne seule
-  if (j.type !== 3 || j.data?.custom_id !== 'regles' || j.guild_id !== env.GUILD_ID) return tell('Ce bouton ne marche plus.');
-  return tell((await role(env, j.member.user.id, 'PUT', env.ROLE_MEMBRE)) === 'ok' ? 'Merci ! Tous les salons sont ouverts.' : 'Ton rôle n\'a pas pu être donné. Préviens un modérateur.');
+  if (j.type !== 3 || j.data?.custom_id !== 'regles' || j.guild_id !== env.GUILD_ID) return tell('This button no longer works.');
+  return tell((await role(env, j.member.user.id, 'PUT', env.ROLE_MEMBRE)) === 'ok' ? 'Welcome aboard! All channels are now open.' : 'We couldn\'t give you your role. Please tell a moderator.');
 }
 async function forget(p, env) {
   await role(env, p.id, 'DELETE'); const q = (s, ...a) => env.DB.prepare(s).bind(...a);
