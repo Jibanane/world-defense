@@ -178,7 +178,7 @@ async function announce(env, icons) {
     if (!r.ok && !(old && r.status === 404)) { console.error(p.key, r.status, await r.text()); continue; } await write(env, p.key, old ? { ...old, sum } : { room, id: (await r.json()).id, sum, ping: env[p.ping] }); // supprimé à la main : il n'est pas reposté
   } catch (e) { console.error(p.key, e.message); }
 }
-// les arrivées : chaque minute, le bot lit la liste des membres (il faut « Server Members Intent » dans le portail Discord). Il ne salue que ceux arrivés après sa première lecture, une seule fois, et jamais un bot
+// les arrivées : chaque minute, le bot lit la liste des membres (il faut « Server Members Intent » dans le portail Discord). Il ne salue que ceux arrivés après sa première lecture, une seule fois, et jamais un bot. Seule exception : le tout premier membre, Théo, qui l'a demandé
 let salute = null, rest = 0;
 const welcome = (env) => (salute ??= welcomeOnce(env).catch((e) => console.error('accueil', e.message)).finally(() => { salute = null; }));
 async function welcomeOnce(env) {
@@ -190,7 +190,7 @@ async function welcomeOnce(env) {
   const old = await note(env, 'arrivees'), since = old?.since ?? Date.now(); if (!old?.since || old.why) await write(env, 'arrivees', { since }); const people = all.filter((m) => !m.user.bot).map((m) => ({ ...m, at: Date.parse(m.joined_at) })).sort((a, b) => a.at - b.at), icons = await note(env, 'icons'); let left = 5;
   try { await count(env, people); } catch (e) { console.error('compteurs', e.message); } if (!room) return;
   for (const [i, m] of people.entries()) {
-    if (m.at <= Math.max(since, Date.now() - 30 * 60000)) continue; const k = `salut:${await sha(m.user.id)}`; if (await note(env, k)) continue; if (left-- < 1) return; // cinq par minute au plus. Après une demi-heure, c'est trop tard
+    if (i && m.at <= Math.max(since, Date.now() - 30 * 60000)) continue; const k = `salut:${await sha(m.user.id)}`; if (await note(env, k)) continue; if (left-- < 1) return; // cinq par minute au plus. Après une demi-heure, c'est trop tard
     await write(env, k, 1); const r = await say(env, 'POST', `${room}/messages`, hello(m.user, i + 1, icons, env)).catch((e) => ({ ok: false, status: e.message, text: () => '' })); // noté avant l'envoi : jamais deux fois
     if (!r.ok) { console.error('accueil', r.status, await r.text()); await env.DB.prepare('DELETE FROM notes WHERE k = ?').bind(k).run(); }
   }
