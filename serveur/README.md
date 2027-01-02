@@ -8,7 +8,7 @@ L'identifiant Discord, le pseudo, l'avatar, le profil du jeu, la liste d'amis et
 ## Mise en ligne
 1. Remplir `CLIENT_ID`, `GUILD_ID` et `ROLE_ID` dans `wrangler.jsonc`. Ils ne sont pas secrets.
 2. Dans Cloudflare, créer un Worker depuis ce dépôt, avec `serveur` comme dossier racine et `npx wrangler deploy` comme commande.
-3. Dans les réglages du Worker, ajouter deux secrets : `DISCORD_SECRET` et `BOT_TOKEN`. Ne jamais les écrire dans le dépôt.
+3. Dans les réglages du Worker, ajouter `DISCORD_SECRET` et `BOT_TOKEN`, avec le type **Secret** (pas « Texte »). Ne jamais les écrire dans le dépôt.
 4. Dans le portail Discord, rubrique OAuth2, ajouter l'adresse de retour : `https://<adresse du Worker>/callback`.
 5. Mettre l'adresse du Worker dans `SERVEUR`, en haut de `js/compte.js`.
 

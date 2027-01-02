@@ -2,6 +2,8 @@
   // Le petit serveur des comptes Discord. Rien de secret ici : DISCORD_SECRET et BOT_TOKEN se collent dans Cloudflare.
   "name": "world-defense",
   "main": "src/index.js",
+  // une mise en ligne n'efface pas ce qui est réglé dans Cloudflare
+  "keep_vars": true,
   "compatibility_date": "2026-12-01",
   // la base de données, créée par Cloudflare au premier envoi. Ne jamais renommer ni retirer Comptes : les comptes seraient perdus
   "durable_objects": { "bindings": [{ "name": "COMPTES", "class_name": "Comptes" }] },
