@@ -10,7 +10,17 @@
     "CLIENT_ID": "1588700207086964860",
     "GUILD_ID": "1588560741756313672",
     "ROLE_ID": "1588701488388243540",
+    // le rôle qui ouvre les salons, donné par le bouton des règles. Vide : le bot cherche « Adventurer »
+    "ROLE_MEMBRE": "",
+    // les salons où le bot écrit. Vide : il les cherche par leur nom (NAMES, dans src/salons.js)
+    "SALON_VERIFY": "",
+    "SALON_REGLES": "",
+    "SALON_RECORDS": "",
+    "SALON_PROFILS": "",
+    "SALON_HEROS": "",
     // les pages qui ont le droit de parler au serveur
     "ORIGINS": "https://jibanane.github.io https://html-classic.itch.zone https://html.itch.zone"
-  }
+  },
+  // l'essai que Cloudflare construit pour une branche : sa propre base vide et aucun secret, donc il ne touche ni aux comptes ni au serveur Discord
+  "previews": { "durable_objects": { "bindings": [{ "name": "COMPTES", "class_name": "Comptes" }] }, "vars": { "ORIGINS": "https://jibanane.github.io" } }
 }

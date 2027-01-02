@@ -1,14 +1,22 @@
 // Un faux Discord pour les tests : /authorize dit oui tout de suite, et `world` garde les membres et les rôles.
-import { createServer } from 'node:http';
+import { createServer } from 'node:http'; import { generateKeyPairSync, sign } from 'node:crypto';
 export function fakeDiscord(port) {
-  const world = { user: null, members: new Set(), roles: new Set(), deny: false, hits: [] };
+  const world = { user: null, members: new Set(), roles: new Set(), deny: false, hits: [], posts: [], shut: false, open: new Set(), hook: null };
+  const pair = generateKeyPairSync('ed25519'), verify_key = pair.publicKey.export({ format: 'der', type: 'spki' }).subarray(-32).toString('hex');
+  // un appui sur un bouton, signé comme le fait Discord
+  world.press = (body, bad) => { const t = JSON.stringify(body), at = '1700000000'; return fetch(world.hook, { method: 'POST', headers: { 'x-signature-timestamp': at, 'x-signature-ed25519': sign(null, Buffer.from(at + t + (bad ? 'x' : '')), pair.privateKey).toString('hex') }, body: t }); };
   const srv = createServer(async (q, r) => {
     let b = ''; for await (const c of q) b += c; const u = new URL(q.url, 'http://x'), send = (s, j) => { r.writeHead(s, { 'content-type': 'application/json' }); r.end(j ? JSON.stringify(j) : ''); }; world.hits.push([q.method, u.pathname, q.headers, b]);
     if (u.pathname === '/authorize') { const to = new URL(u.searchParams.get('redirect_uri')); to.searchParams.set('state', u.searchParams.get('state')); if (world.deny) to.searchParams.set('error', 'access_denied'); else to.searchParams.set('code', 'bon-code'); r.writeHead(302, { location: to.href }); return r.end(); }
     if (u.pathname === '/api/oauth2/token') return new URLSearchParams(b).get('code') === 'bon-code' && q.headers.authorization === `Basic ${btoa('client:secret')}` ? send(200, { access_token: 'jeton' }) : send(400, {});
     if (u.pathname === '/api/users/@me') return q.headers.authorization === 'Bearer jeton' ? send(200, world.user) : send(401, {});
-    const m = /^\/api\/guilds\/guilde\/members\/(\d+)\/roles\/verifie$/.exec(u.pathname);
-    if (m && q.headers.authorization === 'Bot bot') { if (!world.members.has(m[1])) return send(404, { code: 10007 }); world.roles[q.method === 'PUT' ? 'add' : 'delete'](m[1]); return send(204); }
+    const m = /^\/api\/guilds\/guilde\/members\/(\d+)\/roles\/(verifie|membre)$/.exec(u.pathname);
+    if (m && q.headers.authorization === 'Bot bot') { if (!world.members.has(m[1])) return send(404, { code: 10007 }); (m[2] === 'membre' ? world.open : world.roles)[q.method === 'PUT' ? 'add' : 'delete'](m[1]); return send(204); }
+    if (u.pathname === '/api/applications/@me') { if (q.method === 'PATCH') { world.hook = JSON.parse(b).interactions_endpoint_url; const a = await world.press({ type: 1 }), z = await world.press({ type: 1 }, true); if (!a.ok || (await a.json()).type !== 1 || z.status !== 401) { world.hook = null; return send(400, {}); } } return send(200, { verify_key, interactions_endpoint_url: world.hook }); }
+    if (u.pathname === '/api/guilds/guilde/roles') return send(200, [{ id: 'membre', name: '⚔️ Adventurer', permissions: '1024' }, { id: 'chef', name: 'Adventurer', permissions: '8' }, { id: 'robot', name: '🤖', permissions: '0', managed: true }]);
+    if (u.pathname === '/api/guilds/guilde/channels') return send(200, [['verify', '✅・verify'], ['regles', '📜-règles'], ['records', 'records'], ['profils', 'profils'], ['heros', '𝗵𝗲́𝗿𝗼𝘀'], ['vocal', 'records', 2]].map(([id, name, type = 0]) => ({ id, name, type })));
+    const c = /^\/api\/channels\/(\w+)\/messages(?:\/(\d+))?$/.exec(u.pathname);
+    if (c && q.headers.authorization === 'Bot bot') { if (world.shut) return send(403, { code: 50013 }); const id = c[2] || String(world.posts.length + 1); if (q.method === 'POST') world.posts.push({ id, room: c[1], ...JSON.parse(b) }); else world.posts.find((m) => m.id === id).edited = true; return send(200, { id }); }
     send(404, {});
   }).listen(port);
   return { world, close: () => srv.close() };
