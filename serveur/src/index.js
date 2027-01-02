@@ -204,7 +204,7 @@ async function answer(req, env) {
     if (req.method === 'GET' && url.pathname === '/verify') return await login(url, env, false);
     if (req.method === 'GET' && url.pathname === '/callback') return await callback(req, url, env);
     if (req.method === 'GET' && url.pathname === '/') {
-      await greet(env, url.origin); const now = await placed(env), why = (await note(env, 'why')) || {}, miss = []; for (const [k, { label }] of Object.entries(NAMES)) if (!now[k]) miss.push(`${label} : ${why[k] || 'pas encore cherché'}`);
+      await greet(env, url.origin); const now = await placed(env), why = (await note(env, 'why')) || {}, miss = ['DISCORD_SECRET', 'BOT_TOKEN'].filter((k) => !env[k]).map((k) => `${k} manque dans Cloudflare`); for (const [k, { label }] of Object.entries(NAMES)) if (!now[k]) miss.push(`${label} : ${why[k] || 'pas encore cherché'}`);
       for (const [k, sign] of Object.entries(SIGNS)) if (now[sign.room] && (await note(env, k))?.room !== now[sign.room]) miss.push(`${NAMES[sign.room].label} : message pas encore écrit`);
       return page('World Defense', `<p>Le serveur des comptes est en marche.</p>${miss.map((x) => `<p>${x}</p>`).join('')}`);
     }

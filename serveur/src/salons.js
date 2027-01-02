@@ -8,7 +8,7 @@ export const KINDS = { record: 'SALON_RECORDS', profil: 'SALON_PROFILS', heros: 
 export const NAMES = {
   ROLE_MEMBRE: { re: /adventurer|aventurier/, label: 'Rôle Adventurer' },
   SALON_VERIFY: { re: /verif/, label: 'Salon verify' }, SALON_REGLES: { re: /regle|rules/, label: 'Salon des règles' },
-  SALON_RECORDS: { re: /record/, label: 'Salon records' }, SALON_PROFILS: { re: /profil/, label: 'Salon profils' }, SALON_HEROS: { re: /hero|personnage/, label: 'Salon héros' },
+  SALON_RECORDS: { re: /worldrush|record/, label: 'Salon records' }, SALON_PROFILS: { re: /profil/, label: 'Salon profils' }, SALON_HEROS: { re: /hero|character|personnage/, label: 'Salon héros' },
 };
 
 // { key, body } : key dit ce qui est partagé, pour ne pas le publier deux fois. null : rien à partager
