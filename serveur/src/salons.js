@@ -4,7 +4,7 @@
 import { LINKS, PLAY } from './annonces.js'; import { BACKS, HEROES, TITLES, TOP } from './jeu.js';
 const SITE = 'https://jibanane.github.io/world-defense/';
 const GOLD = 0xffcf40, GREEN = 0x7ee06a, BLUE = 0x8fdcff, V2 = 1 << 15;
-const media = (f) => ({ url: `${SITE}partage/${f}` }), file = (h) => `${h.key}-${h.form}`, name = (h) => HEROES[h.key].names[h.form];
+const media = (f) => ({ url: f.startsWith('https:') ? f : `${SITE}partage/${f}` }), file = (h) => `${h.key}-${h.form}`, name = (h) => HEROES[h.key].names[h.form];
 const text = (content) => ({ type: 10, content }), line = (divider = true) => ({ type: 14, divider, spacing: 1 }), images = (...l) => ({ type: 12, items: l.map(([f, description]) => ({ media: media(f), description })) }), side = (f, description, ...t) => ({ type: 9, components: t.map(text), accessory: { type: 11, media: media(f), description } });
 const small = (...a) => { const s = side(...a); s.accessory.size = 4; return s; }; // une petite image à droite du texte
 const box = (color, ...components) => ({ flags: V2, components: [{ type: 17, accent_color: color, components }], allowed_mentions: { parse: [] } }), button = (b) => ({ type: 1, components: [{ type: 2, ...b }] });
@@ -18,6 +18,7 @@ export const NAMES = {
   SALON_VERIFY: { re: /verif/, label: 'Salon verify' }, SALON_REGLES: { re: /regle|rules/, label: 'Salon des règles' },
   SALON_RECORDS: { re: /worldrush|record/, label: 'Salon records' }, SALON_PROFILS: { re: /profil/, label: 'Salon profils' }, SALON_HEROS: { re: /hero|character|personnage/, label: 'Salon héros' },
   SALON_NEWS: { re: /news/, label: 'Salon game news' }, SALON_PATCH: { re: /patch/, label: 'Salon patch notes' }, SALON_TEASERS: { re: /sneak|teaser/, label: 'Salon sneak peeks' }, SALON_LIENS: { re: /^links?$/, label: 'Salon links' },
+  SALON_ACCUEIL: { re: /^(welcome|welcomes|bienvenue|accueil|arrivals?|arrivees?|newcomers?|hello)$/, label: 'Salon welcome' },
   SALON_ROLES: { re: /^(get|pick|choose|self|your|ping)?roles?$/, label: 'Salon role' },
   ROLE_NEWS: { re: /^games?news$/, label: 'Rôle games news' }, ROLE_TEASERS: { re: /^sneakpe[ae]ks?$/, label: 'Rôle sneak peaks' }, ROLE_DEV: { re: /^dev(eloper)?updates?$/, label: 'Rôle dev update' },
 };
@@ -75,5 +76,8 @@ export const posts = (releases, teasers) => [
   ]),
   ...teasers.map((t) => ({ key: `teaser:${t.id}`, room: 'SALON_TEASERS', ping: 'ROLE_TEASERS', body: () => box(t.color, images([`teaser-${t.id}.webp`, t.title]), text(`# ${t.title}\n${t.text}`)) })),
 ];
+// le petit mot pour une nouvelle personne. u : ce que Discord dit d'elle. Son pseudo vient de la mention, jamais écrit en clair
+const HELLO = ['The mountain just got a new climber.', 'Grab a lantern, the trail starts here.', 'The campfire is warm. Take a seat!', 'One more hero for the climb.'];
+export const hello = (u, count, icons, env) => ({ ...box(GOLD, side(u.avatar ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=256` : `https://cdn.discordapp.com/embed/avatars/${(BigInt(u.id) >> 22n) % 6n}.png`, 'Profile picture', `### ${ic(icons, 'lantern')}Welcome, <@${u.id}>!\n${HELLO[count % HELLO.length]}${env.SALON_REGLES ? `\nRead <#${env.SALON_REGLES}> to open all the channels.` : ''}\n-# Adventurer no. ${count}`)), allowed_mentions: { parse: [], users: [u.id] } });
 // ajoute la mention au-dessus du message. Seul un nouveau message prévient, pas une correction
 export const pinged = (body, id, ring) => (id ? { ...body, components: [text(`<@&${id}>`), ...body.components], allowed_mentions: ring ? { parse: [], roles: [id] } : { parse: [] } } : body);

@@ -8,8 +8,8 @@
   // la base de données, créée par Cloudflare au premier envoi. Ne jamais renommer ni retirer Comptes : les comptes seraient perdus
   "durable_objects": { "bindings": [{ "name": "COMPTES", "class_name": "Comptes" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Comptes"] }],
-  // le bot vérifie ses messages toutes les dix minutes : une nouvelle version s'annonce sans rien faire
-  "triggers": { "crons": ["*/10 * * * *"] },
+  // chaque minute, le bot salue les nouveaux. Toutes les dix minutes, il vérifie ses messages et annonce une nouvelle version
+  "triggers": { "crons": ["* * * * *"] },
   "vars": {
     "CLIENT_ID": "1588700207086964860",
     "GUILD_ID": "1588560741756313672",
@@ -27,6 +27,7 @@
     "SALON_TEASERS": "",
     "SALON_LIENS": "",
     "SALON_ROLES": "",
+    "SALON_ACCUEIL": "",
     // les rôles à choisir, mentionnés par les annonces
     "ROLE_NEWS": "",
     "ROLE_TEASERS": "",
