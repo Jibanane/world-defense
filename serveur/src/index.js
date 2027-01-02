@@ -6,7 +6,7 @@
 // Depuis le salon de Discord (/verify), il n'y a pas de clé : le code est alors plus long, donc impossible à deviner.
 import { DurableObject } from 'cloudflare:workers';
 import { cleanHero, cleanProfile } from './profile.js';
-import { ICONS } from './jeu.js'; import { KINDS, NAMES, SIGNS, iconFile, posts, shared } from './salons.js'; import { RELEASES, TEASERS } from './annonces.js';
+import { ICONS } from './jeu.js'; import { KINDS, NAMES, PINGS, SIGNS, iconFile, pinged, posts, shared } from './salons.js'; import { RELEASES, TEASERS } from './annonces.js';
 
 const DAY = 86400000, SESSION = 180 * DAY, LOGIN = 10 * 60000, MAX_FRIENDS = 100, TRIES = 5, LONG = 12, GAME = 'https://jibanane.github.io/world-defense/';
 const SCHEMA = [
@@ -147,7 +147,7 @@ async function search(env) {
   const why = {}, out = {}, list = async (what) => { try { const a = await fetch(`${api(env)}/guilds/${env.GUILD_ID}/${what}`, { headers: { ...UA, authorization: `Bot ${env.BOT_TOKEN}` } }); if (a.ok) return await a.json(); why[what] = a.status; } catch (e) { console.error(what, e.message); why[what] = 'réseau'; } return null; };
   const [roles, channels] = await Promise.all([list('roles'), list('channels')]), old = (await note(env, 'places')) || {};
   for (const [k, { re }] of Object.entries(NAMES)) {
-    const isRole = k === 'ROLE_MEMBRE', from = isRole ? roles : channels; if (!from) { if (old[k]) out[k] = old[k]; why[k] = `Discord refuse la liste (${why[isRole ? 'roles' : 'channels']})`; continue; }
+    const isRole = k.startsWith('ROLE_'), from = isRole ? roles : channels; if (!from) { if (old[k]) out[k] = old[k]; why[k] = `Discord refuse la liste (${why[isRole ? 'roles' : 'channels']})`; continue; }
     const all = from.filter((x) => (isRole || x.type === 0 || x.type === 5) && re.test(plain(x.name))), good = isRole ? all.filter((x) => !x.managed && !(BigInt(x.permissions) & POWERS)) : all;
     if (good.length === 1) out[k] = good[0].id; else why[k] = good.length ? 'plusieurs possibles' : all.length ? 'ce rôle a des droits de modération' : isRole ? 'pas trouvé' : 'pas trouvé, ou caché au bot';
   }
@@ -159,7 +159,7 @@ async function greetOnce(all, base) {
   if (!all.BOT_TOKEN || Date.now() < busy) return; busy = Date.now() + +(all.GREET_PAUSE ?? 60000); // au plus une vérification par minute
   try { await search(all); } catch (e) { console.error('recherche', e.message); } const env = await placed(all); let icons = {}; try { icons = await paintIcons(env); } catch (e) { console.error('icônes', e.message); }
   for (const [k, sign] of Object.entries(SIGNS)) try {
-    const room = env[sign.room]; if (!room || (sign.needs && !env[sign.needs])) continue; const want = `${room}.${sign.v}.${base}.${Object.values(icons).join()}`, old = await note(env, k); if (old?.want === want) continue;
+    const room = env[sign.room]; if (!room || (sign.needs && ![sign.needs].flat().some((n) => env[n]))) continue; const want = `${room}.${sign.v}.${base}.${Object.values(icons).join()}${sign.key ? `.${sign.key(env)}` : ''}`, old = await note(env, k); if (old?.want === want) continue;
     if (sign.needs && !(await listen(env, base))) continue;
     const body = sign.body(base, icons, env), same = old?.room === room; let r = same ? await say(env, 'PATCH', `${room}/messages/${old.id}`, { content: null, embeds: [], ...body }) : null, fresh = !r?.ok; // un message que Discord ne veut pas modifier est remplacé
     if (fresh) { if (r) console.error(k, r.status, await r.text()); r = await say(env, 'POST', `${room}/messages`, body); if (r.ok && same) await say(env, 'DELETE', `${room}/messages/${old.id}`); }
@@ -174,8 +174,8 @@ async function announce(env, icons) {
   for (const p of posts(env.ANNONCES ? JSON.parse(env.ANNONCES) : RELEASES, TEASERS)) try {
     const room = env[p.room]; if (!room) continue; const body = p.body(icons, env), sum = await sha(JSON.stringify(body)), old = await note(env, p.key); if (old?.sum === sum) continue;
     if (!old && p.after) { live ??= (await (await fetch(`${env.ICONS_FROM || GAME.slice(0, -1)}/version.json?${Date.now()}`)).json()).version; if (newer(p.after, live)) continue; }
-    const r = old ? await say(env, 'PATCH', `${old.room}/messages/${old.id}`, body) : await say(env, 'POST', `${room}/messages`, { ...body, nonce: (await sha(p.key)).slice(0, 24), enforce_nonce: true });
-    if (!r.ok && !(old && r.status === 404)) { console.error(p.key, r.status, await r.text()); continue; } await write(env, p.key, old ? { ...old, sum } : { room, id: (await r.json()).id, sum }); // supprimé à la main : il n'est pas reposté
+    const r = old ? await say(env, 'PATCH', `${old.room}/messages/${old.id}`, pinged(body, old.ping)) : await say(env, 'POST', `${room}/messages`, { ...pinged(body, env[p.ping], true), nonce: (await sha(p.key)).slice(0, 24), enforce_nonce: true });
+    if (!r.ok && !(old && r.status === 404)) { console.error(p.key, r.status, await r.text()); continue; } await write(env, p.key, old ? { ...old, sum } : { room, id: (await r.json()).id, sum, ping: env[p.ping] }); // supprimé à la main : il n'est pas reposté
   } catch (e) { console.error(p.key, e.message); }
 }
 // les petites icônes du jeu, rangées dans l'application Discord : seules celles qui manquent sont envoyées
@@ -198,6 +198,9 @@ async function press(req, env) {
   if (key && /^[0-9a-f]{128}$/i.test(sig)) ok = await crypto.subtle.verify('Ed25519', await crypto.subtle.importKey('raw', bytes(key), 'Ed25519', false, ['verify']), bytes(sig), new TextEncoder().encode(at + t));
   if (!ok) throw new Stop(401, 'signature'); const j = JSON.parse(t); if (j.type === 1) return { type: 1 };
   const tell = (content) => ({ type: 4, data: { content, flags: 64, allowed_mentions: { parse: [] } } }); // visible par la personne seule
+  const ping = /^role:(\w+)$/.exec(j.data?.custom_id || '')?.[1]; if (j.type === 3 && Object.hasOwn(PINGS, ping) && j.guild_id === env.GUILD_ID && env[ping]) { // un appui donne le rôle, un autre le retire
+    const has = j.member.roles?.includes(env[ping]); return tell((await role(env, j.member.user.id, has ? 'DELETE' : 'PUT', env[ping])) === 'ok' ? (has ? `Done, <@&${env[ping]}> is removed. No more pings.` : `You now have <@&${env[ping]}>. We'll ping you when something drops!`) : 'We couldn\'t change your role. Please tell a moderator.');
+  }
   if (j.type !== 3 || j.data?.custom_id !== 'regles' || j.guild_id !== env.GUILD_ID) return tell('This button no longer works.');
   return tell((await role(env, j.member.user.id, 'PUT', env.ROLE_MEMBRE)) === 'ok' ? 'Welcome aboard! All channels are now open.' : 'We couldn\'t give you your role. Please tell a moderator.');
 }

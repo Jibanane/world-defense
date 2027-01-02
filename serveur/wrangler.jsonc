@@ -26,6 +26,11 @@
     "SALON_PATCH": "",
     "SALON_TEASERS": "",
     "SALON_LIENS": "",
+    "SALON_ROLES": "",
+    // les rôles à choisir, mentionnés par les annonces
+    "ROLE_NEWS": "",
+    "ROLE_TEASERS": "",
+    "ROLE_DEV": "",
     // l'adresse de ce serveur
     "BASE": "https://world-defense.jibanane59.workers.dev",
     // les pages qui ont le droit de parler au serveur
