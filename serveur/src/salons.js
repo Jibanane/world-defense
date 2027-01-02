@@ -20,7 +20,7 @@ export const NAMES = {
   SALON_NEWS: { re: /news/, label: 'Salon game news' }, SALON_PATCH: { re: /patch/, label: 'Salon patch notes' }, SALON_TEASERS: { re: /sneak|teaser/, label: 'Salon sneak peeks' }, SALON_LIENS: { re: /^links?$/, label: 'Salon links' },
   SALON_ACCUEIL: { re: /^(welcome|welcomes|bienvenue|accueil|arrivals?|arrivees?|newcomers?|hello)$/, label: 'Salon welcome' },
   SALON_ROLES: { re: /^(get|pick|choose|self|your|ping)?roles?$/, label: 'Salon role' },
-  ROLE_NEWS: { re: /^games?news$/, label: 'Rôle games news' }, ROLE_TEASERS: { re: /^sneakpe[ae]ks?$/, label: 'Rôle sneak peaks' }, ROLE_DEV: { re: /^dev(eloper)?updates?$/, label: 'Rôle dev update' },
+  ROLE_NEWS: { re: /^games?news$/, label: 'Rôle games news' }, ROLE_TEASERS: { re: /^sneakpe[ae]ks?$/, label: 'Rôle sneak peaks' }, ROLE_PATCH: { re: /^patchnotes?$/, label: 'Rôle patch notes' }, ROLE_DEV: { re: /^dev(eloper)?updates?$/, label: 'Rôle dev update' },
 };
 
 // { key, body } : key dit ce qui est partagé, pour ne pas le publier deux fois. null : rien à partager
@@ -57,7 +57,8 @@ const RULES = [
 export const PINGS = {
   ROLE_NEWS: ['star', 'Game news', 'Big updates, new heroes, and events.'],
   ROLE_TEASERS: ['eye', 'Sneak peeks', 'A first look at what is coming next.'],
-  ROLE_DEV: ['scroll', 'Dev updates', 'News and behind the scenes, straight from the developer.'],
+  ROLE_PATCH: ['scroll', 'Patch notes', 'The full list of changes in every version.'],
+  ROLE_DEV: ['upgrade', 'Dev updates', 'News and behind the scenes, straight from the developer.'],
 };
 // les messages à bouton. v : à augmenter quand le message change, le bot corrige alors celui qui est déjà dans le salon. env donne les rôles, écrits avec leur vrai nom
 export const SIGNS = {
@@ -65,13 +66,13 @@ export const SIGNS = {
   regles: { v: 4, room: 'SALON_REGLES', needs: 'ROLE_MEMBRE', body: (base, icons, env) => box(GREEN, images(['regles.webp', 'Welcome, adventurer']), text('# Welcome to World Defense!\nBefore you start the climb, please read our rules.'), line(), ...[RULES.slice(0, 5), RULES.slice(5)].map((l, p) => text(l.map(([i, t, d], n) => `### ${ic(icons, i)}${p * 5 + n + 1}. ${t}\n${d}`).join('\n'))), line(), text(`Breaking these rules can lead to a warning, a mute, or a ban.\n\n**Tap the button below to accept the rules, get <@&${env.ROLE_MEMBRE}>, and start your adventure!**`), button({ style: 3, label: 'I accept the rules', custom_id: 'regles', ...mark(icons, 'check') })) },
   liens: { v: `1 ${PLAY} ${LINKS.join()}`, room: 'SALON_LIENS', body: (base, icons) => { const open = LINKS.filter(([, u]) => u), soon = LINKS.filter(([, u]) => !u); return box(GOLD, images(['liens.webp', 'World Defense: play, watch, follow']), text(`# ${ic(icons, 'rush')}Play World Defense\nA pixel art tower defense on a living mountain. Collect heroes, place them wherever you want, and climb to the summit.\n-# Plays in your browser, on PC and phone. The game is in French for now.`), button({ style: 5, label: 'Play now', url: PLAY, ...mark(icons, 'rush') }), line(), text(`### ${ic(icons, 'star')}Follow the climb\n${[...open.map(([n, , t]) => `**${n}**: ${t}`), ...(soon.length ? [`**${soon.map(([n]) => n).join(' and ')}**: coming soon.`] : [])].join('\n')}`), { type: 1, components: [...open.map(([label, url]) => ({ type: 2, style: 5, label, url })), ...soon.map(([n]) => ({ type: 2, style: 2, label: `${n}: coming soon`, custom_id: `bientot-${n}`, disabled: true }))] }); } },
   // un bouton par rôle trouvé. key : ce qui fait réécrire le message quand il change
-  roles: { v: 2, room: 'SALON_ROLES', needs: Object.keys(PINGS), key: (env) => Object.keys(PINGS).map((k) => env[k]).join(), body: (base, icons, env) => { const l = Object.entries(PINGS).filter(([k]) => env[k]); return box(BLUE, images(['roles.webp', 'Choose your pings']), text('# Never miss a thing\nPick what you want to be pinged for.'), line(), ...l.map(([k, [i, , d]]) => text(`${ic(icons, i)}<@&${env[k]}>\n${d}`)), line(), text('-# Press a button to get the role. Press it again to remove it.'), { type: 1, components: l.map(([k, [i, label]]) => ({ type: 2, style: 2, label, custom_id: `role:${k}`, ...mark(icons, i) })) }); } },
+  roles: { v: 3, room: 'SALON_ROLES', needs: Object.keys(PINGS), key: (env) => Object.keys(PINGS).map((k) => env[k]).join(), body: (base, icons, env) => { const l = Object.entries(PINGS).filter(([k]) => env[k]); return box(BLUE, images(['roles.webp', 'Choose your pings']), text('# Never miss a thing\nPick what you want to be pinged for.'), line(), ...l.map(([k, [i, , d]]) => text(`${ic(icons, i)}<@&${env[k]}>\n${d}`)), line(), text('-# Press a button to get the role. Press it again to remove it.'), { type: 1, components: l.map(([k, [i, label]]) => ({ type: 2, style: 2, label, custom_id: `role:${k}`, ...mark(icons, i) })) }); } },
 };
-// les annonces : chacune part une seule fois. after : la version qui doit être en ligne avant. ping : le seul rôle mentionné. Les notes ne mentionnent personne
+// les annonces : chacune part une seule fois. after : la version qui doit être en ligne avant. ping : le seul rôle mentionné.
 const PARTS = { new: ['star', 'New'], better: ['upgrade', 'Improved'], fixed: ['check', 'Fixed'] };
 export const posts = (releases, teasers) => [
   ...[...releases].reverse().flatMap((r) => [
-    { key: `patch:${r.v}`, room: 'SALON_PATCH', after: r.v, body: (icons) => box(r.news?.color ?? GOLD, images(['notes.webp', 'Patch notes']), text(`# ${ic(icons, 'scroll')}Version ${r.v}${r.name ? `: ${r.name}` : ''}`), ...Object.entries(PARTS).filter(([k]) => r.patch[k]?.length).flatMap(([k, [i, t]]) => [line(), text(`### ${ic(icons, i)}${t}\n${r.patch[k].map((x) => `- ${x}`).join('\n')}`)]), play(icons)) },
+    { key: `patch:${r.v}`, room: 'SALON_PATCH', ping: 'ROLE_PATCH', after: r.v, body: (icons) => box(r.news?.color ?? GOLD, images(['notes.webp', 'Patch notes']), text(`# ${ic(icons, 'scroll')}Version ${r.v}${r.name ? `: ${r.name}` : ''}`), ...Object.entries(PARTS).filter(([k]) => r.patch[k]?.length).flatMap(([k, [i, t]]) => [line(), text(`### ${ic(icons, i)}${t}\n${r.patch[k].map((x) => `- ${x}`).join('\n')}`)]), play(icons)) },
     ...(r.news ? [{ key: `news:${r.v}`, room: 'SALON_NEWS', ping: 'ROLE_NEWS', after: r.v, body: (icons, env) => box(r.news.color, images([`maj-${r.v.replaceAll('.', '-')}.webp`, `${r.news.tag}: ${r.name}`]), text(`# ${r.name}\n${r.news.intro}`), line(), ...r.news.points.map(([i, t, d]) => text(`### ${ic(icons, i)}${t}\n${d}`)), line(), text(`The update is live now.${env?.SALON_PATCH ? ` All the details are in <#${env.SALON_PATCH}>.` : ''}`), play(icons)) }] : []),
   ]),
   ...teasers.map((t) => ({ key: `teaser:${t.id}`, room: 'SALON_TEASERS', ping: 'ROLE_TEASERS', body: () => box(t.color, images([`teaser-${t.id}.webp`, t.title]), text(`# ${t.title}\n${t.text}`)) })),

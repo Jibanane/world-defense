@@ -22,7 +22,7 @@ Le bot trouve les salons et le rôle « Adventurer » par leur nom (`NAMES`, dan
 - `SALON_LIENS` : le salon links, avec le jeu, YouTube et la place d'Instagram et TikTok.
 - `SALON_ACCUEIL` : un petit mot avec la photo de chaque nouvelle personne, en une minute environ. Il faut activer « Server Members Intent » dans le portail Discord, rubrique Bot. Le salon doit être visible avant d'accepter les règles.
 - Les compteurs : deux salons vocaux fermés, « Members » et « Verified », que le bot crée une fois en haut du serveur et renomme toutes les dix minutes au plus. Ils demandent la même option que l'accueil. Pour s'en passer, les supprimer.
-- `SALON_ROLES`, `ROLE_NEWS`, `ROLE_TEASERS` et `ROLE_DEV` : un bouton par rôle, pour le prendre ou le retirer. Le bot mentionne `ROLE_NEWS` à chaque annonce et `ROLE_TEASERS` à chaque teaser. Il n'écrit pas dans dev updates et ne mentionne jamais `ROLE_DEV` : c'est Théo qui le fait. Les notes de version ne mentionnent personne. Le rôle du bot doit être au-dessus.
+- `SALON_ROLES`, `ROLE_NEWS`, `ROLE_TEASERS`, `ROLE_PATCH` et `ROLE_DEV` : un bouton par rôle, pour le prendre ou le retirer. Le bot mentionne `ROLE_NEWS` à chaque annonce, `ROLE_TEASERS` à chaque teaser et `ROLE_PATCH` à chaque note de version. Il n'écrit pas dans dev updates et ne mentionne jamais `ROLE_DEV` : c'est Théo qui le fait. Le rôle du bot doit être au-dessus.
 
 ## Annoncer une version
 Tout est dans `src/annonces.js`, en anglais.

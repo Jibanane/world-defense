@@ -31,6 +31,7 @@
     // les rôles à choisir, mentionnés par les annonces
     "ROLE_NEWS": "",
     "ROLE_TEASERS": "",
+    "ROLE_PATCH": "",
     "ROLE_DEV": "",
     // l'adresse de ce serveur
     "BASE": "https://world-defense.jibanane59.workers.dev",
