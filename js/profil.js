@@ -38,7 +38,7 @@ const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
 export function createProfil({ St, open, toast, no, face, still, sfx }) {
   let tab = 'photo', sure = null, seen = 0; const S = () => St.S, P = () => (S().profil ||= {}), box = () => document.querySelector('#modal .pfbox');
-  // avant la 1.5.2, « Petite lanterne » et « Premiers sapins » étaient donnés au départ : qui les avait choisis les garde
+  // avant la 1.5.3, « Petite lanterne » et « Premiers sapins » étaient donnés au départ : qui les avait choisis les garde
   function old() { const p = P(); if (!p.v) { p.v = 2; p.had = []; if (p.title === 'debut') { p.title = 'lanterne'; p.had.push('lanterne'); } if (p.back === 'sapins') p.had.push('sapins'); } return p; }
   const own = (k) => S().heroes.filter((h) => h.key === k).sort((a, b) => b.form - a.form || b.lvl - a.lvl)[0];
   const keys = () => Object.keys(D.HEROES).filter((k) => S().dex[k]).sort((a, b) => D.RARITY[D.HEROES[a].rar].rate - D.RARITY[D.HEROES[b].rar].rate);

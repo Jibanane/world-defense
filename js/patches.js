@@ -6,7 +6,7 @@
 //   Retouche trop petite : réécrire la phrase concernée, sans nouvelle ligne.
 // stars : les vedettes debout sur la crête. { hero, form }, { foe } ou { ico }, puis name et text.
 export const PATCHES = [
-  { version: '1.5.2', date: '2 janvier 2027', name: 'Les profils', theme: { sky: ['#1b1650', '#7a6fe0'], land: '#dfe6fb', shade: '#5a5aa8', color: '#ffcf40' },
+  { version: '1.5.3', date: '2 janvier 2027', name: 'Les profils', theme: { sky: ['#1b1650', '#7a6fe0'], land: '#dfe6fb', shade: '#5a5aa8', color: '#ffcf40' },
     stars: [
       { ico: 'star', color: '#ffcf40', name: 'Ton profil', text: 'Ton héros en photo, ton équipe préférée, un titre et un fond. Le bouton est à l\'accueil.' },
     ],
@@ -16,10 +16,14 @@ export const PATCHES = [
       'Relie ton compte Discord, en bas de l\'onglet Amis, pour recevoir le rôle « Vérifié » sur le serveur.',
       'Ajoute tes amis avec un code ou un lien, et regarde leur profil.',
     ], better: [], fixes: [], small: [
-      { version: '1.5.2', items: [
+      { version: '1.5.3', items: [
         'La fenêtre du profil garde la même taille dans tous les onglets.',
         'Chaque titre et chaque fond dit comment il se débloque. Petite lanterne et Premiers sapins se gagnent maintenant en jouant.',
         'Les messages partagés sur Discord ont leurs propres images.',
+      ] },
+      { version: '1.5.2', items: [
+        'Dans l\'Équipe, la fiche d\'un héros défile à l\'intérieur de son cadre, avec un fondu en haut et en bas.',
+        'Changer de héros ne laisse plus voir ses passifs sous la fiche pendant un instant.',
       ] },
       { version: '1.5.1', items: [
         'Partage ton profil, ton record ou un héros sur le serveur Discord, une fois ton compte relié.',
