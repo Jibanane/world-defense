@@ -1,5 +1,10 @@
 // Un faux Discord pour les tests : /authorize dit oui tout de suite, et `world` garde les membres et les rôles.
 import { createServer } from 'node:http'; import { generateKeyPairSync, sign } from 'node:crypto';
+// lit un message et ses images jointes. null si une image citée n'est pas jointe, comme le refuse Discord
+function sent(b) {
+  const t = /name="payload_json"\r\n\r\n(.*)\r\n/.exec(b)?.[1]; if (!t) return null; const m = JSON.parse(t), got = [...b.matchAll(/name="files\[(\d+)\]"; filename="([^"]+)"\r\nContent-Type: image\/\w+\r\n\r\ndessin/gi)].map((x) => `${x[1]}:${x[2]}`), said = m.attachments.map((a) => `${a.id}:${a.filename}`), used = new Set([...t.matchAll(/attachment:\/\/([^"]+)/g)].map((x) => x[1]));
+  return got.sort().join() === said.sort().join() && used.size === got.length && m.attachments.every((a) => used.has(a.filename)) && !/partage\//.test(t) ? m : null;
+}
 export function fakeDiscord(port) {
   const world = { user: null, members: new Set(), roles: new Set(), deny: false, hits: [], posts: [], shut: false, icons: [{ id: '5', name: 'wd_rush' }], frozen: false, open: new Set(), hook: null, last: 0 };
   const pair = generateKeyPairSync('ed25519'), verify_key = pair.publicKey.export({ format: 'der', type: 'spki' }).subarray(-32).toString('hex');
@@ -15,10 +20,10 @@ export function fakeDiscord(port) {
     if (u.pathname === '/api/applications/@me') { if (q.method === 'PATCH') { world.hook = JSON.parse(b).interactions_endpoint_url; const a = await world.press({ type: 1 }), z = await world.press({ type: 1 }, true); if (!a.ok || (await a.json()).type !== 1 || z.status !== 401) { world.hook = null; return send(400, {}); } } return send(200, { verify_key, interactions_endpoint_url: world.hook }); }
     if (u.pathname === '/api/guilds/guilde/roles') return send(200, [{ id: 'membre', name: '⚔️ Adventurer', permissions: '1024' }, { id: 'chef', name: 'Adventurer', permissions: '8' }, { id: 'robot', name: '🤖', permissions: '0', managed: true }]);
     if (u.pathname === '/api/guilds/guilde/channels') return send(200, [['verify', '✅・verify'], ['regles', '📜┃rules'], ['records', '🏆｜ᴡᴏʀʟᴅ-ʀᴜꜱʜ'], ['profils', 'profiles'], ['heros', '𝗵𝗲́𝗿𝗼𝘀'], ['vocal', 'records', 2]].map(([id, name, type = 0]) => ({ id, name, type })));
-    if (/^\/ico-\w+\.png$/.test(u.pathname)) { r.writeHead(200); return r.end('dessin'); }
+    if (/^\/[\w-]+\.(png|webp)$/.test(u.pathname)) { r.writeHead(200); return r.end('dessin'); }
     if (u.pathname === '/api/applications/client/emojis') { if (q.method === 'GET') return send(200, { items: world.icons }); const e = JSON.parse(b); if (world.icons.some((x) => x.name === e.name) || !e.image.startsWith('data:image/png;base64,')) return send(400, {}); const x = { id: String(900 + world.icons.length), name: e.name }; world.icons.push(x); return send(201, x); }
     const c = /^\/api\/channels\/(\w+)\/messages(?:\/(\d+))?$/.exec(u.pathname);
-    if (c && q.headers.authorization === 'Bot bot') { if (world.shut) return send(403, { code: 50013 }); if (q.method === 'DELETE') { world.posts = world.posts.filter((m) => m.id !== c[2]); return send(204); } if (q.method === 'PATCH' && world.frozen) return send(400, {}); const id = c[2] || String(++world.last); if (q.method === 'POST') world.posts.push({ id, room: c[1], ...JSON.parse(b) }); else world.posts.find((m) => m.id === id).edited = true; return send(200, { id }); }
+    if (c && q.headers.authorization === 'Bot bot') { if (world.shut) return send(403, { code: 50013 }); if (q.method === 'DELETE') { world.posts = world.posts.filter((m) => m.id !== c[2]); return send(204); } if (q.method === 'PATCH' && world.frozen) return send(400, {}); b = sent(b); if (!b) return send(400, {}); const id = c[2] || String(++world.last); if (q.method === 'POST') world.posts.push({ id, room: c[1], ...b }); else Object.assign(world.posts.find((m) => m.id === id), b, { edited: true }); return send(200, { id }); }
     send(404, {});
   }).listen(port);
   return { world, close: () => srv.close() };

@@ -116,7 +116,14 @@ async function befriend(p, body, env) {
   const add = env.DB.prepare('INSERT OR IGNORE INTO friends (a, b) VALUES (?, ?)'); await env.DB.batch([add.bind(p.id, o.id), add.bind(o.id, p.id)]); return { friend: show(o) };
 }
 // ---------- les salons ----------
-const say = (env, method, path, body) => fetch(`${api(env)}/channels/${path}`, { method, headers: { ...UA, authorization: `Bot ${env.BOT_TOKEN}`, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+// Les images partent avec le message : quand il doit les chercher lui-même à leur adresse, Discord les laisse parfois vides. Une image introuvable arrête l'envoi
+async function say(env, method, path, body) {
+  const to = `${api(env)}/channels/${path}`, headers = { ...UA, authorization: `Bot ${env.BOT_TOKEN}` }; if (!body) return fetch(to, { method, headers });
+  const files = []; const t = JSON.stringify(body).replace(/"url":"(https:[^"]+\/partage\/([\w-]+\.(?:webp|png)))[^"]*"/g, (_, url, n) => { if (!files.some((f) => f.n === n)) files.push({ n, url }); return `"url":"attachment://${n}"`; });
+  const form = new FormData(); await Promise.all(files.map(async (f) => { const r = await fetch(env.ICONS_FROM ? `${env.ICONS_FROM}/${f.n}` : f.url); if (!r.ok) throw new Error(`image ${f.n} ${r.status}`); f.b = await r.arrayBuffer(); }));
+  form.set('payload_json', JSON.stringify({ ...JSON.parse(t), attachments: files.map((f, id) => ({ id, filename: f.n })) })); files.forEach((f, id) => form.set(`files[${id}]`, new Blob([f.b], { type: f.n.endsWith('png') ? 'image/png' : 'image/webp' }), f.n));
+  return fetch(to, { method, headers, body: form });
+}
 const PAUSE = 60000, PER_DAY = 8;
 async function share(p, b, env) {
   const kind = String(b.kind), q = (s, ...a) => env.DB.prepare(s).bind(...a), now = Date.now(); if (!rooms(env).includes(kind)) throw new Stop(404, 'ferme');
@@ -155,7 +162,7 @@ async function greet(all, base) {
     if (sign.needs && !(await listen(env, base))) continue;
     const body = sign.body(base, icons, env), same = old?.room === room; let r = same ? await say(env, 'PATCH', `${room}/messages/${old.id}`, { content: null, embeds: [], ...body }) : null, fresh = !r?.ok; // un message que Discord ne veut pas modifier est remplacé
     if (fresh) { if (r) console.error(k, r.status, await r.text()); r = await say(env, 'POST', `${room}/messages`, body); if (r.ok && same) await say(env, 'DELETE', `${room}/messages/${old.id}`); }
-    if (!r.ok) { console.error(k, r.status, await r.text()); continue; } await write(env, k, { want, room, id: (await r.json()).id });
+    if (!r.ok) { console.error(k, r.status, await r.text()); continue; } const t = await r.text(); await write(env, k, { want, room, id: JSON.parse(t).id, pics: new Set(t.match(/https:\/\/cdn\.discordapp\.com\/attachments\/[^"?]+/g)).size });
   } catch (e) { console.error(k, e.message); }
 }
 // les petites icônes du jeu, rangées dans l'application Discord : seules celles qui manquent sont envoyées
@@ -214,7 +221,7 @@ async function answer(req, env) {
     if (req.method === 'GET' && url.pathname === '/callback') return await callback(req, url, env);
     if (req.method === 'GET' && url.pathname === '/') {
       await greet(env, url.origin); const now = await placed(env), why = (await note(env, 'why')) || {}, miss = ['DISCORD_SECRET', 'BOT_TOKEN'].filter((k) => !env[k]).map((k) => `${k} manque dans Cloudflare`); for (const [k, { label }] of Object.entries(NAMES)) if (!now[k]) miss.push(`${label} : ${why[k] || 'pas encore cherché'}`);
-      for (const [k, sign] of Object.entries(SIGNS)) if (now[sign.room] && (await note(env, k))?.room !== now[sign.room]) miss.push(`${NAMES[sign.room].label} : message pas encore écrit`);
+      for (const [k, sign] of Object.entries(SIGNS)) { const m = await note(env, k); if (now[sign.room]) miss.push(`${NAMES[sign.room].label} : ${m?.want?.startsWith(`${now[sign.room]}.${sign.v}.`) ? `message à jour, images reçues par Discord : ${m.pics ?? 0}` : 'message pas encore à jour'}`); }
       return page('World Defense', `<p>Le serveur des comptes est en marche.</p>${miss.map((x) => `<p>${x}</p>`).join('')}`);
     }
     if (req.method === 'POST' && url.pathname === '/interactions') return json(await press(req, await placed(env)));
