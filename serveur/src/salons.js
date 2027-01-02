@@ -6,9 +6,9 @@ export const KINDS = { record: 'SALON_RECORDS', profil: 'SALON_PROFILS', heros: 
 
 // comment reconnaître un salon ou le rôle quand son identifiant n'est pas dans wrangler.jsonc : le nom sans accent, emoji ni tiret
 export const NAMES = {
-  ROLE_MEMBRE: { re: /^(adventurers?|aventuriers?)$/, label: 'Rôle Adventurer' },
-  SALON_VERIFY: { re: /^verif/, label: 'Salon verify' }, SALON_REGLES: { re: /^(regle|rules)/, label: 'Salon des règles' },
-  SALON_RECORDS: { re: /^records?$/, label: 'Salon records' }, SALON_PROFILS: { re: /^profils?$/, label: 'Salon profils' }, SALON_HEROS: { re: /^(heros?|personnages?)$/, label: 'Salon héros' },
+  ROLE_MEMBRE: { re: /adventurer|aventurier/, label: 'Rôle Adventurer' },
+  SALON_VERIFY: { re: /verif/, label: 'Salon verify' }, SALON_REGLES: { re: /regle|rules/, label: 'Salon des règles' },
+  SALON_RECORDS: { re: /record/, label: 'Salon records' }, SALON_PROFILS: { re: /profil/, label: 'Salon profils' }, SALON_HEROS: { re: /hero|personnage/, label: 'Salon héros' },
 };
 
 // { key, body } : key dit ce qui est partagé, pour ne pas le publier deux fois. null : rien à partager

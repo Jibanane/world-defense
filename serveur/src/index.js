@@ -133,15 +133,18 @@ async function share(p, b, env) {
 const note = async (env, k) => JSON.parse((await env.DB.prepare('SELECT v FROM notes WHERE k = ?').bind(k).first())?.v ?? 'null'), write = (env, k, v) => env.DB.prepare('INSERT INTO notes (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v').bind(k, JSON.stringify(v)).run();
 // les salons et le rôle dont l'identifiant n'est pas rempli : cherchés par leur nom sur le serveur Discord, puis notés. Deux réponses possibles : on n'en choisit aucune
 const POWERS = 0x2n | 0x4n | 0x8n | 0x10n | 0x20n | 0x2000n | 0x10000000n | 0x20000000n; // un rôle qui modère ou qui administre n'est jamais donné par un bouton
-const plain = (n) => n.normalize('NFKD').toLowerCase().replace(/[^a-z]/g, '');
+const SMALL = 'ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘꞯʀꜱᴛᴜᴠᴡxʏᴢ'; // les petites capitales que beaucoup de serveurs mettent dans leurs noms
+const plain = (n) => [...n.normalize('NFKD').toLowerCase()].map((c) => (SMALL.includes(c) ? 'abcdefghijklmnopqrstuvwxyz'[SMALL.indexOf(c)] : c)).join('').replace(/[^a-z]/g, '');
 const placed = async (env) => ({ ...env, ...Object.fromEntries(Object.entries((await note(env, 'places')) || {}).filter(([k]) => !env[k])) });
 async function search(env) {
-  const list = async (what) => { const a = await fetch(`${api(env)}/guilds/${env.GUILD_ID}/${what}`, { headers: { ...UA, authorization: `Bot ${env.BOT_TOKEN}` } }); if (!a.ok) throw new Error(`${what} ${a.status}`); return a.json(); };
-  const [roles, channels] = await Promise.all([list('roles'), list('channels')]), out = {};
+  const why = {}, out = {}, list = async (what) => { try { const a = await fetch(`${api(env)}/guilds/${env.GUILD_ID}/${what}`, { headers: { ...UA, authorization: `Bot ${env.BOT_TOKEN}` } }); if (a.ok) return await a.json(); why[what] = a.status; } catch (e) { console.error(what, e.message); why[what] = 'réseau'; } return null; };
+  const [roles, channels] = await Promise.all([list('roles'), list('channels')]), old = (await note(env, 'places')) || {};
   for (const [k, { re }] of Object.entries(NAMES)) {
-    const all = (k === 'ROLE_MEMBRE' ? roles.filter((x) => !x.managed && !(BigInt(x.permissions) & POWERS)) : channels.filter((x) => x.type === 0 || x.type === 5)).filter((x) => re.test(plain(x.name))); if (all.length === 1) out[k] = all[0].id;
+    const isRole = k === 'ROLE_MEMBRE', from = isRole ? roles : channels; if (!from) { if (old[k]) out[k] = old[k]; why[k] = `Discord refuse la liste (${why[isRole ? 'roles' : 'channels']})`; continue; }
+    const all = from.filter((x) => (isRole || x.type === 0 || x.type === 5) && re.test(plain(x.name))), good = isRole ? all.filter((x) => !x.managed && !(BigInt(x.permissions) & POWERS)) : all;
+    if (good.length === 1) out[k] = good[0].id; else why[k] = good.length ? 'plusieurs possibles' : all.length ? 'ce rôle a des droits de modération' : isRole ? 'pas trouvé' : 'pas trouvé, ou caché au bot';
   }
-  await write(env, 'places', out);
+  await write(env, 'places', out); await write(env, 'why', why);
 }
 let busy = 0;
 async function greet(all, base) {
@@ -201,7 +204,7 @@ async function answer(req, env) {
     if (req.method === 'GET' && url.pathname === '/verify') return await login(url, env, false);
     if (req.method === 'GET' && url.pathname === '/callback') return await callback(req, url, env);
     if (req.method === 'GET' && url.pathname === '/') {
-      await greet(env, url.origin); const now = await placed(env), miss = []; for (const [k, { label }] of Object.entries(NAMES)) if (!now[k]) miss.push(`${label} : pas trouvé`);
+      await greet(env, url.origin); const now = await placed(env), why = (await note(env, 'why')) || {}, miss = []; for (const [k, { label }] of Object.entries(NAMES)) if (!now[k]) miss.push(`${label} : ${why[k] || 'pas encore cherché'}`);
       for (const [k, sign] of Object.entries(SIGNS)) if (now[sign.room] && (await note(env, k))?.room !== now[sign.room]) miss.push(`${NAMES[sign.room].label} : message pas encore écrit`);
       return page('World Defense', `<p>Le serveur des comptes est en marche.</p>${miss.map((x) => `<p>${x}</p>`).join('')}`);
     }
