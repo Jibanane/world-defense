@@ -6,7 +6,7 @@
 // Depuis le salon de Discord (/verify), il n'y a pas de clé : le code est alors plus long, donc impossible à deviner.
 import { DurableObject } from 'cloudflare:workers';
 import { cleanHero, cleanProfile } from './profile.js';
-import { KINDS, NAMES, SIGNS, shared } from './salons.js';
+import { ICONS } from './jeu.js'; import { KINDS, NAMES, SIGNS, iconFile, shared } from './salons.js';
 
 const DAY = 86400000, SESSION = 180 * DAY, LOGIN = 10 * 60000, MAX_FRIENDS = 100, TRIES = 5, LONG = 12, GAME = 'https://jibanane.github.io/world-defense/';
 const SCHEMA = [
@@ -120,7 +120,7 @@ const say = (env, method, path, body) => fetch(`${api(env)}/channels/${path}`, {
 const PAUSE = 60000, PER_DAY = 8;
 async function share(p, b, env) {
   const kind = String(b.kind), q = (s, ...a) => env.DB.prepare(s).bind(...a), now = Date.now(); if (!rooms(env).includes(kind)) throw new Stop(404, 'ferme');
-  const prof = cleanProfile(b.profile || {}), m = shared(kind, p.id, prof, cleanHero(b.hero)); if (!m) throw new Stop(400, 'rien'); const what = kind === 'profil' ? `profil:${await sha(m.key)}` : m.key;
+  const prof = cleanProfile(b.profile || {}), m = shared(kind, p.id, prof, cleanHero(b.hero), await note(env, 'icons')); if (!m) throw new Stop(400, 'rien'); const what = kind === 'profil' ? `profil:${await sha(m.key)}` : m.key;
   if (await q('SELECT 1 FROM shares WHERE player = ? AND what = ?', p.id, what).first()) throw new Stop(409, 'deja');
   const last = await q('SELECT MAX(at) AS at, COUNT(*) AS n FROM shares WHERE player = ? AND at > ?', p.id, now - DAY).first(); if (last.n >= PER_DAY || last.at > now - PAUSE) throw new Stop(429, last.n >= PER_DAY ? 'assez' : 'attends');
   await q('INSERT INTO shares (player, what, at) VALUES (?, ?, ?)', p.id, what, now).run(); // noté avant l'envoi : deux appuis ne font qu'un message
@@ -149,13 +149,22 @@ async function search(env) {
 let busy = 0;
 async function greet(all, base) {
   if (!all.BOT_TOKEN || Date.now() < busy) return; busy = Date.now() + 60000; // au plus une vérification par minute
-  try { await search(all); } catch (e) { console.error('recherche', e.message); } const env = await placed(all);
+  try { await search(all); } catch (e) { console.error('recherche', e.message); } const env = await placed(all); let icons = {}; try { icons = await paintIcons(env); } catch (e) { console.error('icônes', e.message); }
   for (const [k, sign] of Object.entries(SIGNS)) try {
-    const room = env[sign.room]; if (!room || (sign.needs && !env[sign.needs])) continue; const want = `${room}.${sign.v}.${base}`, old = await note(env, k); if (old?.want === want) continue;
+    const room = env[sign.room]; if (!room || (sign.needs && !env[sign.needs])) continue; const want = `${room}.${sign.v}.${base}.${Object.values(icons).join()}`, old = await note(env, k); if (old?.want === want) continue;
     if (sign.needs && !(await listen(env, base))) continue;
-    let r = old?.room === room ? await say(env, 'PATCH', `${room}/messages/${old.id}`, sign.body(base)) : null; if (!r || r.status === 404) r = await say(env, 'POST', `${room}/messages`, sign.body(base));
+    const body = sign.body(base, icons), same = old?.room === room; let r = same ? await say(env, 'PATCH', `${room}/messages/${old.id}`, { content: null, embeds: [], ...body }) : null, fresh = !r?.ok; // un message que Discord ne veut pas modifier est remplacé
+    if (fresh) { if (r) console.error(k, r.status, await r.text()); r = await say(env, 'POST', `${room}/messages`, body); if (r.ok && same) await say(env, 'DELETE', `${room}/messages/${old.id}`); }
     if (!r.ok) { console.error(k, r.status, await r.text()); continue; } await write(env, k, { want, room, id: (await r.json()).id });
   } catch (e) { console.error(k, e.message); }
+}
+// les petites icônes du jeu, rangées dans l'application Discord : seules celles qui manquent sont envoyées
+async function paintIcons(env) {
+  const old = (await note(env, 'icons')) || {}; if (ICONS.every((n) => old[n])) return old;
+  const go = (path, method, body) => fetch(`${api(env)}/applications/${env.CLIENT_ID}/emojis${path}`, { method, headers: { ...UA, authorization: `Bot ${env.BOT_TOKEN}`, 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
+  const a = await go('', 'GET'); if (!a.ok) throw new Error(a.status); const out = Object.fromEntries((await a.json()).items.filter((e) => e.name.startsWith('wd_')).map((e) => [e.name.slice(3), e.id]));
+  for (const n of ICONS) if (!out[n]) { const f = await fetch(env.ICONS_FROM ? `${env.ICONS_FROM}/ico-${n}.png` : iconFile(n)); if (!f.ok) continue; const r = await go('', 'POST', { name: `wd_${n}`, image: `data:image/png;base64,${btoa(String.fromCharCode(...new Uint8Array(await f.arrayBuffer())))}` }); if (r.ok) out[n] = (await r.json()).id; else console.error('icône', n, r.status); }
+  await write(env, 'icons', out); return out;
 }
 // dit à Discord où envoyer les appuis sur un bouton. Discord vérifie l'adresse pendant l'appel : la clé doit être notée avant
 async function listen(env, base) {

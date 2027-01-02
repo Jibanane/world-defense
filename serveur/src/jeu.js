@@ -7,7 +7,8 @@ export const HEROES = {
    "Tison Phénix"
   ],
   "rar": "Commun",
-  "color": 9741240
+  "color": 9741240,
+  "type": "braise"
  },
  "mousse": {
   "names": [
@@ -16,7 +17,8 @@ export const HEROES = {
    "Ancien Mousse"
   ],
   "rar": "Commun",
-  "color": 9741240
+  "color": 9741240,
+  "type": "sylve"
  },
  "neve": {
   "names": [
@@ -25,7 +27,8 @@ export const HEROES = {
    "Névé des Cimes"
   ],
   "rar": "Commun",
-  "color": 9741240
+  "color": 9741240,
+  "type": "givre"
  },
  "ampere": {
   "names": [
@@ -34,7 +37,8 @@ export const HEROES = {
    "Ampère Survolté"
   ],
   "rar": "Rare",
-  "color": 6333946
+  "color": 6333946,
+  "type": "foudre"
  },
  "suie": {
   "names": [
@@ -43,7 +47,8 @@ export const HEROES = {
    "Suie le Grand Faiseur"
   ],
   "rar": "Rare",
-  "color": 6333946
+  "color": 6333946,
+  "type": "ombre"
  },
  "cornaline": {
   "names": [
@@ -52,7 +57,8 @@ export const HEROES = {
    "Cornaline Cœur-de-Volcan"
   ],
   "rar": "Épique",
-  "color": 15235577
+  "color": 15235577,
+  "type": "braise"
  },
  "vesper": {
   "names": [
@@ -61,7 +67,8 @@ export const HEROES = {
    "Vesper Impératrice"
   ],
   "rar": "Épique",
-  "color": 15235577
+  "color": 15235577,
+  "type": "sylve"
  },
  "aurore": {
   "names": [
@@ -70,7 +77,8 @@ export const HEROES = {
    "Aurore du Premier Matin"
   ],
   "rar": "Légendaire",
-  "color": 16761395
+  "color": 16761395,
+  "type": "givre"
  },
  "bourrask": {
   "names": [
@@ -79,7 +87,8 @@ export const HEROES = {
    "Bourrask Couronne-Tonnerre"
   ],
   "rar": "Légendaire",
-  "color": 16761395
+  "color": 16761395,
+  "type": "foudre"
  },
  "pecule": {
   "names": [
@@ -88,7 +97,8 @@ export const HEROES = {
    "Pécule Roi du Magot"
   ],
   "rar": "Épique",
-  "color": 15235577
+  "color": 15235577,
+  "type": "sylve"
  },
  "coffrin": {
   "names": [
@@ -97,7 +107,8 @@ export const HEROES = {
    "Coffrin Trésor Royal"
   ],
   "rar": "Légendaire",
-  "color": 16761395
+  "color": 16761395,
+  "type": "ombre"
  },
  "celestine": {
   "names": [
@@ -106,7 +117,8 @@ export const HEROES = {
    "Célestine Archange"
   ],
   "rar": "Mythique",
-  "color": 16731486
+  "color": 16731486,
+  "type": "foudre"
  },
  "hivernelle": {
   "names": [
@@ -115,7 +127,8 @@ export const HEROES = {
    "Hivernelle Reine des Glaces"
   ],
   "rar": "World Unit",
-  "color": 6285055
+  "color": 6285055,
+  "type": "givre"
  },
  "azimut": {
   "names": [
@@ -124,7 +137,8 @@ export const HEROES = {
    "Azimut Plein-Nord"
   ],
   "rar": "Mythique",
-  "color": 16731486
+  "color": 16731486,
+  "type": "braise"
  },
  "isarn": {
   "names": [
@@ -133,7 +147,8 @@ export const HEROES = {
    "Isarn Dernier-Rempart"
   ],
   "rar": "Mythique",
-  "color": 16731486
+  "color": 16731486,
+  "type": "givre"
  },
  "narwenn": {
   "names": [
@@ -142,7 +157,8 @@ export const HEROES = {
    "Narwenn Grand-Large"
   ],
   "rar": "Mythique",
-  "color": 16731486
+  "color": 16731486,
+  "type": "givre"
  },
  "minuit": {
   "names": [
@@ -151,7 +167,8 @@ export const HEROES = {
    "Minuit des Douze Coups"
   ],
   "rar": "Mythique",
-  "color": 16731486
+  "color": 16731486,
+  "type": "ombre"
  },
  "nox": {
   "names": [
@@ -160,11 +177,13 @@ export const HEROES = {
    "Nox Totalité"
   ],
   "rar": "Exclusif",
-  "color": 4184512
+  "color": 4184512,
+  "type": "ombre"
  }
 };
 export const TITLES = {
- "debut": "Petite lanterne",
+ "debut": "Nouvelle tête",
+ "lanterne": "Petite lanterne",
  "compagnie": "Bonne compagnie",
  "mollets": "Mollets solides",
  "cordee": "Tête de cordée",
@@ -178,3 +197,6 @@ export const TITLES = {
  "flamme": "Flamme bleue",
  "complet": "Collection complète"
 };
+export const BACKS = ["depart","sapins","blanc","glacier","tempete","braise","givre","sylve","foudre","ombre"];
+export const TOP = 50;
+export const ICONS = ["rush","star","team","summon","check","crown","lock","scroll","upgrade","home","braise","givre","sylve","foudre","ombre"];

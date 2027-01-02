@@ -9,7 +9,8 @@ const final = (S, type) => Object.entries(S.dex).some(([k, n]) => n >= 3 && D.HE
 const story = (St, w) => St.progOf(w).story, FULL = Object.keys(D.HEROES).filter((k) => !D.HEROES[k].soon && D.HEROES[k].rar !== 'exclusif');
 // [nom, comment l'avoir, la condition]
 export const TITLES = {
-  debut: ['Petite lanterne', '', () => true],
+  debut: ['Nouvelle tête', 'Le titre de départ', () => true],
+  lanterne: ['Petite lanterne', 'Atteins le niveau 5 du World Rush', (S) => S.best >= 5],
   compagnie: ['Bonne compagnie', 'Rencontre 10 personnages', (S) => met(S) >= 10],
   mollets: ['Mollets solides', 'Atteins le niveau 10 du World Rush', (S) => S.best >= 10],
   cordee: ['Tête de cordée', 'Atteins le niveau 25 du World Rush', (S) => S.best >= 25],
@@ -26,7 +27,8 @@ export const TITLES = {
 const land = (look, seed, hard = false) => (cv, t) => vignette(cv, t, { look, foes: [], boss: null, hard, open: true, seed }), sky = (type) => (cv, t, calm) => bannerScene(cv, t, type, calm);
 const typed = (k, n) => [n, `Amène un héros ${D.TYPES[k].name} à sa dernière forme`, (S) => final(S, k), sky(k)];
 export const BACKS = {
-  sapins: ['Premiers sapins', '', () => true, land(0, 3)],
+  depart: ['Premier matin', 'Le fond de départ', () => true, land(1, 6)],
+  sapins: ['Premiers sapins', 'Finis une partie de l\'histoire', (S, St) => story(St, 0) >= 1, land(0, 3)],
   blanc: ['Grand blanc', 'Atteins le niveau 10 du World Rush', (S) => S.best >= 10, land(5, 8)],
   glacier: ['Glacier', 'Finis l\'histoire du Col d\'Hivernale', (S, St) => story(St, 0) >= 10, land(9, 5)],
   tempete: ['Nuit de tempête', 'Finis les World Stages du Col', (S, St) => St.progOf(0).ws >= D.STAGES, land(7, 6, true)],
@@ -36,27 +38,29 @@ const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
 export function createProfil({ St, open, toast, no, face, still, sfx }) {
   let tab = 'photo', sure = null, seen = 0; const S = () => St.S, P = () => (S().profil ||= {}), box = () => document.querySelector('#modal .pfbox');
+  // avant la 1.5.2, « Petite lanterne » et « Premiers sapins » étaient donnés au départ : qui les avait choisis les garde
+  function old() { const p = P(); if (!p.v) { p.v = 2; p.had = []; if (p.title === 'debut') { p.title = 'lanterne'; p.had.push('lanterne'); } if (p.back === 'sapins') p.had.push('sapins'); } return p; }
   const own = (k) => S().heroes.filter((h) => h.key === k).sort((a, b) => b.form - a.form || b.lvl - a.lvl)[0];
   const keys = () => Object.keys(D.HEROES).filter((k) => S().dex[k]).sort((a, b) => D.RARITY[D.HEROES[a].rar].rate - D.RARITY[D.HEROES[b].rar].rate);
-  const got = (L, k) => !!L[k] && L[k][2](S(), St), who = (k, form) => ({ key: k, form: Math.min(form ?? 2, (S().dex[k] || 1) - 1), lvl: own(k)?.lvl || 1 });
+  const got = (L, k) => !!L[k] && (L[k][2](S(), St) || !!old().had?.includes(k)), who = (k, form) => ({ key: k, form: Math.min(form ?? 2, (S().dex[k] || 1) - 1), lvl: own(k)?.lvl || 1 });
   // le profil tel que les autres le voient. Rien de choisi : l'équipe du moment et son premier héros
   function profile() {
-    const p = P(), team = (p.team?.length ? p.team.filter((k) => S().dex[k]) : St.team().map((h) => h.key)).slice(0, 5).map((k) => who(k)), f = p.hero && S().dex[p.hero[0]] ? who(...p.hero) : team[0] || who(S().heroes[0].key);
-    return { hero: f, team, title: got(TITLES, p.title) ? p.title : 'debut', back: got(BACKS, p.back) ? p.back : 'sapins', best: S().best || 0, heroes: met(S()) };
+    const p = old(), team = (p.team?.length ? p.team.filter((k) => S().dex[k]) : St.team().map((h) => h.key)).slice(0, 5).map((k) => who(k)), f = p.hero && S().dex[p.hero[0]] ? who(...p.hero) : team[0] || who(S().heroes[0].key);
+    return { hero: f, team, title: got(TITLES, p.title) ? p.title : 'debut', back: got(BACKS, p.back) ? p.back : 'depart', best: S().best || 0, heroes: met(S()) };
   }
   const C = createCompte({ profile, skip: () => St.testing, change: (what) => { if (what === 'linked') sfx.reveal('legendaire'); else if (what === 'error') sfx.no(); if (box() && tab === 'amis') draw(); } }); St.onSave(C.soon);
 
   // un ami peut jouer à une autre version : ce qu'on ne connaît pas est remplacé ou passé
   function card(name, p, { live = false, more = '' } = {}) {
     const ok = (h) => h && D.HEROES[h.key], f = ok(p?.hero) ? p.hero : { key: 'tison', form: 0 }, R = D.RARITY[D.HEROES[f.key].rar];
-    return `<div class="pf ${live ? 'live' : ''}" style="--c:${R.color}"><canvas data-back="${BACKS[p?.back] ? p.back : 'sapins'}"></canvas><span class="pface">${face(f.key, f.form, 3)}</span><div class="pname"><b>${esc(name)}</b><em>${(TITLES[p?.title] || TITLES.debut)[0]}</em><small>World Rush : niveau ${p?.best || 0}<br>${p?.heroes || 0} personnage${p?.heroes > 1 ? 's' : ''}</small></div><div class="pteam">${(p?.team || []).filter(ok).map((h) => `<span title="${D.HEROES[h.key].names[h.form]}, niveau ${h.lvl}">${face(h.key, h.form, 1.5)}<i>${h.lvl}</i></span>`).join('')}</div>${more}</div>`;
+    return `<div class="pf ${live ? 'live' : ''}" style="--c:${R.color}"><canvas data-back="${BACKS[p?.back] ? p.back : 'depart'}"></canvas><span class="pface">${face(f.key, f.form, 3)}</span><div class="pname"><b>${esc(name)}</b><em>${(TITLES[p?.title] || TITLES.debut)[0]}</em><small>World Rush : niveau ${p?.best || 0}<br>${p?.heroes || 0} personnage${p?.heroes > 1 ? 's' : ''}</small></div><div class="pteam">${(p?.team || []).filter(ok).map((h) => `<span title="${D.HEROES[h.key].names[h.form]}, niveau ${h.lvl}">${face(h.key, h.form, 1.5)}<i>${h.lvl}</i></span>`).join('')}</div>${more}</div>`;
   }
   const cell = (k, form, on, act, extra = '') => `<button class="hc ${on ? 'on' : ''}" style="--c:${D.RARITY[D.HEROES[k].rar].color}" data-a="${act}" data-k="${k}" aria-pressed="${!!on}">${face(k, form, 2)}<span>${D.HEROES[k].names[0]}</span>${extra}</button>`;
   const PAGES = {
     photo: () => { const f = profile().hero; return `<p class="m">Choisis ton héros. Touche-le encore pour changer de forme.</p><div class="grid">${keys().map((k) => cell(k, k === f.key ? f.form : S().dex[k] - 1, k === f.key, 'pfhero')).join('')}</div>`; },
     equipe: () => { const t = profile().team.map((h) => h.key); return `<div class="row"><p class="m grow">Cinq héros au plus. Ça ne change pas ton équipe de combat.</p>${P().team?.length ? '<button data-a="pfauto">Mon équipe du moment</button>' : ''}</div><div class="grid">${keys().map((k) => cell(k, S().dex[k] - 1, t.includes(k), 'pfteam', t.includes(k) ? `<i class="pnum">${t.indexOf(k) + 1}</i>` : '')).join('')}</div>`; },
-    titre: () => { const now = profile().title; return `<div class="ptitles">${Object.entries(TITLES).map(([k, [n, how]]) => { const ok = got(TITLES, k); return `<button class="${k === now ? 'on' : ''}" data-a="pftitle" data-k="${k}" aria-pressed="${k === now}" ${ok ? '' : 'disabled'}><b>${n}</b><small>${ok ? (k === now ? 'Sur ton profil' : 'Débloqué') : how}</small></button>`; }).join('')}</div>`; },
-    fond: () => { const now = profile().back; return `<div class="pbacks">${Object.entries(BACKS).map(([k, [n, how]]) => { const ok = got(BACKS, k); return `<button class="${k === now ? 'on' : ''}" data-a="pfback" data-k="${k}" aria-pressed="${k === now}" ${ok ? '' : 'disabled'}><canvas data-back="${k}"></canvas><span><b>${n}</b><small>${ok ? (k === now ? 'Sur ton profil' : 'Débloqué') : how}</small></span></button>`; }).join('')}</div>`; },
+    titre: () => { const now = profile().title; return `<div class="ptitles">${Object.entries(TITLES).map(([k, [n, how]]) => { const ok = got(TITLES, k); return `<button class="${k === now ? 'on' : ''}" data-a="pftitle" data-k="${k}" aria-pressed="${k === now}" ${ok ? '' : 'disabled'}><b>${n}</b><small>${k === now ? 'Sur ton profil. ' : ok ? 'Débloqué. ' : ''}${how}</small></button>`; }).join('')}</div>`; },
+    fond: () => { const now = profile().back; return `<div class="pbacks">${Object.entries(BACKS).map(([k, [n, how]]) => { const ok = got(BACKS, k); return `<button class="${k === now ? 'on' : ''}" data-a="pfback" data-k="${k}" aria-pressed="${k === now}" ${ok ? '' : 'disabled'}><canvas data-back="${k}"></canvas><span><b>${n}</b><small>${k === now ? 'Sur ton profil. ' : ok ? 'Débloqué. ' : ''}${how}</small></span></button>`; }).join('')}</div>`; },
     amis,
   };
   // les amis d'abord, le compte Discord et le rôle en dessous
@@ -80,7 +84,7 @@ export function createProfil({ St, open, toast, no, face, still, sfx }) {
   }
   // redessine sans rouvrir : la liste garde sa place, et le bouton appuyé garde le focus
   function draw() {
-    const b = box(); if (!b) return; const y = b.parentElement.scrollTop, d = document.activeElement?.dataset, typed = b.querySelector('.ppage input')?.value, name = b.querySelector('.ppage form')?.dataset.f; b.innerHTML = inside(); b.parentElement.scrollTop = y;
+    const b = box(); if (!b) return; const y = b.querySelector('.ppage').scrollTop, d = document.activeElement?.dataset, typed = b.querySelector('.ppage input')?.value, name = b.querySelector('.ppage form')?.dataset.f; b.innerHTML = inside(); b.querySelector('.ppage').scrollTop = y;
     const f = b.querySelector('.ppage form'); if (typed && f?.dataset.f === name) f.querySelector('input').value = typed;
     if (d?.a) b.querySelector(`[data-a="${d.a}"]${d.k ? `[data-k="${CSS.escape(d.k)}"]` : ''}`)?.focus({ preventScroll: true }); paint();
   }
@@ -95,7 +99,7 @@ export function createProfil({ St, open, toast, no, face, still, sfx }) {
     dot: () => !!C.invite || !!C.given, canShare: (k) => !St.testing && C.salons.includes(k),
     invited: () => { if ((!C.invite && !C.given) || document.querySelector('#patch')) return false; show('amis'); return true; },
     actions: {
-      profil: () => show(), pftab: (d) => { if (tab !== d.k) sfx.page(); tab = d.k; sure = null; draw(); box().parentElement.scrollTop = 0; if (tab === 'amis') enter(); },
+      profil: () => show(), pftab: (d) => { if (tab !== d.k) sfx.page(); tab = d.k; sure = null; draw(); box().querySelector('.ppage').scrollTop = 0; if (tab === 'amis') enter(); },
       pfhero: (d) => keep((p) => { const f = profile().hero, n = S().dex[d.k], same = f.key === d.k, form = same ? (f.form + 1) % n : n - 1; if (same && n > 1) sfx.morph(form > f.form); else sfx.voice(D.HEROES[d.k].type); p.hero = [d.k, form]; }),
       pfteam: (d) => { const t = profile().team.map((h) => h.key), on = t.includes(d.k); if (on && t.length === 1) return no('Garde au moins un héros.'); if (!on && t.length === 5) return no('Ton équipe préférée est complète. Retire d\'abord un héros.'); on ? sfx.drop() : sfx.place(); keep((p) => { p.team = on ? t.filter((k) => k !== d.k) : [...t, d.k]; }); },
       pfauto: () => { sfx.place(); keep((p) => { delete p.team; }); }, pftitle: (d) => { if (!got(TITLES, d.k)) return; sfx.reveal('rare'); keep((p) => { p.title = d.k; }); }, pfback: (d) => { if (!got(BACKS, d.k)) return; if (D.TYPES[d.k]) sfx.voice(d.k); else sfx.open(); keep((p) => { p.back = d.k; }); },
