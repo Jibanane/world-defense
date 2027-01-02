@@ -1,7 +1,7 @@
 // Ce que le bot écrit dans les salons. Aucun texte ne vient du jeu : il n'envoie que des clés et des nombres, et les phrases sont ici.
 // Le serveur Discord est en anglais : tout ce que le bot écrit aussi. Les noms des héros, et ceux des boutons du jeu, restent en français.
 // Les messages sont faits de blocs Discord (« components v2 »). Les images et les icônes sont fabriquées par outils/partage.mjs.
-import { BACKS, HEROES, TITLES, TOP } from './jeu.js';
+import { LINKS, PLAY } from './annonces.js'; import { BACKS, HEROES, TITLES, TOP } from './jeu.js';
 const SITE = 'https://jibanane.github.io/world-defense/';
 const GOLD = 0xffcf40, GREEN = 0x7ee06a, V2 = 1 << 15;
 const media = (f) => ({ url: `${SITE}partage/${f}` }), file = (h) => `${h.key}-${h.form}`, name = (h) => HEROES[h.key].names[h.form];
@@ -9,7 +9,7 @@ const text = (content) => ({ type: 10, content }), line = (divider = true) => ({
 const small = (...a) => { const s = side(...a); s.accessory.size = 4; return s; }; // une petite image à droite du texte
 const box = (color, ...components) => ({ flags: V2, components: [{ type: 17, accent_color: color, components }], allowed_mentions: { parse: [] } }), button = (b) => ({ type: 1, components: [{ type: 2, ...b }] });
 // les icônes du jeu, envoyées une fois à Discord. Tant qu'une icône manque, le texte s'affiche sans elle
-const ic = (icons, n) => (icons?.[n] ? `<:wd_${n}:${icons[n]}> ` : ''), mark = (icons, n) => (icons?.[n] ? { emoji: { id: icons[n], name: `wd_${n}` } } : {}), play = (icons) => button({ style: 5, label: 'Play', url: SITE, ...mark(icons, 'rush') });
+const ic = (icons, n) => (icons?.[n] ? `<:wd_${n}:${icons[n]}> ` : ''), mark = (icons, n) => (icons?.[n] ? { emoji: { id: icons[n], name: `wd_${n}` } } : {}), play = (icons) => button({ style: 5, label: 'Play', url: PLAY, ...mark(icons, 'rush') });
 export const iconFile = (n) => `${SITE}partage/ico-${n}.png`;
 export const KINDS = { record: 'SALON_RECORDS', profil: 'SALON_PROFILS', heros: 'SALON_HEROS' };
 // comment reconnaître un salon ou le rôle quand son identifiant n'est pas dans wrangler.jsonc : le nom sans accent, emoji ni tiret
@@ -17,6 +17,7 @@ export const NAMES = {
   ROLE_MEMBRE: { re: /adventurer|aventurier/, label: 'Rôle Adventurer' },
   SALON_VERIFY: { re: /verif/, label: 'Salon verify' }, SALON_REGLES: { re: /regle|rules/, label: 'Salon des règles' },
   SALON_RECORDS: { re: /worldrush|record/, label: 'Salon records' }, SALON_PROFILS: { re: /profil/, label: 'Salon profils' }, SALON_HEROS: { re: /hero|character|personnage/, label: 'Salon héros' },
+  SALON_NEWS: { re: /news/, label: 'Salon game news' }, SALON_PATCH: { re: /patch/, label: 'Salon patch notes' }, SALON_TEASERS: { re: /sneak|teaser/, label: 'Salon sneak peeks' }, SALON_LIENS: { re: /^links?$/, label: 'Salon links' },
 };
 
 // { key, body } : key dit ce qui est partagé, pour ne pas le publier deux fois. null : rien à partager
@@ -53,4 +54,14 @@ const RULES = [
 export const SIGNS = {
   verify: { v: 5, room: 'SALON_VERIFY', body: (base, icons, env) => box(GOLD, images(['verify.webp', 'World Defense: link your account']), text(`# ${ic(icons, 'lock')}Link your account\nYour profile and your friends are waiting in the game.`), images(['verify-etapes.webp', '1. Press the button. 2. Enter the code in the game. 3. Get your role.']), text(`In the game, open **Profil**, then **Amis**, and enter your code. You get <@&${env.ROLE_ID}> as soon as the game is linked.\n-# Never share your code with anyone.`), button({ style: 5, label: 'Verify me', url: `${base}/verify`, ...mark(icons, 'star') })) },
   regles: { v: 4, room: 'SALON_REGLES', needs: 'ROLE_MEMBRE', body: (base, icons, env) => box(GREEN, images(['regles.webp', 'Welcome, adventurer']), text('# Welcome to World Defense!\nBefore you start the climb, please read our rules.'), line(), ...[RULES.slice(0, 5), RULES.slice(5)].map((l, p) => text(l.map(([i, t, d], n) => `### ${ic(icons, i)}${p * 5 + n + 1}. ${t}\n${d}`).join('\n'))), line(), text(`Breaking these rules can lead to a warning, a mute, or a ban.\n\n**Tap the button below to accept the rules, get <@&${env.ROLE_MEMBRE}>, and start your adventure!**`), button({ style: 3, label: 'I accept the rules', custom_id: 'regles', ...mark(icons, 'check') })) },
+  liens: { v: `1 ${PLAY} ${LINKS.join()}`, room: 'SALON_LIENS', body: (base, icons) => { const open = LINKS.filter(([, u]) => u), soon = LINKS.filter(([, u]) => !u); return box(GOLD, images(['liens.webp', 'World Defense: play, watch, follow']), text(`# ${ic(icons, 'rush')}Play World Defense\nA pixel art tower defense on a living mountain. Collect heroes, place them wherever you want, and climb to the summit.\n-# Plays in your browser, on PC and phone. The game is in French for now.`), button({ style: 5, label: 'Play now', url: PLAY, ...mark(icons, 'rush') }), line(), text(`### ${ic(icons, 'star')}Follow the climb\n${[...open.map(([n, , t]) => `**${n}**: ${t}`), ...(soon.length ? [`**${soon.map(([n]) => n).join(' and ')}**: coming soon.`] : [])].join('\n')}`), { type: 1, components: [...open.map(([label, url]) => ({ type: 2, style: 5, label, url })), ...soon.map(([n]) => ({ type: 2, style: 2, label: `${n}: coming soon`, custom_id: `bientot-${n}`, disabled: true }))] }); } },
 };
+// les annonces : chacune part une seule fois. after : la version qui doit être en ligne avant
+const PARTS = { new: ['star', 'New'], better: ['upgrade', 'Improved'], fixed: ['check', 'Fixed'] };
+export const posts = (releases, teasers) => [
+  ...[...releases].reverse().flatMap((r) => [
+    { key: `patch:${r.v}`, room: 'SALON_PATCH', after: r.v, body: (icons) => box(r.news?.color ?? GOLD, images(['notes.webp', 'Patch notes']), text(`# ${ic(icons, 'scroll')}Version ${r.v}${r.name ? `: ${r.name}` : ''}`), ...Object.entries(PARTS).filter(([k]) => r.patch[k]?.length).flatMap(([k, [i, t]]) => [line(), text(`### ${ic(icons, i)}${t}\n${r.patch[k].map((x) => `- ${x}`).join('\n')}`)]), play(icons)) },
+    ...(r.news ? [{ key: `news:${r.v}`, room: 'SALON_NEWS', after: r.v, body: (icons, env) => box(r.news.color, images([`maj-${r.v.replaceAll('.', '-')}.webp`, `${r.news.tag}: ${r.name}`]), text(`# ${r.name}\n${r.news.intro}`), line(), ...r.news.points.map(([i, t, d]) => text(`### ${ic(icons, i)}${t}\n${d}`)), line(), text(`The update is live now.${env?.SALON_PATCH ? ` All the details are in <#${env.SALON_PATCH}>.` : ''}`), play(icons)) }] : []),
+  ]),
+  ...teasers.map((t) => ({ key: `teaser:${t.id}`, room: 'SALON_TEASERS', body: () => box(t.color, images([`teaser-${t.id}.webp`, t.title]), text(`# ${t.title}\n${t.text}`)) })),
+];
