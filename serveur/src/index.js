@@ -6,7 +6,7 @@
 // Depuis le salon de Discord (/verify), il n'y a pas de clé : le code est alors plus long, donc impossible à deviner.
 import { DurableObject } from 'cloudflare:workers';
 import { cleanHero, cleanProfile } from './profile.js';
-import { ICONS } from './jeu.js'; import { KINDS, NAMES, PINGS, SIGNS, hello, iconFile, pinged, posts, shared } from './salons.js'; import { RELEASES, TEASERS } from './annonces.js';
+import { ICONS } from './jeu.js'; import { KINDS, NAMES, PINGS, SIGNS, STATS, hello, iconFile, pinged, posts, shared } from './salons.js'; import { RELEASES, TEASERS } from './annonces.js';
 
 const DAY = 86400000, SESSION = 180 * DAY, LOGIN = 10 * 60000, MAX_FRIENDS = 100, TRIES = 5, LONG = 12, GAME = 'https://jibanane.github.io/world-defense/';
 const SCHEMA = [
@@ -182,16 +182,26 @@ async function announce(env, icons) {
 let salute = null, rest = 0;
 const welcome = (env) => (salute ??= welcomeOnce(env).catch((e) => console.error('accueil', e.message)).finally(() => { salute = null; }));
 async function welcomeOnce(env) {
-  const room = env.SALON_ACCUEIL; if (!env.BOT_TOKEN || !room || Date.now() < rest) return; rest = Date.now() + Math.min(20000, +(env.GREET_PAUSE ?? 20000)); const all = [];
+  const room = env.SALON_ACCUEIL; if (!env.BOT_TOKEN || Date.now() < rest) return; rest = Date.now() + Math.min(20000, +(env.GREET_PAUSE ?? 20000)); const all = [];
   for (let after = '0', i = 0; i < 10; i++) {
     const r = await fetch(`${api(env)}/guilds/${env.GUILD_ID}/members?limit=1000&after=${after}`, { headers: { ...UA, authorization: `Bot ${env.BOT_TOKEN}` } }); if (!r.ok) { await write(env, 'arrivees', { ...(await note(env, 'arrivees')), why: r.status }); return; }
     const l = await r.json(); all.push(...l); if (l.length < 1000) break; after = l.at(-1).user.id;
   }
   const old = await note(env, 'arrivees'), since = old?.since ?? Date.now(); if (!old?.since || old.why) await write(env, 'arrivees', { since }); const people = all.filter((m) => !m.user.bot).map((m) => ({ ...m, at: Date.parse(m.joined_at) })).sort((a, b) => a.at - b.at), icons = await note(env, 'icons'); let left = 5;
+  try { await count(env, people); } catch (e) { console.error('compteurs', e.message); } if (!room) return;
   for (const [i, m] of people.entries()) {
     if (m.at <= Math.max(since, Date.now() - 30 * 60000)) continue; const k = `salut:${await sha(m.user.id)}`; if (await note(env, k)) continue; if (left-- < 1) return; // cinq par minute au plus. Après une demi-heure, c'est trop tard
     await write(env, k, 1); const r = await say(env, 'POST', `${room}/messages`, hello(m.user, i + 1, icons, env)).catch((e) => ({ ok: false, status: e.message, text: () => '' })); // noté avant l'envoi : jamais deux fois
     if (!r.ok) { console.error('accueil', r.status, await r.text()); await env.DB.prepare('DELETE FROM notes WHERE k = ?').bind(k).run(); }
+  }
+}
+// les compteurs : créés une seule fois, puis renommés toutes les dix minutes au plus, car Discord refuse plus de deux renommages. Un compteur supprimé à la main n'est pas recréé
+async function count(env, people) {
+  const s = (await note(env, 'stats')) || {}, call = (method, path, body) => fetch(`${api(env)}${path}`, { method, headers: { ...UA, authorization: `Bot ${env.BOT_TOKEN}`, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  for (const [k, title] of Object.entries(STATS)) {
+    const name = title(people, env), old = s[k]; if (old && (old.gone || old.name === name || Date.now() < old.at + (env.GREET_PAUSE === undefined ? 10 * 60000 : 0))) continue;
+    const r = old ? await call('PATCH', `/channels/${old.id}`, { name }) : await call('POST', `/guilds/${env.GUILD_ID}/channels`, { name, type: 2, position: 0, permission_overwrites: [{ id: env.GUILD_ID, type: 0, allow: '1024', deny: '1048576' }] }); // visible par tous, mais personne ne peut s'y connecter
+    if (!r.ok) console.error('compteur', k, r.status, await r.text()); if (r.ok || old) s[k] = { id: old?.id ?? (await r.json()).id, name: r.ok ? name : old.name, at: Date.now(), ...(r.status === 404 && { gone: true }) }; await write(env, 'stats', s);
   }
 }
 // les petites icônes du jeu, rangées dans l'application Discord : seules celles qui manquent sont envoyées
@@ -254,7 +264,8 @@ async function answer(req, env) {
     if (req.method === 'GET' && url.pathname === '/') {
       await greet(env, url.origin); const now = await placed(env); await welcome(now); const seen = await note(env, 'arrivees'), why = (await note(env, 'why')) || {}, miss = ['DISCORD_SECRET', 'BOT_TOKEN'].filter((k) => !env[k]).map((k) => `${k} manque dans Cloudflare`); for (const [k, { label }] of Object.entries(NAMES)) if (!now[k]) miss.push(`${label} : ${why[k] || 'pas encore cherché'}`);
       for (const [k, sign] of Object.entries(SIGNS)) { const m = await note(env, k); if (now[sign.room]) miss.push(`${NAMES[sign.room].label} : ${m?.want?.startsWith(`${now[sign.room]}.${sign.v}.`) ? `message à jour, images reçues par Discord : ${m.pics ?? 0}` : 'message pas encore à jour'}`); }
-      if (now.SALON_ACCUEIL) miss.push(`Arrivées : ${seen?.why ? `liste des membres refusée (${seen.why}). Activer « Server Members Intent » dans le portail Discord` : 'suivies'}`);
+      const nums = await note(env, 'stats'); if (nums) miss.push(`Compteurs : ${Object.values(nums).map((x) => (x.gone ? 'supprimé' : x.name)).join(', ')}`);
+      miss.push(`Arrivées : ${seen?.why ? `liste des membres refusée (${seen.why}). Activer « Server Members Intent » dans le portail Discord` : 'suivies'}`);
       for (const p of posts(RELEASES, TEASERS)) { const m = await note(env, p.key); miss.push(`${NAMES[p.room].label}, ${p.key} : ${m ? 'posté' : 'en attente'}`); }
       return page('World Defense', `<p>Le serveur des comptes est en marche.</p>${miss.map((x) => `<p>${x}</p>`).join('')}`);
     }
