@@ -6,7 +6,7 @@ export const HEROES = {
    "Tison des Forges",
    "Tison Phénix"
   ],
-  "rar": "Commun",
+  "rar": "Common",
   "color": 9741240,
   "type": "braise"
  },
@@ -16,7 +16,7 @@ export const HEROES = {
    "Grand Mousse",
    "Ancien Mousse"
   ],
-  "rar": "Commun",
+  "rar": "Common",
   "color": 9741240,
   "type": "sylve"
  },
@@ -26,7 +26,7 @@ export const HEROES = {
    "Névé la Traqueuse",
    "Névé des Cimes"
   ],
-  "rar": "Commun",
+  "rar": "Common",
   "color": 9741240,
   "type": "givre"
  },
@@ -56,7 +56,7 @@ export const HEROES = {
    "Cornaline Marteau-Rouge",
    "Cornaline Cœur-de-Volcan"
   ],
-  "rar": "Épique",
+  "rar": "Epic",
   "color": 15235577,
   "type": "braise"
  },
@@ -66,7 +66,7 @@ export const HEROES = {
    "Vesper Lunaire",
    "Vesper Impératrice"
   ],
-  "rar": "Épique",
+  "rar": "Epic",
   "color": 15235577,
   "type": "sylve"
  },
@@ -76,7 +76,7 @@ export const HEROES = {
    "Aurore Boréale",
    "Aurore du Premier Matin"
   ],
-  "rar": "Légendaire",
+  "rar": "Legendary",
   "color": 16761395,
   "type": "givre"
  },
@@ -86,7 +86,7 @@ export const HEROES = {
    "Bourrask Roi-Nuage",
    "Bourrask Couronne-Tonnerre"
   ],
-  "rar": "Légendaire",
+  "rar": "Legendary",
   "color": 16761395,
   "type": "foudre"
  },
@@ -96,7 +96,7 @@ export const HEROES = {
    "Pécule Marchand",
    "Pécule Roi du Magot"
   ],
-  "rar": "Épique",
+  "rar": "Epic",
   "color": 15235577,
   "type": "sylve"
  },
@@ -106,7 +106,7 @@ export const HEROES = {
    "Coffrin Gueule-d'Or",
    "Coffrin Trésor Royal"
   ],
-  "rar": "Légendaire",
+  "rar": "Legendary",
   "color": 16761395,
   "type": "ombre"
  },
@@ -116,7 +116,7 @@ export const HEROES = {
    "Célestine Porte-Aurore",
    "Célestine Archange"
   ],
-  "rar": "Mythique",
+  "rar": "Mythic",
   "color": 16731486,
   "type": "foudre"
  },
@@ -136,7 +136,7 @@ export const HEROES = {
    "Azimut des Alpages",
    "Azimut Plein-Nord"
   ],
-  "rar": "Mythique",
+  "rar": "Mythic",
   "color": 16731486,
   "type": "braise"
  },
@@ -146,7 +146,7 @@ export const HEROES = {
    "Isarn le Déserteur",
    "Isarn Dernier-Rempart"
   ],
-  "rar": "Mythique",
+  "rar": "Mythic",
   "color": 16731486,
   "type": "givre"
  },
@@ -156,7 +156,7 @@ export const HEROES = {
    "Narwenn du Lac Pris",
    "Narwenn Grand-Large"
   ],
-  "rar": "Mythique",
+  "rar": "Mythic",
   "color": 16731486,
   "type": "givre"
  },
@@ -166,7 +166,7 @@ export const HEROES = {
    "Minuit Coucou",
    "Minuit des Douze Coups"
   ],
-  "rar": "Mythique",
+  "rar": "Mythic",
   "color": 16731486,
   "type": "ombre"
  },
@@ -176,27 +176,27 @@ export const HEROES = {
    "Nox Demi-Lune",
    "Nox Totalité"
   ],
-  "rar": "Exclusif",
+  "rar": "Exclusive",
   "color": 4184512,
   "type": "ombre"
  }
 };
 export const TITLES = {
- "debut": "Nouvelle tête",
- "lanterne": "Petite lanterne",
- "compagnie": "Bonne compagnie",
- "mollets": "Mollets solides",
- "cordee": "Tête de cordée",
- "toit": "Sur le toit du monde",
- "givre": "Cœur de givre",
- "orage": "Tempête apprivoisée",
- "ultime": "Forme ultime",
- "chance": "Touché par la chance",
- "couronne": "Tête couronnée",
- "rotation": "Disciple de la Rotation",
- "flamme": "Flamme bleue",
- "complet": "Collection complète"
+ "debut": "New Face",
+ "lanterne": "Little Lantern",
+ "compagnie": "Good Company",
+ "mollets": "Strong Legs",
+ "cordee": "Lead Climber",
+ "toit": "On Top of the World",
+ "givre": "Heart of Frost",
+ "orage": "Storm Tamer",
+ "ultime": "Ultimate Form",
+ "chance": "Touched by Luck",
+ "couronne": "Crowned Head",
+ "rotation": "Disciple of the Rotation",
+ "flamme": "Blue Flame",
+ "complet": "Full Collection"
 };
 export const BACKS = ["depart","sapins","blanc","glacier","tempete","braise","givre","sylve","foudre","ombre"];
 export const TOP = 50;
-export const ICONS = ["rush","star","team","summon","check","crown","lock","scroll","upgrade","home","braise","givre","sylve","foudre","ombre"];
+export const ICONS = ["rush","star","team","summon","check","crown","lock","scroll","upgrade","home","heart","mute","eye","partage","lantern","help","gold","braise","givre","sylve","foudre","ombre"];

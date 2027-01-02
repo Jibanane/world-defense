@@ -18,6 +18,7 @@ export const PATCHES = [
     ], better: [], fixes: [], small: [
       { version: '1.5.3', items: [
         'La fenêtre du profil garde la même taille dans tous les onglets.',
+        'Dans l\'onglet Équipe du profil, les héros prennent moins de place et le texte est plus clair.',
         'Chaque titre et chaque fond dit comment il se débloque. Petite lanterne et Premiers sapins se gagnent maintenant en jouant.',
         'Les messages partagés sur Discord ont leurs propres images.',
       ] },
