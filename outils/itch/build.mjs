@@ -34,6 +34,7 @@ function localize(f, s, l, dict, used, missing) {
   if (f === 'render.js' && L.full) { // les bulles se coupent entre deux signes, et jamais avant une ponctuation
     s = swap(s, "for (const word of m.text.split(' ')) { const l = lines.at(-1) ? `${lines.at(-1)} ${word}` : word;", "for (const word of m.text.match(/[!-~]+ ?|.[、。！？，：；…”」』）ー]*/gu) || []) { const l = lines.at(-1) + word;", f);
   }
+  if (f === 'profil.js') { dict = { ...dict, Retirer: dict['Retirer (ami)'] }; used.add('Retirer (ami)'); } // retirer un ami, pas un équipement
   s = translate(s, dict, used, missing).replaceAll('fr-FR', L.locale).replace(/(\}|<\/b>) : (?=\$\{)/g, `$1${colon}`);
   for (const k of [': dans la glace', ': sonnée, frappe !']) s = s.replaceAll(`' ${dict[k]}'`, `'${dict[k]}'`);
   s = s.replaceAll(`\` ${dict[': {0} % de mieux']?.split('{')[0]}\${Math`, `\`${dict[': {0} % de mieux']?.split('{')[0]}\${Math`);
@@ -73,6 +74,7 @@ html[data-l=ko] body { word-break: keep-all; overflow-wrap: anywhere; } html[dat
 .hc > span { max-width: 100%; text-align: center; overflow-wrap: anywhere; } html[data-l=ru] .hc { font-size: 17px; } .crew .slots .hc { font-size: 14px; } html[data-l=ru] .crew .slots .hc { font-size: 13px; } .crew .slots .hc .pill.can-evo { font-size: 12px; padding: 0 3px 2px; max-width: 100%; } html[data-l=de] .crew .slots .hc .pill.can-evo { font-size: 11px; padding-inline: 1px; } @media (max-width: 520px) { .rsv h3 { font-size: 17px; flex: none; } .rsv .pill { font-size: 15px; padding-inline: 4px; } html[data-l=ru] .duel .faces b { font-size: 14px; } html[data-l=ru] .mi, html[data-l=ja] .mi { font-size: 19px; } }
 .card .cost, .hc .tag, .pill { overflow-wrap: normal; white-space: nowrap; } .card > span:not(.cost) { max-width: 100%; overflow-wrap: anywhere; } @media (max-width: 520px) { html[data-l=de] .card, html[data-l=ru] .card, html[data-l=ja] .card { font-size: 14px; } }
 .duel .faces b, .rsv h3 { white-space: nowrap; } @media (max-width: 520px) { html[data-l=de] .qtabs button, html[data-l=ru] .qtabs button { font-size: 18px; padding-inline: 4px; } } #modal .panel > .row:has([data-a=tuto]) { flex-wrap: wrap; } #modal .row:has([data-a=tuto]) > [data-a=tuto] { flex: 1 0 100%; }
+@media (max-width: 520px) { html:is([data-l=en], [data-l=de], [data-l=ja]) .ptabs { display: flex; } html:is([data-l=en], [data-l=de], [data-l=ja]) .ptabs button { flex: 1 1 auto; padding-inline: 3px; } }
 .langs { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 9px; margin: 8px 0 14px; } .langs button { padding: 5px 6px 9px; justify-content: center; font-family: Jersey, Noms, system-ui, sans-serif; } .langs .on { background: #d8437a; }
 `);
 writeFileSync(new URL('index.html', out), swap(read(here('index.html')), '@LANGS@', JSON.stringify(Object.fromEntries(Object.entries(LANGS).map(([l, L]) => [l, L.html || l]))), 'index.html'));

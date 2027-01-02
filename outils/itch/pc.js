@@ -21,6 +21,8 @@ const page = () => { try { const u = new URL(location.ancestorOrigins?.[0] || do
 // dans le cadre d'itch.io, le navigateur peut refuser clipboard.writeText : la vieille copie marche encore
 async function copy(code) { try { await navigator.clipboard.writeText(code); return true; } catch { const a = document.createElement('textarea'); a.value = code; a.style.cssText = 'position:fixed;opacity:0'; document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } }
 
+// la version PC ouvre les pages dans le navigateur : la fenêtre n'existe pas ici, mais la page est bien ouverte
+if (app) { const go = window.open.bind(window); window.open = (...a) => go(...a) || {}; }
 const ready = new Promise((ok) => { const i = setInterval(() => { if (window.WR?.S) { clearInterval(i); ok(window.WR); } }, 100); });
 const step = (n, s) => `<div><span><b>${n}</b></span><p>${s}</p></div>`;
 ready.then((WR) => {
