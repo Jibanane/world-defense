@@ -13,6 +13,8 @@ export function fakeDiscord(port) {
     const m = /^\/api\/guilds\/guilde\/members\/(\d+)\/roles\/(verifie|membre)$/.exec(u.pathname);
     if (m && q.headers.authorization === 'Bot bot') { if (!world.members.has(m[1])) return send(404, { code: 10007 }); (m[2] === 'membre' ? world.open : world.roles)[q.method === 'PUT' ? 'add' : 'delete'](m[1]); return send(204); }
     if (u.pathname === '/api/applications/@me') { if (q.method === 'PATCH') { world.hook = JSON.parse(b).interactions_endpoint_url; const a = await world.press({ type: 1 }), z = await world.press({ type: 1 }, true); if (!a.ok || (await a.json()).type !== 1 || z.status !== 401) { world.hook = null; return send(400, {}); } } return send(200, { verify_key, interactions_endpoint_url: world.hook }); }
+    if (u.pathname === '/api/guilds/guilde/roles') return send(200, [{ id: 'membre', name: '⚔️ Adventurer', permissions: '1024' }, { id: 'chef', name: 'Adventurer', permissions: '8' }, { id: 'robot', name: '🤖', permissions: '0', managed: true }]);
+    if (u.pathname === '/api/guilds/guilde/channels') return send(200, [['verify', '✅・verify'], ['regles', '📜-règles'], ['records', 'records'], ['profils', 'profils'], ['heros', '𝗵𝗲́𝗿𝗼𝘀'], ['vocal', 'records', 2]].map(([id, name, type = 0]) => ({ id, name, type })));
     const c = /^\/api\/channels\/(\w+)\/messages(?:\/(\d+))?$/.exec(u.pathname);
     if (c && q.headers.authorization === 'Bot bot') { if (world.shut) return send(403, { code: 50013 }); const id = c[2] || String(world.posts.length + 1); if (q.method === 'POST') world.posts.push({ id, room: c[1], ...JSON.parse(b) }); else world.posts.find((m) => m.id === id).edited = true; return send(200, { id }); }
     send(404, {});

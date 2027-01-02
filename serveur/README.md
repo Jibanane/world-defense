@@ -13,7 +13,7 @@ L'identifiant Discord, le pseudo, l'avatar, le profil du jeu, la liste d'amis et
 5. Mettre l'adresse du Worker dans `SERVEUR`, en haut de `js/compte.js`.
 
 ## Les salons
-Remplir les identifiants dans `wrangler.jsonc`. Un champ vide ferme cette partie.
+Le bot trouve les salons et le rôle « Adventurer » par leur nom (`NAMES`, dans `src/salons.js`). S'il y en a deux possibles, il n'en prend aucun : remplir alors l'identifiant dans `wrangler.jsonc`. Ce qui manque est écrit sur la page d'accueil du Worker.
 - `SALON_VERIFY` : le bot y laisse un message avec le bouton « Me vérifier ».
 - `SALON_REGLES` et `ROLE_MEMBRE` : le bouton des règles donne ce rôle. Le rôle du bot doit être au-dessus.
 - `SALON_RECORDS`, `SALON_PROFILS`, `SALON_HEROS` : les partages faits depuis le jeu. Un par minute, huit par jour, jamais deux fois la même chose.

@@ -6,7 +6,7 @@
 // Depuis le salon de Discord (/verify), il n'y a pas de clé : le code est alors plus long, donc impossible à deviner.
 import { DurableObject } from 'cloudflare:workers';
 import { cleanHero, cleanProfile } from './profile.js';
-import { KINDS, SIGNS, shared } from './salons.js';
+import { KINDS, NAMES, SIGNS, shared } from './salons.js';
 
 const DAY = 86400000, SESSION = 180 * DAY, LOGIN = 10 * 60000, MAX_FRIENDS = 100, TRIES = 5, LONG = 12, GAME = 'https://jibanane.github.io/world-defense/';
 const SCHEMA = [
@@ -131,9 +131,22 @@ async function share(p, b, env) {
 }
 // les messages à bouton (verify, règles) : écrits une fois, puis corrigés quand leur texte change
 const note = async (env, k) => JSON.parse((await env.DB.prepare('SELECT v FROM notes WHERE k = ?').bind(k).first())?.v ?? 'null'), write = (env, k, v) => env.DB.prepare('INSERT INTO notes (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v').bind(k, JSON.stringify(v)).run();
+// les salons et le rôle dont l'identifiant n'est pas rempli : cherchés par leur nom sur le serveur Discord, puis notés. Deux réponses possibles : on n'en choisit aucune
+const POWERS = 0x2n | 0x4n | 0x8n | 0x10n | 0x20n | 0x2000n | 0x10000000n | 0x20000000n; // un rôle qui modère ou qui administre n'est jamais donné par un bouton
+const plain = (n) => n.normalize('NFKD').toLowerCase().replace(/[^a-z]/g, '');
+const placed = async (env) => ({ ...env, ...Object.fromEntries(Object.entries((await note(env, 'places')) || {}).filter(([k]) => !env[k])) });
+async function search(env) {
+  const list = async (what) => { const a = await fetch(`${api(env)}/guilds/${env.GUILD_ID}/${what}`, { headers: { ...UA, authorization: `Bot ${env.BOT_TOKEN}` } }); if (!a.ok) throw new Error(`${what} ${a.status}`); return a.json(); };
+  const [roles, channels] = await Promise.all([list('roles'), list('channels')]), out = {};
+  for (const [k, { re }] of Object.entries(NAMES)) {
+    const all = (k === 'ROLE_MEMBRE' ? roles.filter((x) => !x.managed && !(BigInt(x.permissions) & POWERS)) : channels.filter((x) => x.type === 0 || x.type === 5)).filter((x) => re.test(plain(x.name))); if (all.length === 1) out[k] = all[0].id;
+  }
+  await write(env, 'places', out);
+}
 let busy = 0;
-async function greet(env, base) {
-  if (!env.BOT_TOKEN || Date.now() < busy) return; busy = Date.now() + 60000; // au plus une vérification par minute
+async function greet(all, base) {
+  if (!all.BOT_TOKEN || Date.now() < busy) return; busy = Date.now() + 60000; // au plus une vérification par minute
+  try { await search(all); } catch (e) { console.error('recherche', e.message); } const env = await placed(all);
   for (const [k, sign] of Object.entries(SIGNS)) try {
     const room = env[sign.room]; if (!room || (sign.needs && !env[sign.needs])) continue; const want = `${room}.${sign.v}.${base}`, old = await note(env, k); if (old?.want === want) continue;
     if (sign.needs && !(await listen(env, base))) continue;
@@ -187,9 +200,13 @@ async function answer(req, env) {
     if (req.method === 'GET' && url.pathname === '/login') return await login(url, env, true);
     if (req.method === 'GET' && url.pathname === '/verify') return await login(url, env, false);
     if (req.method === 'GET' && url.pathname === '/callback') return await callback(req, url, env);
-    if (req.method === 'GET' && url.pathname === '/') { await greet(env, url.origin); return page('World Defense', '<p>Le serveur des comptes est en marche.</p>'); }
-    if (req.method === 'POST' && url.pathname === '/interactions') return json(await press(req, env));
-    return cors(json(await route(req, url, env)));
+    if (req.method === 'GET' && url.pathname === '/') {
+      await greet(env, url.origin); const now = await placed(env), miss = []; for (const [k, { label }] of Object.entries(NAMES)) if (!now[k]) miss.push(`${label} : pas trouvé`);
+      for (const [k, sign] of Object.entries(SIGNS)) if (now[sign.room] && (await note(env, k))?.room !== now[sign.room]) miss.push(`${NAMES[sign.room].label} : message pas encore écrit`);
+      return page('World Defense', `<p>Le serveur des comptes est en marche.</p>${miss.map((x) => `<p>${x}</p>`).join('')}`);
+    }
+    if (req.method === 'POST' && url.pathname === '/interactions') return json(await press(req, await placed(env)));
+    return cors(json(await route(req, url, await placed(env))));
   } catch (e) { if (!(e instanceof Stop)) console.error(e.stack || e); return cors(json({ error: e instanceof Stop ? e.message : 'serveur' }, e.status || 500)); }
 }
 export class Comptes extends DurableObject {

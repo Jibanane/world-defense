@@ -10,9 +10,9 @@
     "CLIENT_ID": "1588700207086964860",
     "GUILD_ID": "1588560741756313672",
     "ROLE_ID": "1588701488388243540",
-    // le rôle qui ouvre les salons, donné par le bouton des règles
+    // le rôle qui ouvre les salons, donné par le bouton des règles. Vide : le bot cherche « Adventurer »
     "ROLE_MEMBRE": "",
-    // les salons où le bot écrit. Vide : cette partie est fermée
+    // les salons où le bot écrit. Vide : il les cherche par leur nom (NAMES, dans src/salons.js)
     "SALON_VERIFY": "",
     "SALON_REGLES": "",
     "SALON_RECORDS": "",
