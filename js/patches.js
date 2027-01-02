@@ -6,7 +6,7 @@
 //   Retouche trop petite : réécrire la phrase concernée, sans nouvelle ligne.
 // stars : les vedettes debout sur la crête. { hero, form }, { foe } ou { ico }, puis name et text.
 export const PATCHES = [
-  { version: '1.5.3', date: '2 janvier 2027', name: 'Les profils', theme: { sky: ['#1b1650', '#7a6fe0'], land: '#dfe6fb', shade: '#5a5aa8', color: '#ffcf40' },
+  { version: '1.5.4', date: '2 janvier 2027', name: 'Les profils', theme: { sky: ['#1b1650', '#7a6fe0'], land: '#dfe6fb', shade: '#5a5aa8', color: '#ffcf40' },
     stars: [
       { ico: 'star', color: '#ffcf40', name: 'Ton profil', text: 'Ton héros en photo, ton équipe préférée, un titre et un fond. Le bouton est à l\'accueil.' },
     ],
@@ -16,6 +16,15 @@ export const PATCHES = [
       'Relie ton compte Discord, en bas de l\'onglet Amis, pour recevoir le rôle « Vérifié » sur le serveur.',
       'Ajoute tes amis avec un code ou un lien, et regarde leur profil.',
     ], better: [], fixes: [], small: [
+      { version: '1.5.4', items: [
+        'Le jeu ouvert dans deux onglets ne peut plus effacer ta progression : un seul onglet joue à la fois.',
+        'Le jeu te prévient si ton navigateur ne garde pas ta partie.',
+        'L\'onglet Amis s\'affiche toujours, même si le profil d\'un ami est abîmé.',
+        'Un ami qui n\'a pas pu être ajouté faute de réseau garde son code dans la case.',
+        'Un lien d\'ami ou de connexion marche aussi quand le jeu est déjà ouvert.',
+        'Un code mal recopié a son propre message.',
+        '« Reprendre mon équipe d\'avant » rend toujours la bonne équipe, même après deux défis.',
+        'Sur petit téléphone, « Retirer » ne cache plus le dernier héros d\'un ami.'] },
       { version: '1.5.3', items: [
         'La fenêtre du profil garde la même taille dans tous les onglets.',
         'Dans l\'onglet Équipe du profil, les héros prennent moins de place et le texte est plus clair.',

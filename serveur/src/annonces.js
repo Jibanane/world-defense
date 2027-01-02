@@ -15,6 +15,11 @@ export const LINKS = [
 //            tag, title et sub sont écrits dans l'image, heroes y sont dessinés. Puis : node outils/partage.mjs maj
 //   patch  : le détail écrit, dans patch notes. Laisser de côté une rubrique vide
 export const RELEASES = [
+  { v: '1.5.4',
+    patch: {
+      better: ['The game warns you if your browser cannot keep your progress.', 'Friend links and login links also work when the game is already open.', 'A mistyped code now has its own message.'],
+      fixed: ['Playing in two tabs can no longer erase your progress. Only one tab plays at a time.', 'The Friends tab always opens, even if a friend\'s profile is broken.', 'If a friend cannot be added because the connection drops, their code stays in the box.', 'After two challenges in a row, you get the right team back.', 'On small phones, the remove button no longer hides a friend\'s last hero.'],
+    } },
   { v: '1.5.3', name: 'Friends & Profiles',
     news: { tag: 'Update 1.5', title: 'Friends &\nProfiles', sub: 'The climb is better together', heroes: [['azimut', 2], ['aurore', 1], ['cornaline', 1], ['neve', 1], ['ampere', 1]], h: 0.62, color: 0xffcf40,
       intro: 'You are no longer alone on the mountain.',

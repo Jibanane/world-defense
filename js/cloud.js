@@ -36,7 +36,7 @@ export function createCloud({ St, busy, blocked, ask, done, toast }) {
   }
   // compare l'appareil, le compte et leur dernière partie commune
   function step() {
-    if (!db || !off || sending) return; if (St.slot() !== slot) return watch(); if (remote === undefined || Date.now() < later) return;
+    if (!db || !off || sending || St.stale()) return; if (St.slot() !== slot) return watch(); if (remote === undefined || Date.now() < later) return;
     const now = progress(St.S), moved = !base || base.h !== now;
     if (!remote) { if (!fresh(St.S)) send(); else state = 'ok'; return; }
     if (base?.t === remote.t) { if (moved) send(); else state = 'ok'; return; }

@@ -34,26 +34,27 @@ export const BACKS = {
   tempete: ['Nuit de tempête', 'Finis les World Stages du Col', (S, St) => St.progOf(0).ws >= D.STAGES, land(7, 6, true)],
   braise: typed('braise', 'Rayons de braise'), givre: typed('givre', 'Aurore de givre'), sylve: typed('sylve', 'Lueurs de sylve'), foudre: typed('foudre', 'Ciel de foudre'), ombre: typed('ombre', 'Lune d\'ombre'),
 };
-const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`), TABS = [['photo', 'Photo'], ['equipe', 'Équipe'], ['titre', 'Titre'], ['fond', 'Fond'], ['amis', 'Amis']];
+const has = (L, k) => typeof k === 'string' && Object.hasOwn(L, k), esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`), TABS = [['photo', 'Photo'], ['equipe', 'Équipe'], ['titre', 'Titre'], ['fond', 'Fond'], ['amis', 'Amis']];
 
-export function createProfil({ St, open, toast, no, face, still, sfx }) {
-  let tab = 'photo', sure = null, seen = 0; const S = () => St.S, P = () => (S().profil ||= {}), box = () => document.querySelector('#modal .pfbox');
+const LINKED = 'Ton compte Discord est déjà relié.';
+export function createProfil({ St, open, toast, no, free, face, still, sfx }) {
+  let tab = 'photo', sure = null, seen = 0, adding = false; const S = () => St.S, P = () => (S().profil ||= {}), box = () => document.querySelector('#modal .pfbox');
   // avant la 1.5.3, « Petite lanterne » et « Premiers sapins » étaient donnés au départ : qui les avait choisis les garde
   function old() { const p = P(); if (!p.v) { p.v = 2; p.had = []; if (p.title === 'debut') { p.title = 'lanterne'; p.had.push('lanterne'); } if (p.back === 'sapins') p.had.push('sapins'); } return p; }
   const own = (k) => S().heroes.filter((h) => h.key === k).sort((a, b) => b.form - a.form || b.lvl - a.lvl)[0];
   const keys = () => Object.keys(D.HEROES).filter((k) => S().dex[k]).sort((a, b) => D.RARITY[D.HEROES[a].rar].rate - D.RARITY[D.HEROES[b].rar].rate);
-  const got = (L, k) => !!L[k] && (L[k][2](S(), St) || !!old().had?.includes(k)), who = (k, form) => ({ key: k, form: Math.min(form ?? 2, (S().dex[k] || 1) - 1), lvl: own(k)?.lvl || 1 });
+  const got = (L, k) => has(L, k) && (L[k][2](S(), St) || !!old().had?.includes(k)), who = (k, form) => ({ key: k, form: Math.min(form ?? 2, (S().dex[k] || 1) - 1), lvl: own(k)?.lvl || 1 });
   // le profil tel que les autres le voient. Rien de choisi : l'équipe du moment et son premier héros
   function profile() {
     const p = old(), team = (p.team?.length ? p.team.filter((k) => S().dex[k]) : St.team().map((h) => h.key)).slice(0, 5).map((k) => who(k)), f = p.hero && S().dex[p.hero[0]] ? who(...p.hero) : team[0] || who(S().heroes[0].key);
     return { hero: f, team, title: got(TITLES, p.title) ? p.title : 'debut', back: got(BACKS, p.back) ? p.back : 'depart', best: S().best || 0, heroes: met(S()) };
   }
-  const C = createCompte({ profile, skip: () => St.testing, change: (what) => { if (what === 'linked') sfx.reveal('legendaire'); else if (what === 'error') sfx.no(); if (box() && tab === 'amis') draw(); } }); St.onSave(C.soon);
+  const C = createCompte({ profile, skip: () => St.testing, change: (what) => { if (what === 'linked') sfx.reveal('legendaire'); else if (what === 'error') sfx.no(); else if (what === 'link') { if (C.twice) toast(LINKED); else if (box() || free()) show('amis'); return; } if (box() && tab === 'amis') draw(); } }); St.onSave(C.soon);
 
   // un ami peut jouer à une autre version : ce qu'on ne connaît pas est remplacé ou passé
   function card(name, p, { live = false, more = '' } = {}) {
-    const ok = (h) => h && D.HEROES[h.key], f = ok(p?.hero) ? p.hero : { key: 'tison', form: 0 }, R = D.RARITY[D.HEROES[f.key].rar];
-    return `<div class="pf ${live ? 'live' : ''}" style="--c:${R.color}"><canvas data-back="${BACKS[p?.back] ? p.back : 'depart'}"></canvas><span class="pface">${face(f.key, f.form, 3)}</span><div class="pname"><b>${esc(name)}</b><em>${(TITLES[p?.title] || TITLES.debut)[0]}</em><small>World Rush : niveau ${p?.best || 0}<br>${p?.heroes || 0} personnage${p?.heroes > 1 ? 's' : ''}</small></div><div class="pteam">${(p?.team || []).filter(ok).map((h) => `<span title="${D.HEROES[h.key].names[h.form]}, niveau ${h.lvl}">${face(h.key, h.form, 1.5)}<i>${h.lvl}</i></span>`).join('')}</div>${more}</div>`;
+    const ok = (h) => h && has(D.HEROES, h.key), f = ok(p?.hero) ? p.hero : { key: 'tison', form: 0 }, R = D.RARITY[D.HEROES[f.key].rar];
+    return `<div class="pf ${live ? 'live' : ''}" style="--c:${R.color}"><canvas data-back="${has(BACKS, p?.back) ? p.back : 'depart'}"></canvas><span class="pface">${face(f.key, f.form, 3)}</span><div class="pname"><b>${esc(name)}</b><em>${TITLES[has(TITLES, p?.title) ? p.title : 'debut'][0]}</em><small>World Rush : niveau ${p?.best || 0}<br>${p?.heroes || 0} personnage${p?.heroes > 1 ? 's' : ''}</small></div><div class="pteam">${(p?.team || []).filter(ok).map((h) => `<span title="${D.HEROES[h.key].names[h.form]}, niveau ${h.lvl}">${face(h.key, h.form, 1.5)}<i>${h.lvl}</i></span>`).join('')}</div>${more}</div>`;
   }
   const cell = (k, form, on, act, extra = '') => `<button class="hc ${on ? 'on' : ''}" style="--c:${D.RARITY[D.HEROES[k].rar].color}" data-a="${act}" data-k="${k}" aria-pressed="${!!on}">${face(k, form, 2)}<span>${D.HEROES[k].names[0]}</span>${extra}</button>`;
   const PAGES = {
@@ -92,8 +93,8 @@ export function createProfil({ St, open, toast, no, face, still, sfx }) {
   async function enter() { await C.prepare(); if (C.linked) { await C.load(); if (tab === 'amis') draw(); } }
   const keep = (f) => { f(P()); St.save(); draw(); }, doing = async (f, done, snd) => { try { const r = await f(); snd?.(r); if (done) toast(typeof done === 'function' ? done(r) : done); } catch (e) { no(SAY[e.message] || SAY.reseau); } draw(); };
   const twice = (k, say) => { if (sure === k) { sure = null; return true; } sure = k; no(say); return false; };
-  document.addEventListener('submit', (e) => { const f = e.target.dataset.f; if (!f || !box()) return; e.preventDefault(); const v = e.target.elements.code.value.trim(); if (!v) return; if (f === 'code') C.enter(v); else { e.target.elements.code.value = ''; C.drop(); doing(() => C.add(v), (r) => (r.already ? `${r.friend.name} est déjà dans ta liste.` : `${r.friend.name} est dans ta liste.`), (r) => (r.already ? sfx.click() : sfx.reveal('epique'))); } });
-  setTimeout(() => C.load(), 1500); // les boutons de partage ont besoin du compte
+  document.addEventListener('submit', (e) => { const f = e.target.dataset.f; if (!f || !box()) return; e.preventDefault(); const v = e.target.elements.code.value.trim(); if (!v) return; if (f === 'code') C.enter(v); else if (!adding) { adding = true; doing(() => C.add(v).finally(() => { adding = false; }), (r) => (r.already ? `${r.friend.name} est déjà dans ta liste.` : `${r.friend.name} est dans ta liste.`), (r) => { const i = box()?.querySelector('[data-f=ami] input'); if (i) i.value = ''; r.already ? sfx.click() : sfx.reveal('epique'); }); } });
+  setTimeout(() => { C.load(); if (C.twice) toast(LINKED); }, 1500); // les boutons de partage ont besoin du compte
   return {
     compte: C, profile, loud: ['pftab', 'pfhero', 'pfteam', 'pfauto', 'pftitle', 'pfback', 'pfcopy'], // ces boutons ont leur propre son, pas le clic ordinaire
     dot: () => !!C.invite || !!C.given, canShare: (k) => !St.testing && C.salons.includes(k),

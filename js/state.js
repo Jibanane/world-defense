@@ -31,7 +31,10 @@ const TWO = globalThis.WDBUILD != null; let leaving = false;
 function leave(admin, copy, j) { save(); leaving = true; mode(admin ? 'admin' : 'normal'); try { if (j) localStorage.setItem(KEY, JSON.stringify(j)); if (admin && (copy || !read(TEST))) localStorage.setItem(TEST, localStorage.getItem(KEY) || JSON.stringify(S)); } catch { /* stockage indisponible */ } location.reload(); return true; }
 // passe d'une partie à l'autre. La première partie admin est une copie de la partie normale ; `copy` recommence depuis cette copie
 export function swap(admin = !testing, copy = false) { if (TWO) return leave(admin, copy); save(); const real = structuredClone(S); testing = admin; mode(admin ? 'admin' : 'normal'); adopt(admin ? (!copy && read(TEST)) || read(KEY) || real : read(KEY)); save(); }
-export function save() { if (leaving) return; try { localStorage.setItem(testing ? TEST : KEY, JSON.stringify(S)); } catch { S.nosave = true; } for (const f of listeners) f(); }
+export function save() { if (leaving) return; delete S.nosave; try { localStorage.setItem(testing ? TEST : KEY, JSON.stringify(S)); } catch { S.nosave = true; } for (const f of listeners) f(); }
+// le jeu ouvert dans deux onglets : dès que l'un enregistre, l'autre s'arrête. Sinon sa partie, plus vieille, effacerait la bonne
+let elsewhere = null; export const stale = () => leaving, onElsewhere = (f) => { elsewhere = f; }; const yieldTo = (k, v) => { if (leaving || !v || k !== (testing ? TEST : KEY)) return; leaving = true; elsewhere?.(); };
+globalThis.addEventListener?.('storage', (e) => yieldTo(e.key, e.newValue)); globalThis.addEventListener?.('pageshow', (e) => { if (!e.persisted || S.nosave) return; try { const k = testing ? TEST : KEY, v = localStorage.getItem(k); if (v !== JSON.stringify(S)) yieldTo(k, v); } catch { /* stockage indisponible */ } }); // une page gardée en mémoire par le navigateur n'a pas entendu l'autre
 // une partie qui voyage d'un appareil à l'autre, par le presse-papiers. WD2 : compressée, et les stats arrondies au millième (vers le haut, pour garder leur lettre), sinon le code est trop long pour un message
 const squeeze = async (bytes, S2) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(S2)).arrayBuffer());
 export async function exportSave() {
@@ -119,7 +122,7 @@ export function duelState(k) {
   const prize = Object.keys(D.PATHS[q.hero][q.form].part || {})[0]; return { hero: h, list, prize, done: !h && L.some((x) => x.form > q.form), won: !!prize && part(prize) > 0 };
 }
 // compose l'équipe d'un défi (les personnages Trésor restent), et la remet comme avant
-export function duelTeam(k) { const { hero: h } = duelState(k), q = D.DUELS[k]; if (!h) return false; const a = alone(); if (a?.key === q.hero && a.form === q.form) return true; S.oldTeam = [...S.team]; S.team = [h.id, ...team().filter((x) => D.HEROES[x.key].kind === 'farm').map((x) => x.id)]; save(); return true; }
+export function duelTeam(k) { const { hero: h } = duelState(k), q = D.DUELS[k]; if (!h) return false; const a = alone(); if (a?.key === q.hero && a.form === q.form) return true; if (!S.oldTeam || !a) S.oldTeam = [...S.team]; /* déjà seul pour un défi : l'équipe d'avant reste la bonne */ S.team = [h.id, ...team().filter((x) => D.HEROES[x.key].kind === 'farm').map((x) => x.id)]; save(); return true; }
 export function restoreTeam() { const t = (S.oldTeam || []).filter(hero); if (t.length) S.team = t; S.oldTeam = null; save(); }
 // où trouver un matériau : [lieu, ce qu'il donne, chance, destination]. mat : un artéfact, un type (essences), 'core' ou 'gold'
 export function sources(mat) {
