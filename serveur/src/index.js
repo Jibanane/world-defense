@@ -6,7 +6,7 @@
 // Depuis le salon de Discord (/verify), il n'y a pas de clé : le code est alors plus long, donc impossible à deviner.
 import { DurableObject } from 'cloudflare:workers';
 import { cleanHero, cleanProfile } from './profile.js';
-import { ICONS } from './jeu.js'; import { KINDS, NAMES, PINGS, SIGNS, iconFile, pinged, posts, shared } from './salons.js'; import { RELEASES, TEASERS } from './annonces.js';
+import { ICONS } from './jeu.js'; import { KINDS, NAMES, PINGS, SIGNS, hello, iconFile, pinged, posts, shared } from './salons.js'; import { RELEASES, TEASERS } from './annonces.js';
 
 const DAY = 86400000, SESSION = 180 * DAY, LOGIN = 10 * 60000, MAX_FRIENDS = 100, TRIES = 5, LONG = 12, GAME = 'https://jibanane.github.io/world-defense/';
 const SCHEMA = [
@@ -119,7 +119,7 @@ async function befriend(p, body, env) {
 // Les images partent avec le message : quand il doit les chercher lui-même à leur adresse, Discord les laisse parfois vides. Une image introuvable arrête l'envoi
 async function say(env, method, path, body) {
   const to = `${api(env)}/channels/${path}`, headers = { ...UA, authorization: `Bot ${env.BOT_TOKEN}` }; if (!body) return fetch(to, { method, headers });
-  const files = []; const t = JSON.stringify(body).replace(/"url":"(https:[^"]+\/partage\/([\w-]+\.(?:webp|png)))[^"]*"/g, (_, url, n) => { if (!files.some((f) => f.n === n)) files.push({ n, url }); return `"url":"attachment://${n}"`; });
+  const files = []; const t = JSON.stringify(body).replace(/"url":"(https:\/\/(?:[^"]+\/partage|cdn\.discordapp\.com\/[\w/]+)\/([\w-]+\.(?:webp|png))[^"]*)"/g, (_, url, n) => { if (!files.some((f) => f.n === n)) files.push({ n, url }); return `"url":"attachment://${n}"`; });
   const form = new FormData(); await Promise.all(files.map(async (f) => { const r = await fetch(env.ICONS_FROM ? `${env.ICONS_FROM}/${f.n}` : f.url); if (!r.ok) throw new Error(`image ${f.n} ${r.status}`); f.b = await r.arrayBuffer(); }));
   form.set('payload_json', JSON.stringify({ ...JSON.parse(t), attachments: files.map((f, id) => ({ id, filename: f.n })) })); files.forEach((f, id) => form.set(`files[${id}]`, new Blob([f.b], { type: f.n.endsWith('png') ? 'image/png' : 'image/webp' }), f.n));
   return fetch(to, { method, headers, body: form });
@@ -177,6 +177,22 @@ async function announce(env, icons) {
     const r = old ? await say(env, 'PATCH', `${old.room}/messages/${old.id}`, pinged(body, old.ping)) : await say(env, 'POST', `${room}/messages`, { ...pinged(body, env[p.ping], true), nonce: (await sha(p.key)).slice(0, 24), enforce_nonce: true });
     if (!r.ok && !(old && r.status === 404)) { console.error(p.key, r.status, await r.text()); continue; } await write(env, p.key, old ? { ...old, sum } : { room, id: (await r.json()).id, sum, ping: env[p.ping] }); // supprimé à la main : il n'est pas reposté
   } catch (e) { console.error(p.key, e.message); }
+}
+// les arrivées : chaque minute, le bot lit la liste des membres (il faut « Server Members Intent » dans le portail Discord). Il ne salue que ceux arrivés après sa première lecture, une seule fois, et jamais un bot
+let salute = null, rest = 0;
+const welcome = (env) => (salute ??= welcomeOnce(env).catch((e) => console.error('accueil', e.message)).finally(() => { salute = null; }));
+async function welcomeOnce(env) {
+  const room = env.SALON_ACCUEIL; if (!env.BOT_TOKEN || !room || Date.now() < rest) return; rest = Date.now() + Math.min(20000, +(env.GREET_PAUSE ?? 20000)); const all = [];
+  for (let after = '0', i = 0; i < 10; i++) {
+    const r = await fetch(`${api(env)}/guilds/${env.GUILD_ID}/members?limit=1000&after=${after}`, { headers: { ...UA, authorization: `Bot ${env.BOT_TOKEN}` } }); if (!r.ok) { await write(env, 'arrivees', { ...(await note(env, 'arrivees')), why: r.status }); return; }
+    const l = await r.json(); all.push(...l); if (l.length < 1000) break; after = l.at(-1).user.id;
+  }
+  const old = await note(env, 'arrivees'), since = old?.since ?? Date.now(); if (!old?.since || old.why) await write(env, 'arrivees', { since }); const people = all.filter((m) => !m.user.bot).map((m) => ({ ...m, at: Date.parse(m.joined_at) })).sort((a, b) => a.at - b.at), icons = await note(env, 'icons'); let left = 5;
+  for (const [i, m] of people.entries()) {
+    if (m.at <= Math.max(since, Date.now() - 30 * 60000)) continue; const k = `salut:${await sha(m.user.id)}`; if (await note(env, k)) continue; if (left-- < 1) return; // cinq par minute au plus. Après une demi-heure, c'est trop tard
+    await write(env, k, 1); const r = await say(env, 'POST', `${room}/messages`, hello(m.user, i + 1, icons, env)).catch((e) => ({ ok: false, status: e.message, text: () => '' })); // noté avant l'envoi : jamais deux fois
+    if (!r.ok) { console.error('accueil', r.status, await r.text()); await env.DB.prepare('DELETE FROM notes WHERE k = ?').bind(k).run(); }
+  }
 }
 // les petites icônes du jeu, rangées dans l'application Discord : seules celles qui manquent sont envoyées
 async function paintIcons(env) {
@@ -236,8 +252,9 @@ async function answer(req, env) {
     if (req.method === 'GET' && url.pathname === '/verify') return await login(url, env, false);
     if (req.method === 'GET' && url.pathname === '/callback') return await callback(req, url, env);
     if (req.method === 'GET' && url.pathname === '/') {
-      await greet(env, url.origin); const now = await placed(env), why = (await note(env, 'why')) || {}, miss = ['DISCORD_SECRET', 'BOT_TOKEN'].filter((k) => !env[k]).map((k) => `${k} manque dans Cloudflare`); for (const [k, { label }] of Object.entries(NAMES)) if (!now[k]) miss.push(`${label} : ${why[k] || 'pas encore cherché'}`);
+      await greet(env, url.origin); const now = await placed(env); await welcome(now); const seen = await note(env, 'arrivees'), why = (await note(env, 'why')) || {}, miss = ['DISCORD_SECRET', 'BOT_TOKEN'].filter((k) => !env[k]).map((k) => `${k} manque dans Cloudflare`); for (const [k, { label }] of Object.entries(NAMES)) if (!now[k]) miss.push(`${label} : ${why[k] || 'pas encore cherché'}`);
       for (const [k, sign] of Object.entries(SIGNS)) { const m = await note(env, k); if (now[sign.room]) miss.push(`${NAMES[sign.room].label} : ${m?.want?.startsWith(`${now[sign.room]}.${sign.v}.`) ? `message à jour, images reçues par Discord : ${m.pics ?? 0}` : 'message pas encore à jour'}`); }
+      if (now.SALON_ACCUEIL) miss.push(`Arrivées : ${seen?.why ? `liste des membres refusée (${seen.why}). Activer « Server Members Intent » dans le portail Discord` : 'suivies'}`);
       for (const p of posts(RELEASES, TEASERS)) { const m = await note(env, p.key); miss.push(`${NAMES[p.room].label}, ${p.key} : ${m ? 'posté' : 'en attente'}`); }
       return page('World Defense', `<p>Le serveur des comptes est en marche.</p>${miss.map((x) => `<p>${x}</p>`).join('')}`);
     }
@@ -248,7 +265,8 @@ async function answer(req, env) {
 export class Comptes extends DurableObject {
   constructor(ctx, env) { super(ctx, env); this.all = { ...env, DB: open(ctx) }; }
   fetch(req) { return answer(req, this.all); }
+  // appelé chaque minute : les arrivées, et toutes les dix minutes les autres messages
+  async tick(minute) { if (minute % 10 === 0) await greet(this.all, this.all.BASE); await welcome(await placed(this.all)); }
 }
 const toAll = (req, env) => env.COMPTES.get(env.COMPTES.idFromName('tous')).fetch(req);
-// scheduled : toutes les dix minutes, le bot regarde s'il a quelque chose à écrire
-export default { fetch: toAll, scheduled: (e, env) => toAll(new Request(`${env.BASE}/`), env) };
+export default { fetch: toAll, scheduled: (e, env) => env.COMPTES.get(env.COMPTES.idFromName('tous')).tick(Math.floor(e.scheduledTime / 60000)) };
