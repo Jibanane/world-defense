@@ -78,14 +78,14 @@ async function callback(req, url, env) {
   const u = await whoIs(env, code, `${url.origin}/callback`); if (!u?.id) return page('Discord n\'a pas répondu', again, { status: 502 });
   const name = String(u.global_name || u.username).slice(0, 32), avatar = /^[\w]{1,64}$/.test(u.avatar || '') ? u.avatar : null, now = Date.now();
   await env.DB.prepare('INSERT INTO players (id, pid, code, name, avatar, seen) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET name = excluded.name, avatar = excluded.avatar, seen = excluded.seen').bind(u.id, word(12), word(10), name, avatar, now).run();
-  const long = L.challenge.startsWith('discord:'), got = await role(env, u.id), pass = word(long ? LONG : 6); await env.DB.prepare('UPDATE logins SET code = ?, player = ?, role = ? WHERE state = ?').bind(long ? await sha(pass) : pass, u.id, got, key).run();
-  if (long) return page(`Bonjour ${esc(name)} !`, `<p>${{ ok: 'Tu as le rôle « Vérifié ».', absent: 'Rejoins le serveur Discord du jeu pour recevoir ton rôle.', error: 'Ton rôle n\'a pas pu être donné. Tu pourras le redemander depuis le jeu.' }[got]}</p><p>Pour relier le jeu, ouvre <strong>Profil</strong>, puis <strong>Amis</strong>, et entre ce code :</p><b class="l">${pass}</b><p><a href="${GAME}#code=${pass}">Ouvrir le jeu avec ce code</a></p><p>Il marche pendant dix minutes. Ne le donne à personne.</p>`, { headers: { 'set-cookie': 'wd=; Path=/callback; Max-Age=0' } });
+  const long = L.challenge.startsWith('discord:'), pass = word(long ? LONG : 6); await env.DB.prepare('UPDATE logins SET code = ?, player = ? WHERE state = ?').bind(long ? await sha(pass) : pass, u.id, key).run();
+  if (long) return page(`Bonjour ${esc(name)} !`, `<p>Pour relier le jeu, ouvre <strong>Profil</strong>, puis <strong>Amis</strong>, et entre ce code. Tu reçois le rôle « Vérifié » dès que le jeu l'accepte.</p><b class="l">${pass}</b><p><a href="${GAME}#code=${pass}">Ouvrir le jeu avec ce code</a></p><p>Il marche pendant dix minutes. Ne le donne à personne.</p>`, { headers: { 'set-cookie': 'wd=; Path=/callback; Max-Age=0' } });
   // le jeu reçoit le code tout seul s'il est encore là ; sinon on le recopie
   return page(`Bonjour ${esc(name)} !`, `<p>Retourne dans le jeu. S'il te demande un code, recopie celui-ci :</p><b>${pass}</b><p>Ne le donne à personne.</p>`, { script: `try{window.opener&&window.opener.postMessage({wd:'code',code:${JSON.stringify(pass)}},${JSON.stringify(L.origin)})}catch(e){}`, headers: { 'set-cookie': 'wd=; Path=/callback; Max-Age=0' } });
 }
 async function token(body, env) {
   const key = String(body.key || ''), code = String(body.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-  if (code.length === LONG) { const L = await env.DB.prepare("DELETE FROM logins WHERE code = ? AND until > ? AND challenge LIKE 'discord:%' RETURNING player, role").bind(await sha(code), Date.now()).first(); if (!L) throw new Stop(403, 'code'); return session(L, env); }
+  if (code.length === LONG) { const L = await env.DB.prepare("DELETE FROM logins WHERE code = ? AND until > ? AND challenge LIKE 'discord:%' RETURNING player").bind(await sha(code), Date.now()).first(); if (!L) throw new Stop(403, 'code'); return session(L, env); }
   if (!/^[0-9a-f]{64}$/.test(key)) throw new Stop(403, 'code');
   // l'essai se compte avant de comparer : lancer des essais en même temps ne sert à rien
   const L = await env.DB.prepare('UPDATE logins SET tries = tries + 1 WHERE challenge = ? AND until > ? AND player IS NOT NULL AND tries < ? RETURNING *').bind(await sha(key), Date.now(), TRIES).first();
@@ -95,7 +95,7 @@ async function token(body, env) {
 }
 async function session(L, env) {
   const t = secret(); await env.DB.prepare('INSERT INTO sessions (hash, player, until) VALUES (?, ?, ?)').bind(await sha(t), L.player, Date.now() + SESSION).run();
-  return { token: t, role: L.role };
+  return { token: t, role: await role(env, L.player) }; // « Vérifié » veut dire que le jeu est relié : pas de rôle avant que le code soit accepté
 }
 
 // ---------- le compte ----------
