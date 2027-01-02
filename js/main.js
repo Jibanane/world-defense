@@ -23,6 +23,7 @@ import { live } from './live.js';
 import { createFullscreen } from './fullscreen.js';
 import { createCloud } from './cloud.js';
 import { createTuto } from './tuto.js';
+import { createProfil } from './profil.js';
 
 const $ = (s) => document.querySelector(s); const cv = $('#cv'), ui = $('#ui'), nav = $('#nav'), topEl = $('#top'), modal = $('#modal');
 const S = () => St.S; St.load(); setSound(S().sound); const music = createMusic(); music.on = S().music !== false;
@@ -51,6 +52,7 @@ const closeModal = () => { modal.className = ''; modal.innerHTML = ''; const f =
 // ---------- barre du haut et navigation ----------
 const patch = createPatchnote({ S, save: () => St.save(), calm: () => screen === 'home' && !tuto.todo && !modal.className && !document.querySelector('.evo') && !document.body.classList.contains('dev') && !document.hidden });
 const screenFull = createFullscreen({ St, open: (h) => openModal(h), close: () => closeModal(), toast: (t) => toast(t), ico, home: () => { loud(); go('home'); }, redraw: () => drawTop() });
+const profil = createProfil({ St, open: openModal, toast: (t) => toast(t), no: (t) => no(t), still, sfx, face: (k, form, n) => img(heroSprite(k, form), n).replace('class="px"', 'class="px hs"') });
 function drawTop() {
   const s = S(), p = (i, t, x, n) => `<span class="pill res p-${i}" tabindex="0" aria-label="${t} : ${n}. ${x}">${ico(i, 2)}${n}<span class="tip" role="tooltip"><b>${t}</b>${x}</span></span>`;
   if (screen === 'battle') { if (B) drawBattleTop(); return; }
@@ -60,7 +62,7 @@ const DEV = !location.hostname.endsWith('.github.io') || new URLSearchParams(loc
 const LOW = matchMedia('(max-height: 500px) and (orientation: landscape)'); // téléphone couché
 const testPill = () => { if (DEV) topEl.querySelector('.grow').insertAdjacentHTML('beforebegin', `<button class="pill save" style="--c:${St.testing ? '#fb7185' : '#7ee06a'}" data-a="swap" title="Passer sur ma partie ${St.testing ? 'normale' : 'admin'}"><i>${St.testing ? 'Admin' : 'Normale'}</i> ⇄</button>`); };
 const NAV = [['play', 'Jouer', 'rush'], ['team', 'Équipe', 'team'], ['summon', 'Invoquer', 'summon'], ['defis', 'Quêtes', 'quests'], ['bag', 'Sac', 'bag']];
-const dots = () => ({ team: S().heroes.some(St.canEvolve), summon: S().gems >= St.PULL10, defis: St.claimable() });
+const dots = () => ({ team: S().heroes.some(St.canEvolve), summon: S().gems >= St.PULL10, defis: St.claimable(), profil: profil.dot() });
 function drawNav() { if (['battle', 'village', 'home', 'play', 'climb'].includes(screen)) { nav.innerHTML = ''; return; } const d = dots(); nav.innerHTML = NAV.map(([k, n, i]) => `<button data-a="${k}" class="${screen === k || (k === 'play' && screen === 'story') ? 'on' : ''}">${ico(i, 2)}${n}${d[k] ? '<i></i>' : ''}</button>`).join(''); }
 // chaque menu s'ouvre du côté où il se trouve dans la barre ; les grands changements passent derrière un rideau
 const PLACE = { home: 0, play: 1, climb: 1.2, story: 1.5, team: 2, summon: 3, defis: 4.5, bag: 5 }; let enterT = 0;
@@ -83,7 +85,7 @@ function home() {
   ui.innerHTML = `<div class="home"><h1 class="logo"><span>World</span><span>Defense</span></h1><div class="menu">
     ${mi('play', 'rush', 'Jouer', r ? `World Rush en cours, niveau ${r.level}` : 'World Rush ou Histoire', 'go')}
     ${mi('summon', 'summon', 'Invoquer', `À l'honneur : ${D.HEROES[b.stars[0]].names[0]} et ${D.HEROES[b.stars[1]].names[0]}`)}
-    <div class="mini">${mi('team', 'team', 'Équipe')}${mi('defis', 'quests', 'Quêtes')}${mi('bag', 'bag', 'Sac')}${mi('bye', 'exit', 'Quitter')}${DEV ? mi('dev', 'tool', 'Console dev') : ''}</div></div></div>`;
+    <div class="mini">${mi('team', 'team', 'Équipe')}${mi('defis', 'quests', 'Quêtes')}${mi('bag', 'bag', 'Sac')}${mi('profil', 'star', 'Profil')}${mi('bye', 'exit', 'Quitter')}${DEV ? mi('dev', 'tool', 'Console dev') : ''}</div></div></div>`;
 }
 const villageName = (level) => D.VILLAGES[(Math.floor((level - 1) / 5) - 1 + 100) % 10];
 // la Longue Nuit n'existe pas encore à l'écran tant que sa cinématique n'est pas passée
@@ -613,7 +615,7 @@ function resultBox(log, mode, sum) {
 
 const evoFlash = (h, drop = false) => playEvolution(h, { music, drop });
 // ---------- commandes ----------
-const A = { ...screenFull.actions,
+const A = { ...screenFull.actions, ...profil.actions,
   home: () => { modal.className = ''; go('home'); }, story: () => { modal.className = ''; go('story'); }, team: () => go('team'), summon: () => go('summon'), upgrade: (d) => go('team', d.id ? { id: +d.id, open: 1 } : {}), unsheet: () => { sc.open = 0; ui.querySelector('.cols.open')?.classList.remove('open'); sfx.back(); }, odds: oddsBox, patch: () => patch.open(), unsel: () => { BV.sel = null; sfx.back(); }, twmore: () => { sc.twFull = !sc.twFull; const e = $('.tw'); e.classList.toggle('slim', !sc.twFull); e.querySelector('.more').textContent = sc.twFull ? 'Réduire' : 'Fiche'; }, target: () => { const w = BV.sel, k = Object.keys(TARGET); if (w) { w.target = k[(k.indexOf(w.target) + 1) % k.length]; sfx.click(); } },
   traits: () => { const e = Object.entries(D.TRAITS), t = e.reduce((a, [, x]) => a + x.w, 0); openModal(`<h2>Chances des traits</h2><p class="m">Un héros invoqué a ${D.SUMMON_TRAIT * 100} % de chance d'arriver avec un trait. Un cristal de trait en donne toujours un.</p><div class="odds traits">${e.map(([k, x]) => `<div style="--c:${x.color};grid-template-columns:30px 1fr 56px">${ico(`t_${k}`, TR)}<span style="color:${x.color}">${x.name}<small>${x.text}</small></span><b>${pct(x.w / t)}</b></div>`).join('')}</div><button data-a="${half() ? 'tent' : 'close'}">Fermer</button>`); },
   tab: (d) => { if (!!sc.hard === !!d.h) return; if (d.h && S().story < D.STAGE_FROM) return toast('Finis toutes les parties de l\'histoire pour ouvrir les World Stages'); sc.hard = !!d.h; if (sc.hard) sfx.storm(); else sfx.calm(); tune(); rain(); story(); const e = $('.lvl'); e.classList.add('late'); }, lv: (d) => pickCamp(sc.n + +d.d), none: () => {},
@@ -658,7 +660,7 @@ function slotBox(h, k) {
   openModal(`<h2>${D.SLOTS[k]} ${/^[aeiouéèêh]/i.test(hName(h)) ? 'd\'' : 'de '}${hName(h)}</h2>${on ? `<div class="list">${row(on, true)}</div>` : ''}<div class="list">${L.map((i) => row(i)).join('') || `<p class="m">${on ? 'Rien d\'autre' : 'Rien'} à mettre ici pour l'instant. Les mini-boss du World Rush lâchent des équipements.</p>`}</div><button data-a="${half() ? 'tent' : 'close'}">Fermer</button>`, 'wide'); closeCb = () => { sc.slot = null; };
 }
 const again = () => { if (half()) { tent(); drawTop(); } else refresh(); };
-document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b || b.disabled || dropped) return; wake(); music.start(context()); if (['close', 'quit2'].includes(b.dataset.a)) sfx.back(); else if (!['home', 'play', 'story', 'team', 'summon', 'upgrade', 'bag', 'rushgo', 'worlds', 'stages', 'splay', 'sagain', 'newrush', 'cont', 'see', 'sellgoto', 'tab', 'lv', 'lock', 'mark', 'none', 'selrar', 'sellsel2', 'release2', 'odds', 'passives', 'traits', 'help', 'pull', 'train', 'evolve', 'pick', 'forge', 'sell', 'rankup', 'units', 'unitup', 'unitall', 'recall', 'patch', 'act', 'target', 'unsel', 'rstat', 'rtrait', 'keep'].includes(b.dataset.a)) sfx.click(); A[b.dataset.a]?.(b.dataset, e); });
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b || b.disabled || dropped) return; wake(); music.start(context()); if (['close', 'quit2'].includes(b.dataset.a)) sfx.back(); else if (!['home', 'play', 'story', 'team', 'summon', 'upgrade', 'bag', 'rushgo', 'worlds', 'stages', 'splay', 'sagain', 'newrush', 'cont', 'see', 'sellgoto', 'tab', 'lv', 'lock', 'mark', 'none', 'selrar', 'sellsel2', 'release2', 'odds', 'passives', 'traits', 'help', 'pull', 'train', 'evolve', 'pick', 'forge', 'sell', 'rankup', 'units', 'unitup', 'unitall', 'recall', 'patch', ...profil.loud, 'act', 'target', 'unsel', 'rstat', 'rtrait', 'keep'].includes(b.dataset.a)) sfx.click(); A[b.dataset.a]?.(b.dataset, e); });
 // survol : un petit bip, ou la voix du type du héros
 document.addEventListener('pointerover', (e) => { if (e.pointerType === 'touch') return; const b = e.target.closest?.('button, [data-voice]'); if (!b || b.disabled || b.contains(e.relatedTarget) || b.closest('#patch')) return; if (b.dataset.voice) sfx.voice(b.dataset.voice); else sfx.hover(); });
 document.addEventListener('pointerover', (e) => { if (BV?.sel && screen === 'battle') { const p = e.target.closest?.('[data-peek]'); setPeek(p ? +p.dataset.peek : e.target.closest?.('[data-a=rankup]') ? BV.sel.rank + 1 : 0); } if (screen === 'play' && e.pointerType !== 'touch') setSide(document.elementsFromPoint(e.clientX, e.clientY).map((x) => x.closest('[data-side]')).find(Boolean)?.dataset.side || ''); }); // les boutons du haut passent devant une montagne : elle reste choisie dessous
@@ -744,7 +746,7 @@ export function frame(t) {
 }
 const loop = (t) => { requestAnimationFrame(loop); if (!document.hidden) frame(t); };
 // pour les essais : le jeu est pilotable depuis la console
-window.WR = { get cloud() { return cloud; }, patch, tuto, VERSION, music, get mtn() { return mtn; }, get summit() { return summit; }, get BV() { return BV; }, get sc() { return sc; }, get B() { return B; }, get S() { return St.S; }, St, go, startBattle, startRushBattle, evo: evoFlash, get screen() { return screen; } };
+window.WR = { profil, get cloud() { return cloud; }, patch, tuto, VERSION, music, get mtn() { return mtn; }, get summit() { return summit; }, get BV() { return BV; }, get sc() { return sc; }, get B() { return B; }, get S() { return St.S; }, St, go, startBattle, startRushBattle, evo: evoFlash, get screen() { return screen; } };
 setInterval(() => { if (screen !== 'summon' || modal.className) return; const b = St.banner(); if (b.id !== sc.bid) { summonPage(); sfx.reveal('rare'); } else $('#bt').textContent = left(b); }, 1000);
 await Promise.race([document.fonts.load('16px Jersey'), new Promise((r) => setTimeout(r, 1500))]).catch(() => {});
 // PC et téléphone : la partie suit d'un appareil à l'autre
@@ -757,7 +759,7 @@ const cloud = createCloud({ St, toast: (t) => toast(t), busy: () => screen === '
 go('home'); if (St.testing && DEV) dev.toggle();
 // première visite sur cet appareil : la partie est peut-être déjà sur le compte, on lui laisse le temps d'arriver avant d'ouvrir le tutoriel
 if (!S().seen.tuto) Promise.all([new Promise((r) => setTimeout(r, 700)), Promise.race([cloud.ready, new Promise((r) => setTimeout(r, 6000))])]).then(() => { if (!S().seen.tuto && screen === 'home' && !modal.className) tuto.open(); });
-else if (S().seen.lantern) setTimeout(() => { if (screen === 'home' && !modal.className) screenFull.invite(); }, 900); // ceux qui ont déjà vu l'intro. Les autres la voient en fermant celle de la lanterne
+else if (S().seen.lantern) setTimeout(() => { if (screen === 'home' && !modal.className && !profil.invited()) screenFull.invite(); }, 900); // ceux qui ont déjà vu l'intro. Les autres la voient en fermant celle de la lanterne
 live.busy = () => screen === 'battle' || tuto.on; live.save = () => St.save();
 // les images des héros se préparent pendant les temps morts, pour que les menus s'ouvrent sans à-coup
 { const todo = Object.keys(D.HEROES).flatMap((k) => [0, 1, 2].map((f) => [k, f])), idle = window.requestIdleCallback || ((f) => setTimeout(() => f({ timeRemaining: () => 4 }), 60)); const warm = (d) => { do { const x = todo.shift(); if (!x) return; img(heroSprite(...x), 1); } while (d.timeRemaining() > 3); idle(warm); }; idle(warm); }

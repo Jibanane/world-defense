@@ -6,6 +6,16 @@
 //   Retouche trop petite : réécrire la phrase concernée, sans nouvelle ligne.
 // stars : les vedettes debout sur la crête. { hero, form }, { foe } ou { ico }, puis name et text.
 export const PATCHES = [
+  { version: '1.5.0', date: '2 janvier 2027', name: 'Les profils', theme: { sky: ['#1b1650', '#7a6fe0'], land: '#dfe6fb', shade: '#5a5aa8', color: '#ffcf40' },
+    stars: [
+      { ico: 'star', color: '#ffcf40', name: 'Ton profil', text: 'Ton héros en photo, ton équipe préférée, un titre et un fond. Le bouton est à l\'accueil.' },
+    ],
+    news: [
+      'Un profil à ton image : ton héros préféré en photo, et cinq héros à montrer.',
+      'Des titres et des fonds animés à gagner en jouant.',
+      'Relie ton compte Discord, en bas de l\'onglet Amis, pour recevoir le rôle « Vérifié » sur le serveur.',
+      'Ajoute tes amis avec un code ou un lien, et regarde leur profil.',
+    ], better: [], fixes: [], small: [] },
   { version: '1.4.3', date: '26 décembre 2026', name: 'La flamme bleue', theme: { sky: ['#141a44', '#5fa8e0'], land: '#cfe3f5', shade: '#5a6fa8', color: '#8fdcff' },
     stars: [
       { ico: 'b_givre', color: '#8fdcff', name: 'La flamme bleue', text: 'Quand la Reine tombe, la glace de ta lanterne éclate. Regarde bien la flamme.' },

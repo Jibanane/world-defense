@@ -1,6 +1,6 @@
 {
- "version": "1.4.3",
- "build": "af398221afa6",
+ "version": "1.5.0",
+ "build": "73deb0fd160a",
  "files": [
   "index.html",
   "style.css",
@@ -16,6 +16,7 @@
   "js/climate.js",
   "js/cloud.js",
   "js/colossus.js",
+  "js/compte.js",
   "js/data.js",
   "js/decor.js",
   "js/dev.js",
@@ -30,6 +31,7 @@
   "js/music.js",
   "js/patches.js",
   "js/patchnote.js",
+  "js/profil.js",
   "js/render.js",
   "js/sfx.js",
   "js/sprites.js",
