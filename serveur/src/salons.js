@@ -76,6 +76,8 @@ export const posts = (releases, teasers) => [
   ]),
   ...teasers.map((t) => ({ key: `teaser:${t.id}`, room: 'SALON_TEASERS', ping: 'ROLE_TEASERS', body: () => box(t.color, images([`teaser-${t.id}.webp`, t.title]), text(`# ${t.title}\n${t.text}`)) })),
 ];
+// les compteurs en haut du serveur : des salons vocaux fermés, dont le nom change. m : les membres, sans les bots
+export const STATS = { members: (m) => `👥 Members: ${m.length}`, verified: (m, env) => `✅ Verified: ${m.filter((x) => x.roles?.includes(env.ROLE_ID)).length}` };
 // le petit mot pour une nouvelle personne. u : ce que Discord dit d'elle. Son pseudo vient de la mention, jamais écrit en clair
 const HELLO = ['The mountain just got a new climber.', 'Grab a lantern, the trail starts here.', 'The campfire is warm. Take a seat!', 'One more hero for the climb.'];
 export const hello = (u, count, icons, env) => ({ ...box(GOLD, side(u.avatar ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=256` : `https://cdn.discordapp.com/embed/avatars/${(BigInt(u.id) >> 22n) % 6n}.png`, 'Profile picture', `### ${ic(icons, 'lantern')}Welcome, <@${u.id}>!\n${HELLO[count % HELLO.length]}${env.SALON_REGLES ? `\nRead <#${env.SALON_REGLES}> to open all the channels.` : ''}\n-# Adventurer no. ${count}`)), allowed_mentions: { parse: [], users: [u.id] } });
