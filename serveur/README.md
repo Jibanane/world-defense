@@ -1,9 +1,9 @@
 # Serveur des comptes Discord
 
-Un petit serveur Cloudflare : relier son compte Discord, recevoir le rôle « Vérifié », voir le profil de ses amis. Il sert à partir de la 2.0.
+Un petit serveur Cloudflare : relier son compte Discord, recevoir le rôle « Vérifié », voir le profil de ses amis, partager un record, un profil ou un héros dans les salons du serveur Discord. Il sert depuis la 1.5.0.
 
 ## Ce qu'il garde
-L'identifiant Discord, le pseudo, l'avatar, le profil du jeu et la liste d'amis. Le joueur peut tout effacer depuis le jeu. Le jeton que Discord donne pendant la connexion n'est pas enregistré.
+L'identifiant Discord, le pseudo, l'avatar, le profil du jeu, la liste d'amis et la trace des partages. Le joueur peut tout effacer depuis le jeu. Le jeton que Discord donne pendant la connexion n'est pas enregistré.
 
 ## Mise en ligne
 1. Remplir `CLIENT_ID`, `GUILD_ID` et `ROLE_ID` dans `wrangler.jsonc`. Ils ne sont pas secrets.
@@ -11,6 +11,16 @@ L'identifiant Discord, le pseudo, l'avatar, le profil du jeu et la liste d'amis.
 3. Dans les réglages du Worker, ajouter deux secrets : `DISCORD_SECRET` et `BOT_TOKEN`. Ne jamais les écrire dans le dépôt.
 4. Dans le portail Discord, rubrique OAuth2, ajouter l'adresse de retour : `https://<adresse du Worker>/callback`.
 5. Mettre l'adresse du Worker dans `SERVEUR`, en haut de `js/compte.js`.
+
+## Les salons
+Remplir les identifiants dans `wrangler.jsonc`. Un champ vide ferme cette partie.
+- `SALON_VERIFY` : le bot y laisse un message avec le bouton « Me vérifier ».
+- `SALON_REGLES` et `ROLE_MEMBRE` : le bouton des règles donne ce rôle. Le rôle du bot doit être au-dessus.
+- `SALON_RECORDS`, `SALON_PROFILS`, `SALON_HEROS` : les partages faits depuis le jeu. Un par minute, huit par jour, jamais deux fois la même chose.
+
+Le bot doit pouvoir voir ces salons, y écrire et y intégrer des liens. Après chaque mise en ligne, ouvrir une fois l'adresse du Worker : il publie ou corrige ses messages et s'inscrit auprès de Discord pour recevoir les appuis sur le bouton. Pour changer un message, modifier `SIGNS` dans `src/salons.js` et augmenter son `v`.
+
+Après un changement de nom de héros ou de titre, relancer `node outils/partage.mjs`.
 
 ## Tests
 `npm install`, puis `npm test` : le vrai serveur tourne en local, face à un faux Discord.
