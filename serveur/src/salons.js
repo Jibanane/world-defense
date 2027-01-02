@@ -23,19 +23,20 @@ export const NAMES = {
   ROLE_NEWS: { re: /^games?news$/, label: 'Rôle games news' }, ROLE_TEASERS: { re: /^sneakpe[ae]ks?$/, label: 'Rôle sneak peaks' }, ROLE_PATCH: { re: /^patchnotes?$/, label: 'Rôle patch notes' }, ROLE_DEV: { re: /^dev(eloper)?updates?$/, label: 'Rôle dev update' },
 };
 
+const get = (L, k) => (Object.hasOwn(L, k) ? L[k] : undefined); // une clé vient du jeu : « constructor » ne doit rien donner
 // { key, body } : key dit ce qui est partagé, pour ne pas le publier deux fois. null : rien à partager
 export function shared(kind, id, p, form, icons) {
-  const who = `<@${id}>`, H = p && HEROES[p.hero.key];
+  const who = `<@${id}>`, H = p && get(HEROES, p.hero.key);
   if (kind === 'record') {
     if (!(p?.best > 0)) return null; const t = `## ${ic(icons, 'crown')}Level ${p.best}\n${who} set a new World Rush record.`;
     return { key: `record:${p.best}`, body: box(GOLD, images([`record-${p.best <= TOP ? p.best : 'plus'}.webp`, `The mountain, level ${p.best}`]), H ? side(`${file(p.hero)}.png`, name(p.hero), t, `With ${name(p.hero)}, level ${p.hero.lvl}`) : text(t), play(icons)) };
   }
   if (kind === 'heros') {
-    const h = form, K = h && HEROES[h.key]; if (!K) return null;
+    const h = form, K = h && get(HEROES, h.key); if (!K) return null;
     return { key: `heros:${h.key}:${h.form}`, body: box(K.color, images([`carte-${file(h)}.webp`, name(h)]), text(`## ${ic(icons, K.type)}${name(h)}\n${who} has this hero on their team.`), line(), text(`${ic(icons, 'star')}**${K.rar}**\u2003${ic(icons, 'upgrade')}**Level ${h.lvl}**`), play(icons)) };
   }
   if (kind === 'profil' && p) {
-    const team = p.team.filter((h) => HEROES[h.key]), t = [`## ${TITLES[p.title] || TITLES.debut}\n${who}'s profile`, `${ic(icons, 'rush')}World Rush: **level ${p.best}**\n${ic(icons, 'summon')}Heroes: **${p.heroes}**`];
+    const team = p.team.filter((h) => get(HEROES, h.key)), t = [`## ${get(TITLES, p.title) || TITLES.debut}\n${who}'s profile`, `${ic(icons, 'rush')}World Rush: **level ${p.best}**\n${ic(icons, 'summon')}Heroes: **${p.heroes}**`];
     return { key: `profil:${JSON.stringify(p)}`, body: box(H?.color ?? GOLD, images([`fond-${BACKS.includes(p.back) ? p.back : BACKS[0]}.webp`, 'Profile background']), H ? side(`${file(p.hero)}.png`, name(p.hero), ...t) : text(t.join('\n')), ...(team.length ? [line(), text(`### ${ic(icons, 'team')}Favorite team`), ...team.map((h) => small(`${file(h)}.png`, name(h), `**${name(h)}**\n${ic(icons, HEROES[h.key].type)}Level ${h.lvl}`))] : []), play(icons)) };
   }
   return null;
