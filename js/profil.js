@@ -7,7 +7,6 @@ import { createCompte, SAY } from './compte.js';
 
 const final = (S, type) => Object.entries(S.dex).some(([k, n]) => n >= 3 && D.HEROES[k]?.type === type), met = (S) => Object.keys(S.dex).filter((k) => S.dex[k] && D.HEROES[k]).length;
 const story = (St, w) => St.progOf(w).story, FULL = Object.keys(D.HEROES).filter((k) => !D.HEROES[k].soon && D.HEROES[k].rar !== 'exclusif');
-const DESERT = D.WORLDS.length > 1; // le deuxième monde arrive avec la 2.0 : avant, on ne montre pas ce qu'il débloque
 // [nom, comment l'avoir, la condition]
 export const TITLES = {
   debut: ['Petite lanterne', '', () => true],
@@ -17,7 +16,6 @@ export const TITLES = {
   toit: ['Sur le toit du monde', 'Arrive au sommet du World Rush', (S) => S.tops >= 1],
   givre: ['Cœur de givre', 'Finis l\'histoire du Col d\'Hivernale', (S, St) => story(St, 0) >= 10],
   orage: ['Tempête apprivoisée', 'Finis les World Stages du Col', (S, St) => St.progOf(0).ws >= D.STAGES],
-  ...(DESERT && { brulee: ['Tête brûlée', 'Finis l\'histoire du Désert d\'Ignar', (S, St) => story(St, 1) >= 10] }),
   ultime: ['Forme ultime', 'Amène un héros à sa dernière forme', (S) => Object.values(S.dex).some((n) => n >= 3)],
   chance: ['Touché par la chance', 'Obtiens un héros Mythique', (S) => Object.keys(S.dex).some((k) => S.dex[k] && D.HEROES[k]?.rar === 'mythique')],
   couronne: ['Tête couronnée', 'Trouve la Couronne des Glaces', (S, St) => St.hasCrown()],
@@ -32,11 +30,6 @@ export const BACKS = {
   blanc: ['Grand blanc', 'Atteins le niveau 10 du World Rush', (S) => S.best >= 10, land(5, 8)],
   glacier: ['Glacier', 'Finis l\'histoire du Col d\'Hivernale', (S, St) => story(St, 0) >= 10, land(9, 5)],
   tempete: ['Nuit de tempête', 'Finis les World Stages du Col', (S, St) => St.progOf(0).ws >= D.STAGES, land(7, 6, true)],
-  ...(DESERT && {
-    dunes: ['Dunes', 'Finis une partie du Désert d\'Ignar', (S, St) => story(St, 1) >= 1, land(12, 4)],
-    oasis: ['Oasis', 'Finis 7 parties du Désert d\'Ignar', (S, St) => story(St, 1) >= 7, land(16, 7)],
-    volcan: ['Volcan', 'Finis l\'histoire du Désert d\'Ignar', (S, St) => story(St, 1) >= 10, land(19, 2)],
-  }),
   braise: typed('braise', 'Rayons de braise'), givre: typed('givre', 'Aurore de givre'), sylve: typed('sylve', 'Lueurs de sylve'), foudre: typed('foudre', 'Ciel de foudre'), ombre: typed('ombre', 'Lune d\'ombre'),
 };
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`), TABS = [['photo', 'Photo'], ['equipe', 'Équipe'], ['titre', 'Titre'], ['fond', 'Fond'], ['amis', 'Amis']];

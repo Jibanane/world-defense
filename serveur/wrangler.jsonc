@@ -20,5 +20,7 @@
     "SALON_HEROS": "",
     // les pages qui ont le droit de parler au serveur
     "ORIGINS": "https://jibanane.github.io https://html-classic.itch.zone https://html.itch.zone"
-  }
+  },
+  // l'essai que Cloudflare construit pour une branche : sa propre base vide et aucun secret, donc il ne touche ni aux comptes ni au serveur Discord
+  "previews": { "durable_objects": { "bindings": [{ "name": "COMPTES", "class_name": "Comptes" }] }, "vars": { "ORIGINS": "https://jibanane.github.io" } }
 }
