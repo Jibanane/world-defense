@@ -235,6 +235,7 @@ async function answer(req, env) {
     if (req.method === 'GET' && url.pathname === '/') {
       await greet(env, url.origin); const now = await placed(env), why = (await note(env, 'why')) || {}, miss = ['DISCORD_SECRET', 'BOT_TOKEN'].filter((k) => !env[k]).map((k) => `${k} manque dans Cloudflare`); for (const [k, { label }] of Object.entries(NAMES)) if (!now[k]) miss.push(`${label} : ${why[k] || 'pas encore cherché'}`);
       for (const [k, sign] of Object.entries(SIGNS)) { const m = await note(env, k); if (now[sign.room]) miss.push(`${NAMES[sign.room].label} : ${m?.want?.startsWith(`${now[sign.room]}.${sign.v}.`) ? `message à jour, images reçues par Discord : ${m.pics ?? 0}` : 'message pas encore à jour'}`); }
+      for (const p of posts(RELEASES, TEASERS)) { const m = await note(env, p.key); miss.push(`${NAMES[p.room].label}, ${p.key} : ${m ? 'posté' : 'en attente'}`); }
       return page('World Defense', `<p>Le serveur des comptes est en marche.</p>${miss.map((x) => `<p>${x}</p>`).join('')}`);
     }
     if (req.method === 'POST' && url.pathname === '/interactions') return json(await press(req, await placed(env)));
