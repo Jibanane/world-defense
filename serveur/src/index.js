@@ -6,7 +6,7 @@
 // Depuis le salon de Discord (/verify), il n'y a pas de clé : le code est alors plus long, donc impossible à deviner.
 import { DurableObject } from 'cloudflare:workers';
 import { cleanHero, cleanProfile } from './profile.js';
-import { ICONS } from './jeu.js'; import { KINDS, MADE, NAMES, SIGNS, iconFile, posts, shared } from './salons.js'; import { RELEASES, TEASERS } from './annonces.js';
+import { ICONS } from './jeu.js'; import { KINDS, NAMES, SIGNS, iconFile, posts, shared } from './salons.js'; import { RELEASES, TEASERS } from './annonces.js';
 
 const DAY = 86400000, SESSION = 180 * DAY, LOGIN = 10 * 60000, MAX_FRIENDS = 100, TRIES = 5, LONG = 12, GAME = 'https://jibanane.github.io/world-defense/';
 const SCHEMA = [
@@ -150,11 +150,6 @@ async function search(env) {
     const isRole = k === 'ROLE_MEMBRE', from = isRole ? roles : channels; if (!from) { if (old[k]) out[k] = old[k]; why[k] = `Discord refuse la liste (${why[isRole ? 'roles' : 'channels']})`; continue; }
     const all = from.filter((x) => (isRole || x.type === 0 || x.type === 5) && re.test(plain(x.name))), good = isRole ? all.filter((x) => !x.managed && !(BigInt(x.permissions) & POWERS)) : all;
     if (good.length === 1) out[k] = good[0].id; else why[k] = good.length ? 'plusieurs possibles' : all.length ? 'ce rôle a des droits de modération' : isRole ? 'pas trouvé' : 'pas trouvé, ou caché au bot';
-  }
-  const like = channels?.find((x) => x.id === out[MADE.like]), made = await note(env, 'made'); // le salon créé par le bot est retrouvé même s'il change de nom, et jamais recréé s'il est supprimé
-  if (!env.SALON_JEU && channels?.some((x) => x.id === made)) { out.SALON_JEU = made; delete why.SALON_JEU; } else if (!env.SALON_JEU && !out.SALON_JEU && !made && like && why.SALON_JEU?.startsWith('pas trouvé')) {
-    const a = await fetch(`${api(env)}/guilds/${env.GUILD_ID}/channels`, { method: 'POST', headers: { ...UA, authorization: `Bot ${env.BOT_TOKEN}`, 'content-type': 'application/json' }, body: JSON.stringify({ name: MADE.name, type: 0, parent_id: like.parent_id, permission_overwrites: like.permission_overwrites }) });
-    if (a.ok) { out.SALON_JEU = (await a.json()).id; await write(env, 'made', out.SALON_JEU); delete why.SALON_JEU; } else why.SALON_JEU = `création refusée (${a.status})`;
   }
   await write(env, 'places', out); await write(env, 'why', why);
 }

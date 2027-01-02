@@ -1,8 +1,14 @@
 // Ce que le bot annonce sur Discord, en anglais, sans tiret long. Il poste tout seul, une fois, dès que la version est en ligne. Corriger un texte ici corrige le message déjà posté.
 // Une image s'appelle maj-<version avec des tirets> ou teaser-<id>. Aucun nom de la suite du jeu ne doit être écrit ici avant le jour où on le montre : ce dépôt est public.
 
-// Le lien donné par tous les boutons « Play ». Le jour de la sortie sur itch.io, changer seulement cette adresse
+// Le lien donné par tous les boutons « Play ». Le jour de la sortie sur itch.io, mettre https://jibanane.itch.io/world-defense
 export const PLAY = 'https://jibanane.github.io/world-defense/';
+// Les autres liens du salon links : [nom, adresse, texte]. Sans adresse, le bouton est grisé avec « coming soon »
+export const LINKS = [
+  ['YouTube', 'https://www.youtube.com/@WorldDefenseTD', 'Trailers and videos from the mountain.'],
+  ['Instagram', '', ''],
+  ['TikTok', '', ''],
+];
 
 // Une entrée par version, la plus récente en haut. Les versions d'avant la 1.5.3 ne sont pas annoncées.
 //   news   : grosse mise à jour ou ajout. L'annonce en image, dans game news. À ne pas mettre pour de simples corrections.

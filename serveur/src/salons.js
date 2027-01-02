@@ -1,7 +1,7 @@
 // Ce que le bot écrit dans les salons. Aucun texte ne vient du jeu : il n'envoie que des clés et des nombres, et les phrases sont ici.
 // Le serveur Discord est en anglais : tout ce que le bot écrit aussi. Les noms des héros, et ceux des boutons du jeu, restent en français.
 // Les messages sont faits de blocs Discord (« components v2 »). Les images et les icônes sont fabriquées par outils/partage.mjs.
-import { PLAY } from './annonces.js'; import { BACKS, HEROES, TITLES, TOP } from './jeu.js';
+import { LINKS, PLAY } from './annonces.js'; import { BACKS, HEROES, TITLES, TOP } from './jeu.js';
 const SITE = 'https://jibanane.github.io/world-defense/';
 const GOLD = 0xffcf40, GREEN = 0x7ee06a, V2 = 1 << 15;
 const media = (f) => ({ url: `${SITE}partage/${f}` }), file = (h) => `${h.key}-${h.form}`, name = (h) => HEROES[h.key].names[h.form];
@@ -17,10 +17,8 @@ export const NAMES = {
   ROLE_MEMBRE: { re: /adventurer|aventurier/, label: 'Rôle Adventurer' },
   SALON_VERIFY: { re: /verif/, label: 'Salon verify' }, SALON_REGLES: { re: /regle|rules/, label: 'Salon des règles' },
   SALON_RECORDS: { re: /worldrush|record/, label: 'Salon records' }, SALON_PROFILS: { re: /profil/, label: 'Salon profils' }, SALON_HEROS: { re: /hero|character|personnage/, label: 'Salon héros' },
-  SALON_NEWS: { re: /news/, label: 'Salon game news' }, SALON_PATCH: { re: /patch/, label: 'Salon patch notes' }, SALON_TEASERS: { re: /sneak|teaser/, label: 'Salon sneak peeks' }, SALON_JEU: { re: /^(play|playnow|playthegame|getthegame|thegame|gamelink|itch|itchio|download)$/, label: 'Salon du lien du jeu' },
+  SALON_NEWS: { re: /news/, label: 'Salon game news' }, SALON_PATCH: { re: /patch/, label: 'Salon patch notes' }, SALON_TEASERS: { re: /sneak|teaser/, label: 'Salon sneak peeks' }, SALON_LIENS: { re: /^links?$/, label: 'Salon links' },
 };
-// le salon du lien du jeu : s'il n'existe pas, le bot le crée une fois, à côté de game news et avec les mêmes droits
-export const MADE = { name: '🎮・play', like: 'SALON_NEWS' };
 
 // { key, body } : key dit ce qui est partagé, pour ne pas le publier deux fois. null : rien à partager
 export function shared(kind, id, p, form, icons) {
@@ -56,7 +54,7 @@ const RULES = [
 export const SIGNS = {
   verify: { v: 5, room: 'SALON_VERIFY', body: (base, icons, env) => box(GOLD, images(['verify.webp', 'World Defense: link your account']), text(`# ${ic(icons, 'lock')}Link your account\nYour profile and your friends are waiting in the game.`), images(['verify-etapes.webp', '1. Press the button. 2. Enter the code in the game. 3. Get your role.']), text(`In the game, open **Profil**, then **Amis**, and enter your code. You get <@&${env.ROLE_ID}> as soon as the game is linked.\n-# Never share your code with anyone.`), button({ style: 5, label: 'Verify me', url: `${base}/verify`, ...mark(icons, 'star') })) },
   regles: { v: 4, room: 'SALON_REGLES', needs: 'ROLE_MEMBRE', body: (base, icons, env) => box(GREEN, images(['regles.webp', 'Welcome, adventurer']), text('# Welcome to World Defense!\nBefore you start the climb, please read our rules.'), line(), ...[RULES.slice(0, 5), RULES.slice(5)].map((l, p) => text(l.map(([i, t, d], n) => `### ${ic(icons, i)}${p * 5 + n + 1}. ${t}\n${d}`).join('\n'))), line(), text(`Breaking these rules can lead to a warning, a mute, or a ban.\n\n**Tap the button below to accept the rules, get <@&${env.ROLE_MEMBRE}>, and start your adventure!**`), button({ style: 3, label: 'I accept the rules', custom_id: 'regles', ...mark(icons, 'check') })) },
-  jouer: { v: `1 ${PLAY}`, room: 'SALON_JEU', body: (base, icons) => box(GOLD, images(['jouer.webp', 'World Defense: play now']), text(`# ${ic(icons, 'rush')}Play World Defense\nA pixel art tower defense on a living mountain.`), text(`${ic(icons, 'team')}**Build your team.** Collect heroes, level them up, and place them wherever you want.\n${ic(icons, 'rush')}**Climb.** Hold your ground, level after level, all the way to the summit.\n${ic(icons, 'star')}**Survive.** World Events and World Bosses will change your plans.`), text('-# Plays in your browser, on PC and phone. The game is in French for now.'), button({ style: 5, label: 'Play now', url: PLAY, ...mark(icons, 'rush') })) },
+  liens: { v: `1 ${PLAY} ${LINKS.join()}`, room: 'SALON_LIENS', body: (base, icons) => { const open = LINKS.filter(([, u]) => u), soon = LINKS.filter(([, u]) => !u); return box(GOLD, images(['liens.webp', 'World Defense: play, watch, follow']), text(`# ${ic(icons, 'rush')}Play World Defense\nA pixel art tower defense on a living mountain. Collect heroes, place them wherever you want, and climb to the summit.\n-# Plays in your browser, on PC and phone. The game is in French for now.`), button({ style: 5, label: 'Play now', url: PLAY, ...mark(icons, 'rush') }), line(), text(`### ${ic(icons, 'star')}Follow the climb\n${[...open.map(([n, , t]) => `**${n}**: ${t}`), ...(soon.length ? [`**${soon.map(([n]) => n).join(' and ')}**: coming soon.`] : [])].join('\n')}`), { type: 1, components: [...open.map(([label, url]) => ({ type: 2, style: 5, label, url })), ...soon.map(([n]) => ({ type: 2, style: 2, label: `${n}: coming soon`, custom_id: `bientot-${n}`, disabled: true }))] }); } },
 };
 // les annonces : chacune part une seule fois. after : la version qui doit être en ligne avant
 const PARTS = { new: ['star', 'New'], better: ['upgrade', 'Improved'], fixed: ['check', 'Fixed'] };

@@ -25,7 +25,7 @@
     "SALON_NEWS": "",
     "SALON_PATCH": "",
     "SALON_TEASERS": "",
-    "SALON_JEU": "",
+    "SALON_LIENS": "",
     // l'adresse de ce serveur
     "BASE": "https://world-defense.jibanane59.workers.dev",
     // les pages qui ont le droit de parler au serveur

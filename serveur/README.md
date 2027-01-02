@@ -19,7 +19,7 @@ Le bot trouve les salons et le rôle « Adventurer » par leur nom (`NAMES`, dan
 - `SALON_RECORDS`, `SALON_PROFILS`, `SALON_HEROS` : les partages faits depuis le jeu. Un par minute, huit par jour, jamais deux fois la même chose.
 - `SALON_NEWS` et `SALON_PATCH` : l'annonce en image et les notes écrites de chaque version.
 - `SALON_TEASERS` : les personnages montrés en avance, seulement quand Théo le demande.
-- `SALON_JEU` : la fenêtre avec le lien du jeu. Si aucun salon ne correspond, le bot en crée un, une seule fois.
+- `SALON_LIENS` : le salon links, avec le jeu, YouTube et la place d'Instagram et TikTok.
 
 ## Annoncer une version
 Tout est dans `src/annonces.js`, en anglais.
@@ -27,12 +27,12 @@ Tout est dans `src/annonces.js`, en anglais.
 2. S'il y a `news`, faire son image : `node outils/partage.mjs maj`.
 3. Envoyer sur `main`. Le bot attend que le jeu soit en ligne, puis poste une seule fois, en dix minutes au plus. Corriger l'entrée corrige le message. Un message supprimé à la main n'est pas reposté.
 
-Le lien de tous les boutons « Play » est `PLAY`, en haut du même fichier.
+Le lien de tous les boutons « Play » est `PLAY`, en haut du même fichier. Les réseaux sont dans `LINKS` : mettre l'adresse active le bouton.
 
 ## Montrer un personnage en avance
 Seulement quand Théo le demande, car ce dépôt est public : `node outils/partage.mjs teaser <id> <héros> <forme de 0 à 2>`, avec `montre` à la fin pour le voir en entier et `JEU=/dossier` devant pour un héros pas encore sorti. Puis ajouter `{ id, title, text, color }` dans `TEASERS`, avec un `id` qui ne dit pas qui c'est, et envoyer sur `main`.
 
-Le bot doit pouvoir voir ces salons, y écrire, y joindre des images et, pour le salon du jeu, gérer les salons. Toutes les dix minutes, ou quand on ouvre l'adresse du Worker, il publie ou corrige ses messages et s'inscrit auprès de Discord pour recevoir les appuis sur le bouton. Pour changer un message, modifier `SIGNS` dans `src/salons.js` et augmenter son `v`.
+Le bot doit pouvoir voir ces salons, y écrire, et y joindre des images. Toutes les dix minutes, ou quand on ouvre l'adresse du Worker, il publie ou corrige ses messages et s'inscrit auprès de Discord pour recevoir les appuis sur le bouton. Pour changer un message, modifier `SIGNS` dans `src/salons.js` et augmenter son `v`.
 
 Après un changement de nom de héros ou de titre, relancer `node outils/partage.mjs`.
 
