@@ -1,7 +1,7 @@
 // Le compte Discord du joueur et ses amis. Le serveur est à part (dossier serveur/ du dépôt) ; sans adresse, tout ceci dort et le jeu se joue comme avant.
 // La session reste dans ce navigateur, hors de la sauvegarde : copier sa partie ne donne jamais son compte.
 // le serveur ne répond qu'aux pages de sa liste (ORIGINS, dans serveur/wrangler.jsonc). Ailleurs, comme dans Claude, l'onglet Amis le dit simplement
-const HOME = ['https://jibanane.github.io', 'https://html-classic.itch.zone', 'https://html.itch.zone'];
+const HOME = ['https://jibanane.github.io', 'https://html-classic.itch.zone', 'https://html.itch.zone', 'jeu://app']; // jeu://app : la version PC (outils/itch/pc)
 export const SERVEUR = globalThis.WDSERVEUR || (HOME.includes(location.origin) ? 'https://world-defense.jibanane59.workers.dev' : '');
 const KEY = 'wd-compte', INVITE = 'wd-ami', GAP = 60000;
 const mem = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* stockage indisponible */ } } };

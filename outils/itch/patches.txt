@@ -1,0 +1,12 @@
+[
+  { version: '1.5.4', date: 'January 2, 2027', name: 'Profiles', theme: { sky: ['#1b1650', '#7a6fe0'], land: '#dfe6fb', shade: '#5a5aa8', color: '#ffcf40' },
+    stars: [
+      { ico: 'star', color: '#ffcf40', name: 'Your profile', text: 'Your hero as a photo, your favorite team, a title and a background. The button is on the home screen.' },
+    ],
+    news: [
+      'A profile that looks like you: your favorite hero as the photo, and five heroes to show off.',
+      'Titles and animated backgrounds to earn by playing.',
+      'Link your Discord account, at the bottom of the Friends tab, to get the “Verified” role on the server.',
+      'Add your friends with a code, and check out their profiles.',
+    ], better: [], fixes: [], small: [] },
+]

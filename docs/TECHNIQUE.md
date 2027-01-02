@@ -143,3 +143,18 @@ Ajouter un World Event : une entrée dans `EVENTS` et `EXCLUSIVE` (`data.js`), s
 - **0.10.3, app iOS** : racine à `100vh` en `display-mode` standalone ou fullscreen (sinon iOS laisse une bande de 59 pt en bas), fenêtres calées sur `--sat` et `--sab` en portrait.
 - **Icône** : `images/pic-192.png`, `pic-512.png` et `pic-masque-480.png` (marge pour les ronds d'Android), dessin de 32 pixels de côté. Changer le nom du fichier à chaque nouvelle icône, sinon les téléphones gardent l'ancienne.
 - **Mini boss** : `MINIS` (`data.js`), ajouté par `makeWaves` à la fin de la dernière vague quand le niveau n'a pas de boss. Vie : 340 x `miniHp(niveau)`. Il prend 3 vies s'il passe et n'est pas un `boss` : récompenses et mécaniques inchangées.
+
+## Version itch.io
+
+- `npm install` une fois, puis `npm run itch` : écrit `dist/world-defense-navigateur.zip`, à envoyer sur itch.io. Le jeu y est en anglais, français, allemand, espagnol, russe, chinois simplifié, japonais et coréen. Il suit la langue du navigateur (l'anglais si elle n'y est pas). Le joueur en change avec le bouton en haut de l'accueil ou dans les réglages du son.
+- Le code du jeu reste en français : la commande remplace les textes dans une copie, un dossier par langue. Le site GitHub Pages n'est pas touché.
+- `outils/itch/langues/xx.json` : les textes d'une langue, rangés par texte français. `{0}`, `{1}` sont les valeurs que le jeu met dans la phrase, leur ordre peut changer.
+- Ajouter les textes d'une mise à jour : lancer `npm run itch`. La commande affiche les textes qui manquent, prêts à coller, et ceux qui ne servent plus. Un texte absent d'une langue s'affiche en anglais, ou en français s'il manque aussi en anglais.
+- `outils/itch/patches.txt` : le patchnote en anglais, seulement la dernière version. Les autres langues le traduisent dans leur `xx.json`, rangé par texte anglais. À réécrire à chaque mise à jour envoyée sur itch.io.
+- Ajouter une langue : une ligne dans `outils/itch/langues.mjs` et un fichier dans `langues/`. Jersey 15 n'a que l'alphabet latin : les autres écritures ont leur police dans `outils/itch/polices/` (Fusion Pixel et Galmuri, licence OFL), avec tous leurs caractères.
+- Les retouches de mise en page propres aux langues sont à la fin de `build.mjs`.
+- Version PC (Windows) : `npm run itch:pc` après `npm run itch`, écrit `dist/world-defense.zip` (Electron, `outils/itch/pc/`). La partie est gardée dans `%APPDATA%/World Defense` : remplacer le dossier du jeu ne l'efface pas.
+- Envoi automatique : à chaque changement de `main`, `.github/workflows/itch.yml` fabrique tout et l'envoie sur itch.io avec butler (canaux `jeu` et `pc`). Il faut la clé d'itch.io dans le secret `BUTLER_API_KEY` du dépôt. Rien ne part si un texte manque dans une langue ou si `patches.txt` n'a pas la version : `npm run itch -- --complet` fait la même vérification.
+- La version PC se met à jour seule : au lancement, elle lit `jeu.json` dans la release GitHub `pc`, et prend `jeu.gz` s'il est plus récent. Sans internet, elle garde sa dernière version. Si un changement demande une nouvelle app (`main.cjs`), augmenter `SHELL` dans `main.cjs` et `shell` dans `pc/build.mjs` : les anciennes apps gardent alors leur jeu.
+- `outils/itch/pc.js` : dans le navigateur sous Windows, propose d'installer cette version et copie la partie ; dans la version PC, propose de la coller. Ses textes sont dans ce fichier, dans chaque langue. Le lien suppose que la page itch.io s'appelle `world-defense`.
+- Cette version n'a ni la console dev, ni la mise à jour en direct (`js/live.js`).
