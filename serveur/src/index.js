@@ -129,7 +129,7 @@ async function share(p, b, env) {
   const kind = String(b.kind), q = (s, ...a) => env.DB.prepare(s).bind(...a), now = Date.now(); if (!rooms(env).includes(kind)) throw new Stop(404, 'ferme');
   const prof = cleanProfile(b.profile || {}), m = shared(kind, p.id, prof, cleanHero(b.hero), await note(env, 'icons')); if (!m) throw new Stop(400, 'rien'); const what = kind === 'profil' ? `profil:${await sha(m.key)}` : m.key;
   if (await q('SELECT 1 FROM shares WHERE player = ? AND what = ?', p.id, what).first()) throw new Stop(409, 'deja');
-  const last = await q('SELECT MAX(at) AS at, COUNT(*) AS n FROM shares WHERE player = ? AND at > ?', p.id, now - DAY).first(); if (last.n >= PER_DAY || last.at > now - PAUSE) throw new Stop(429, last.n >= PER_DAY ? 'assez' : 'attends');
+  const last = await q('SELECT MAX(at) AS at, COUNT(*) AS n FROM shares WHERE player IN (?, ?) AND at > ?', p.id, await ghost(p.id), now - DAY).first(); if (last.n >= PER_DAY || last.at > now - PAUSE) throw new Stop(429, last.n >= PER_DAY ? 'assez' : 'attends');
   await q('INSERT INTO shares (player, what, at) VALUES (?, ?, ?)', p.id, what, now).run(); // noté avant l'envoi : deux appuis ne font qu'un message
   const back = (code, s) => q('DELETE FROM shares WHERE player = ? AND what = ?', p.id, what).run().then(() => { throw new Stop(s, code); });
   const r = await role(env, p.id); if (r === 'absent') return back('absent', 403);
@@ -230,9 +230,11 @@ async function press(req, env) {
   if (j.type !== 3 || j.data?.custom_id !== 'regles' || j.guild_id !== env.GUILD_ID) return tell('This button no longer works.');
   return tell((await role(env, j.member.user.id, 'PUT', env.ROLE_MEMBRE)) === 'ok' ? 'Welcome aboard! All channels are now open.' : 'We couldn\'t give you your role. Please tell a moderator.');
 }
+// après un effacement, on garde un jour la date des partages sous une empreinte, pour qu'effacer puis relier son compte ne remette pas la limite à zéro
+const ghost = async (id) => `efface:${await sha(id)}`;
 async function forget(p, env) {
   await role(env, p.id, 'DELETE'); const q = (s, ...a) => env.DB.prepare(s).bind(...a);
-  await env.DB.batch([q('DELETE FROM friends WHERE a = ?1 OR b = ?1', p.id), q('DELETE FROM sessions WHERE player = ?', p.id), q('DELETE FROM logins WHERE player = ?', p.id), q('DELETE FROM shares WHERE player = ?', p.id), q('DELETE FROM players WHERE id = ?', p.id)]); return { ok: true };
+  await env.DB.batch([q('DELETE FROM friends WHERE a = ?1 OR b = ?1', p.id), q('DELETE FROM sessions WHERE player = ?', p.id), q('DELETE FROM logins WHERE player = ?', p.id), q("DELETE FROM shares WHERE at < ? AND (player = ? OR player LIKE 'efface:%')", Date.now() - DAY, p.id), q('UPDATE OR REPLACE shares SET player = ?, what = at WHERE player = ?', await ghost(p.id), p.id), q('DELETE FROM players WHERE id = ?', p.id)]); return { ok: true };
 }
 
 async function body(req) {
@@ -253,11 +255,15 @@ async function route(req, url, env) {
   throw new Stop(404, 'adresse');
 }
 
+// au plus 120 demandes par minute depuis la même adresse, gardées en mémoire seulement
+let hits = new Map(), hitsAt = 0;
+const flood = (req, env) => { const ip = req.headers.get('cf-connecting-ip'), now = Date.now(); if (now > hitsAt + 60000) { hits = new Map(); hitsAt = now; } if (!ip) return false; const n = (hits.get(ip) || 0) + 1; hits.set(ip, n); return n > +(env.PER_MINUTE || 120); };
 async function answer(req, env) {
   const url = new URL(req.url), origin = req.headers.get('origin'), ok = origin && origins(env).includes(origin);
   const cors = (res) => { if (ok) { res.headers.set('access-control-allow-origin', origin); res.headers.append('vary', 'origin'); } return res; };
   if (req.method === 'OPTIONS') return cors(new Response(null, { status: 204, headers: { 'access-control-allow-methods': 'GET, POST, PUT, DELETE', 'access-control-allow-headers': 'authorization, content-type', 'access-control-max-age': '86400' } }));
   try {
+    if (url.pathname !== '/interactions' && flood(req, env)) throw new Stop(429, 'serveur');
     if (req.method === 'GET' && url.pathname === '/login') return await login(url, env, true);
     if (req.method === 'GET' && url.pathname === '/verify') return await login(url, env, false);
     if (req.method === 'GET' && url.pathname === '/callback') return await callback(req, url, env);
