@@ -6,7 +6,7 @@
 // Depuis le salon de Discord (/verify), il n'y a pas de clé : le code est alors plus long, donc impossible à deviner.
 import { DurableObject } from 'cloudflare:workers';
 import { cleanHero, cleanProfile } from './profile.js';
-import { ICONS } from './jeu.js'; import { KINDS, NAMES, SIGNS, iconFile, shared } from './salons.js';
+import { ICONS } from './jeu.js'; import { KINDS, MADE, NAMES, SIGNS, iconFile, posts, shared } from './salons.js'; import { RELEASES, TEASERS } from './annonces.js';
 
 const DAY = 86400000, SESSION = 180 * DAY, LOGIN = 10 * 60000, MAX_FRIENDS = 100, TRIES = 5, LONG = 12, GAME = 'https://jibanane.github.io/world-defense/';
 const SCHEMA = [
@@ -151,10 +151,16 @@ async function search(env) {
     const all = from.filter((x) => (isRole || x.type === 0 || x.type === 5) && re.test(plain(x.name))), good = isRole ? all.filter((x) => !x.managed && !(BigInt(x.permissions) & POWERS)) : all;
     if (good.length === 1) out[k] = good[0].id; else why[k] = good.length ? 'plusieurs possibles' : all.length ? 'ce rôle a des droits de modération' : isRole ? 'pas trouvé' : 'pas trouvé, ou caché au bot';
   }
+  const like = channels?.find((x) => x.id === out[MADE.like]), made = await note(env, 'made'); // le salon créé par le bot est retrouvé même s'il change de nom, et jamais recréé s'il est supprimé
+  if (!env.SALON_JEU && channels?.some((x) => x.id === made)) { out.SALON_JEU = made; delete why.SALON_JEU; } else if (!env.SALON_JEU && !out.SALON_JEU && !made && like && why.SALON_JEU?.startsWith('pas trouvé')) {
+    const a = await fetch(`${api(env)}/guilds/${env.GUILD_ID}/channels`, { method: 'POST', headers: { ...UA, authorization: `Bot ${env.BOT_TOKEN}`, 'content-type': 'application/json' }, body: JSON.stringify({ name: MADE.name, type: 0, parent_id: like.parent_id, permission_overwrites: like.permission_overwrites }) });
+    if (a.ok) { out.SALON_JEU = (await a.json()).id; await write(env, 'made', out.SALON_JEU); delete why.SALON_JEU; } else why.SALON_JEU = `création refusée (${a.status})`;
+  }
   await write(env, 'places', out); await write(env, 'why', why);
 }
-let busy = 0;
-async function greet(all, base) {
+let busy = 0, turn = null;
+const greet = (all, base) => (turn ??= greetOnce(all, base).finally(() => { turn = null; })); // jamais deux passages en même temps : un message partirait deux fois
+async function greetOnce(all, base) {
   if (!all.BOT_TOKEN || Date.now() < busy) return; busy = Date.now() + +(all.GREET_PAUSE ?? 60000); // au plus une vérification par minute
   try { await search(all); } catch (e) { console.error('recherche', e.message); } const env = await placed(all); let icons = {}; try { icons = await paintIcons(env); } catch (e) { console.error('icônes', e.message); }
   for (const [k, sign] of Object.entries(SIGNS)) try {
@@ -164,6 +170,18 @@ async function greet(all, base) {
     if (fresh) { if (r) console.error(k, r.status, await r.text()); r = await say(env, 'POST', `${room}/messages`, body); if (r.ok && same) await say(env, 'DELETE', `${room}/messages/${old.id}`); }
     if (!r.ok) { console.error(k, r.status, await r.text()); continue; } const t = await r.text(); await write(env, k, { want, room, id: JSON.parse(t).id, pics: new Set(t.match(/https:\/\/cdn\.discordapp\.com\/attachments\/[^"?]+/g)).size });
   } catch (e) { console.error(k, e.message); }
+  if (ICONS.every((n) => icons[n])) try { await announce(env, icons); } catch (e) { console.error('annonces', e.message); }
+}
+// les nouveautés, les notes et les teasers : postés une fois, puis seulement corrigés. Une version attend que le jeu soit vraiment en ligne
+const newer = (a, b) => { const [x, y] = [a, b].map((v) => v.split('.').map(Number)); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
+async function announce(env, icons) {
+  let live;
+  for (const p of posts(env.ANNONCES ? JSON.parse(env.ANNONCES) : RELEASES, TEASERS)) try {
+    const room = env[p.room]; if (!room) continue; const body = p.body(icons, env), sum = await sha(JSON.stringify(body)), old = await note(env, p.key); if (old?.sum === sum) continue;
+    if (!old && p.after) { live ??= (await (await fetch(`${env.ICONS_FROM || GAME.slice(0, -1)}/version.json?${Date.now()}`)).json()).version; if (newer(p.after, live)) continue; }
+    const r = old ? await say(env, 'PATCH', `${old.room}/messages/${old.id}`, body) : await say(env, 'POST', `${room}/messages`, { ...body, nonce: (await sha(p.key)).slice(0, 24), enforce_nonce: true });
+    if (!r.ok && !(old && r.status === 404)) { console.error(p.key, r.status, await r.text()); continue; } await write(env, p.key, old ? { ...old, sum } : { room, id: (await r.json()).id, sum }); // supprimé à la main : il n'est pas reposté
+  } catch (e) { console.error(p.key, e.message); }
 }
 // les petites icônes du jeu, rangées dans l'application Discord : seules celles qui manquent sont envoyées
 async function paintIcons(env) {
@@ -232,4 +250,6 @@ export class Comptes extends DurableObject {
   constructor(ctx, env) { super(ctx, env); this.all = { ...env, DB: open(ctx) }; }
   fetch(req) { return answer(req, this.all); }
 }
-export default { fetch: (req, env) => env.COMPTES.get(env.COMPTES.idFromName('tous')).fetch(req) };
+const toAll = (req, env) => env.COMPTES.get(env.COMPTES.idFromName('tous')).fetch(req);
+// scheduled : toutes les dix minutes, le bot regarde s'il a quelque chose à écrire
+export default { fetch: toAll, scheduled: (e, env) => toAll(new Request(`${env.BASE}/`), env) };

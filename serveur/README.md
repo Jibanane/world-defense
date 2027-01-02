@@ -14,11 +14,25 @@ L'identifiant Discord, le pseudo, l'avatar, le profil du jeu, la liste d'amis et
 
 ## Les salons
 Le bot trouve les salons et le rôle « Adventurer » par leur nom (`NAMES`, dans `src/salons.js`). S'il y en a deux possibles, il n'en prend aucun : remplir alors l'identifiant dans `wrangler.jsonc`. Ce qui manque est écrit sur la page d'accueil du Worker.
-- `SALON_VERIFY` : le bot y laisse un message avec le bouton « Me vérifier ».
+- `SALON_VERIFY` : le bot y laisse un message avec le bouton « Verify me ».
 - `SALON_REGLES` et `ROLE_MEMBRE` : le bouton des règles donne ce rôle. Le rôle du bot doit être au-dessus.
 - `SALON_RECORDS`, `SALON_PROFILS`, `SALON_HEROS` : les partages faits depuis le jeu. Un par minute, huit par jour, jamais deux fois la même chose.
+- `SALON_NEWS` et `SALON_PATCH` : l'annonce en image et les notes écrites de chaque version.
+- `SALON_TEASERS` : les personnages montrés en avance, seulement quand Théo le demande.
+- `SALON_JEU` : la fenêtre avec le lien du jeu. Si aucun salon ne correspond, le bot en crée un, une seule fois.
 
-Le bot doit pouvoir voir ces salons, y écrire et y intégrer des liens. Après chaque mise en ligne, ouvrir une fois l'adresse du Worker : il publie ou corrige ses messages et s'inscrit auprès de Discord pour recevoir les appuis sur le bouton. Pour changer un message, modifier `SIGNS` dans `src/salons.js` et augmenter son `v`.
+## Annoncer une version
+Tout est dans `src/annonces.js`, en anglais.
+1. Ajouter une entrée en haut de `RELEASES`, avec la même version que `package.json`. `patch` pour les notes, et `news` en plus pour une grosse mise à jour. `npm run version` prévient si elle manque.
+2. S'il y a `news`, faire son image : `node outils/partage.mjs maj`.
+3. Envoyer sur `main`. Le bot attend que le jeu soit en ligne, puis poste une seule fois, en dix minutes au plus. Corriger l'entrée corrige le message. Un message supprimé à la main n'est pas reposté.
+
+Le lien de tous les boutons « Play » est `PLAY`, en haut du même fichier.
+
+## Montrer un personnage en avance
+Seulement quand Théo le demande, car ce dépôt est public : `node outils/partage.mjs teaser <id> <héros> <forme de 0 à 2>`, avec `montre` à la fin pour le voir en entier et `JEU=/dossier` devant pour un héros pas encore sorti. Puis ajouter `{ id, title, text, color }` dans `TEASERS`, avec un `id` qui ne dit pas qui c'est, et envoyer sur `main`.
+
+Le bot doit pouvoir voir ces salons, y écrire, y joindre des images et, pour le salon du jeu, gérer les salons. Toutes les dix minutes, ou quand on ouvre l'adresse du Worker, il publie ou corrige ses messages et s'inscrit auprès de Discord pour recevoir les appuis sur le bouton. Pour changer un message, modifier `SIGNS` dans `src/salons.js` et augmenter son `v`.
 
 Après un changement de nom de héros ou de titre, relancer `node outils/partage.mjs`.
 

@@ -5,3 +5,4 @@ const files = ['index.html', 'style.css', 'manifest.webmanifest', ...list('fonts
 for (const f of files) h.update(f).update(readFileSync(new URL(f, root)));
 const v = { version: JSON.parse(readFileSync(new URL('package.json', root))).version, build: h.digest('hex').slice(0, 12), files };
 writeFileSync(new URL('version.json', root), JSON.stringify(v, null, 1) + '\n'); console.log(v.version, v.build, files.length, 'fichiers');
+const { RELEASES } = await import('../serveur/src/annonces.js'); if (!RELEASES.some((r) => r.v === v.version)) console.warn(`\nATTENTION : pas d'annonce Discord pour la ${v.version}. L'ajouter dans serveur/src/annonces.js, en anglais.`);

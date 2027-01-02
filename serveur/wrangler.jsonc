@@ -8,6 +8,8 @@
   // la base de données, créée par Cloudflare au premier envoi. Ne jamais renommer ni retirer Comptes : les comptes seraient perdus
   "durable_objects": { "bindings": [{ "name": "COMPTES", "class_name": "Comptes" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Comptes"] }],
+  // le bot vérifie ses messages toutes les dix minutes : une nouvelle version s'annonce sans rien faire
+  "triggers": { "crons": ["*/10 * * * *"] },
   "vars": {
     "CLIENT_ID": "1588700207086964860",
     "GUILD_ID": "1588560741756313672",
@@ -20,6 +22,12 @@
     "SALON_RECORDS": "",
     "SALON_PROFILS": "",
     "SALON_HEROS": "",
+    "SALON_NEWS": "",
+    "SALON_PATCH": "",
+    "SALON_TEASERS": "",
+    "SALON_JEU": "",
+    // l'adresse de ce serveur
+    "BASE": "https://world-defense.jibanane59.workers.dev",
     // les pages qui ont le droit de parler au serveur
     "ORIGINS": "https://jibanane.github.io https://html-classic.itch.zone https://html.itch.zone"
   },
